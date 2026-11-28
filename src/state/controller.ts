@@ -82,6 +82,7 @@ export function createController(deps: Dependencies) {
   const abort = new AbortController();
   let socket: GameSocket | null = null;
   let generation = 0;
+  let identityGeneration = 0;
   let gameId: string | null = null;
   let target: Seq | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -127,6 +128,7 @@ export function createController(deps: Dependencies) {
     socket = null;
   }
   function suspendAuth() {
+    identityGeneration++;
     clearTimeout(retryTimer);
     clearTimeout(matchTimer);
     clearTimeout(refreshTimer);
@@ -189,26 +191,23 @@ export function createController(deps: Dependencies) {
     refreshTimer = undefined;
     closeSocket();
     update({ error, connection: 'retrying' });
-    backoff(() =>
-      enqueue(async () => {
-        try {
-          const profile = await deps.getMe(signal());
-          if (!alive) return;
-          if (profile.id !== state.profile?.id) {
-            await bootstrap();
-            return;
-          }
-          connect();
-        } catch (error) {
-          if (!alive) return;
-          if (error instanceof http.HttpError && error.status === 401)
-            suspendAuth();
-          else reconnect(description(error));
-        }
-      }),
-    );
+    backoff(connect);
   }
   function connect() {
+    void connectAuthorized();
+  }
+  async function verifyIdentity() {
+    const identity = identityGeneration;
+    const userId = state.profile?.id;
+    const profile = await deps.getMe(signal());
+    if (!alive || identity !== identityGeneration) return false;
+    if (profile.id !== userId) {
+      await bootstrap();
+      return false;
+    }
+    return true;
+  }
+  async function connectAuthorized() {
     if (!alive || !gameId || state.session !== 'ready') return;
     closeSocket();
     const ownGeneration = generation;
@@ -220,6 +219,7 @@ export function createController(deps: Dependencies) {
       8000,
     );
     try {
+      if (!(await verifyIdentity()) || ownGeneration !== generation) return;
       socket = deps.openSocket(connectedGame, {
         message(raw) {
           if (!alive || ownGeneration !== generation) return;
@@ -319,7 +319,10 @@ export function createController(deps: Dependencies) {
         },
       });
     } catch (error) {
-      reconnect(description(error));
+      if (!alive || ownGeneration !== generation) return;
+      if (error instanceof http.HttpError && error.status === 401)
+        suspendAuth();
+      else reconnect(description(error));
     }
   }
   function adoptTicket(ticket: Ticket | null) {
@@ -336,8 +339,10 @@ export function createController(deps: Dependencies) {
     }
   }
   async function syncCurrent() {
+    const identity = identityGeneration;
+    if (!(await verifyIdentity())) return;
     const current: CurrentMatch = await deps.getCurrentMatch(signal());
-    if (!alive) return;
+    if (!alive || identity !== identityGeneration) return;
     if (current.ticket) adoptTicket(current.ticket);
     else if (state.ticket && activeTicket(state.ticket))
       update({ ticket: null });
@@ -418,11 +423,13 @@ export function createController(deps: Dependencies) {
   }
   async function performMatch() {
     const op = journal.match;
+    const identity = identityGeneration;
     if (!op || state.storageError || state.session !== 'ready') return;
     clearTimeout(matchTimer);
     try {
+      if (!(await verifyIdentity()) || identity !== identityGeneration) return;
       const ticket = await deps.executeMatchOperation(op, signal());
-      if (!alive) return;
+      if (!alive || identity !== identityGeneration) return;
       if (ticket.ticket_id !== op.ticketId)
         throw new Error('Ticket ID mismatch');
       if (!save({ ...journal, match: null })) return;
@@ -431,7 +438,7 @@ export function createController(deps: Dependencies) {
       await syncCurrent();
       scheduleMatching();
     } catch (error) {
-      if (!alive) return;
+      if (!alive || identity !== identityGeneration) return;
       if (
         error instanceof http.HttpError &&
         [400, 403, 404, 409].includes(error.status)
@@ -448,10 +455,16 @@ export function createController(deps: Dependencies) {
     }
   }
   async function bootstrap() {
+    const identity = ++identityGeneration;
+    clearTimeout(matchTimer);
+    clearTimeout(retryTimer);
+    clearTimeout(refreshTimer);
+    refreshTimer = undefined;
+    closeSocket();
     update({ session: 'loading', error: null });
     try {
       const profile = await deps.getMe(signal());
-      if (!alive) return;
+      if (!alive || identity !== identityGeneration) return;
       closeSocket();
       gameId = null;
       target = null;
@@ -479,14 +492,14 @@ export function createController(deps: Dependencies) {
         await syncCurrent();
         scheduleMatching();
       }
-      if (!alive) return;
+      if (!alive || identity !== identityGeneration) return;
       if (journal.pending && gameId !== journal.pending.gameId) {
         gameId = journal.pending.gameId;
         target = null;
         connect();
       }
     } catch (error) {
-      if (!alive) return;
+      if (!alive || identity !== identityGeneration) return;
       if (error instanceof http.HttpError && error.status === 401)
         suspendAuth();
       else {
