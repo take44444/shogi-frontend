@@ -1,0 +1,409 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "realtime-gateway",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/matchmaking/me": {
+      "get": {
+        "tags": [],
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "description": "Idle, waiting, matched or playing; GET does not renew the ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Current"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "503": {
+            "description": "Storage unavailable"
+          }
+        }
+      }
+    },
+    "/matchmaking/tickets/{ticket_id}": {
+      "put": {
+        "tags": [],
+        "operationId": "join",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "description": "Owner-scoped UUID, preserved on retries",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Join"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stored retry result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New waiting request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or Host rejected"
+          },
+          "409": {
+            "description": "Durable refusal or pool conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry the same PUT with the same UUID and pool"
+          }
+        }
+      },
+      "delete": {
+        "tags": [],
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled or terminal ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or Host rejected"
+          },
+          "409": {
+            "description": "Already matched, including prospective or committed game ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry the same DELETE with the same UUID"
+          }
+        }
+      }
+    },
+    "/matchmaking/tickets/{ticket_id}/heartbeat": {
+      "post": {
+        "tags": [],
+        "operationId": "heartbeat",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Heartbeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Current ticket; only a newer sequence extends live waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sequence must be in 1 through i64::MAX"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or Host rejected"
+          },
+          "404": {
+            "description": "No ticket for this owner"
+          },
+          "503": {
+            "description": "Retry with the same sequence"
+          }
+        }
+      }
+    },
+    "/matchmaking/tickets/{ticket_id}/ready": {
+      "post": {
+        "tags": [],
+        "operationId": "ready",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current ticket; both confirmations before the deadline start play",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed ticket ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or Host rejected"
+          },
+          "404": {
+            "description": "No ticket for this owner"
+          },
+          "503": {
+            "description": "Retry the same ready POST with the same UUID"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Current": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "ticket": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ticket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "Heartbeat": {
+        "type": "object",
+        "required": [
+          "sequence"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Join": {
+        "type": "object",
+        "required": [
+          "pool"
+        ],
+        "properties": {
+          "pool": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Ticket": {
+        "type": "object",
+        "required": [
+          "ticket_id",
+          "state"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enqueued_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "game_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heartbeat_sequence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "pool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ready": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ready_deadline": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "side": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "ticket_id": {
+            "type": "string"
+          }
+        }
+      },
+      "TicketResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Ticket"
+          },
+          {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "development_session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "user_session"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-user_session"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    },
+    {
+      "development_session": []
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "type": "snapshot",
+  "game_id": "fixture-game",
+  "seq": "0",
+  "board": [
+    {
+      "file": 1,
+      "rank": 1,
+      "owner": "white",
+      "kind": "lance"
+    },
+    {
+      "file": 1,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 1,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 1,
+      "rank": 9,
+      "owner": "black",
+      "kind": "lance"
+    },
+    {
+      "file": 2,
+      "rank": 1,
+      "owner": "white",
+      "kind": "knight"
+    },
+    {
+      "file": 2,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 2,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 2,
+      "rank": 9,
+      "owner": "black",
+      "kind": "knight"
+    },
+    {
+      "file": 3,
+      "rank": 1,
+      "owner": "white",
+      "kind": "silver"
+    },
+    {
+      "file": 3,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 3,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 3,
+      "rank": 9,
+      "owner": "black",
+      "kind": "silver"
+    },
+    {
+      "file": 4,
+      "rank": 1,
+      "owner": "white",
+      "kind": "gold"
+    },
+    {
+      "file": 4,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 4,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 4,
+      "rank": 9,
+      "owner": "black",
+      "kind": "gold"
+    },
+    {
+      "file": 5,
+      "rank": 1,
+      "owner": "white",
+      "kind": "king"
+    },
+    {
+      "file": 5,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 5,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 5,
+      "rank": 9,
+      "owner": "black",
+      "kind": "king"
+    },
+    {
+      "file": 6,
+      "rank": 1,
+      "owner": "white",
+      "kind": "gold"
+    },
+    {
+      "file": 6,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 6,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 6,
+      "rank": 9,
+      "owner": "black",
+      "kind": "gold"
+    },
+    {
+      "file": 7,
+      "rank": 1,
+      "owner": "white",
+      "kind": "silver"
+    },
+    {
+      "file": 7,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 7,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 7,
+      "rank": 9,
+      "owner": "black",
+      "kind": "silver"
+    },
+    {
+      "file": 8,
+      "rank": 1,
+      "owner": "white",
+      "kind": "knight"
+    },
+    {
+      "file": 8,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 8,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 8,
+      "rank": 9,
+      "owner": "black",
+      "kind": "knight"
+    },
+    {
+      "file": 9,
+      "rank": 1,
+      "owner": "white",
+      "kind": "lance"
+    },
+    {
+      "file": 9,
+      "rank": 3,
+      "owner": "white",
+      "kind": "pawn"
+    },
+    {
+      "file": 9,
+      "rank": 7,
+      "owner": "black",
+      "kind": "pawn"
+    },
+    {
+      "file": 9,
+      "rank": 9,
+      "owner": "black",
+      "kind": "lance"
+    },
+    {
+      "file": 2,
+      "rank": 2,
+      "owner": "white",
+      "kind": "bishop"
+    },
+    {
+      "file": 8,
+      "rank": 2,
+      "owner": "white",
+      "kind": "rook"
+    },
+    {
+      "file": 2,
+      "rank": 8,
+      "owner": "black",
+      "kind": "rook"
+    },
+    {
+      "file": 8,
+      "rank": 8,
+      "owner": "black",
+      "kind": "bishop"
+    }
+  ],
+  "hands": [],
+  "turn": "black",
+  "in_check": false,
+  "legal_moves": [
+    "1g1f",
+    "2g2f",
+    "3g3f",
+    "4g4f",
+    "5g5f",
+    "6g6f",
+    "7g7f",
+    "8g8f",
+    "9g9f",
+    "1i1h",
+    "9i9h",
+    "3i3h",
+    "3i4h",
+    "3i2h",
+    "7i7h",
+    "7i8h",
+    "7i6h",
+    "4i4h",
+    "4i3h",
+    "4i5h",
+    "6i6h",
+    "6i5h",
+    "6i7h",
+    "5i5h",
+    "5i4h",
+    "5i6h",
+    "2h1h",
+    "2h3h",
+    "2h4h",
+    "2h5h",
+    "2h6h",
+    "2h7h"
+  ],
+  "black_user_id": "alice",
+  "white_user_id": "bob",
+  "result": null,
+  "clock": {
+    "state": "running",
+    "main_remaining_ms": [600000, 600000],
+    "turn_started_at_ms": 2000000000000,
+    "deadline_at_ms": 2000000630000
+  },
+  "time_control": {
+    "initial_main_ms": 600000,
+    "byoyomi_ms": 30000
+  },
+  "server_now_ms": 2000000000000
+}
