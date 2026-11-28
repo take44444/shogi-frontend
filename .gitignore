@@ -1,0 +1,9 @@
+/node_modules/
+/dist/
+/prototypes/
+/.audit/
+/test-results/
+/playwright-report/
+/.env
+/.env.*.local
+*.tsbuildinfo
