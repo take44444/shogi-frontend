@@ -4,7 +4,7 @@ Character-free shogi client with a navy Moonlit Dojo interface, live backend ses
 
 ## Run locally
 
-Use Node.js 22 or newer. Install the pinned dependencies and start Vite.
+Use Node.js 22.12 or newer. Install the pinned dependencies and start Vite.
 
 ```sh
 npm ci

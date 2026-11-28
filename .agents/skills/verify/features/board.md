@@ -15,3 +15,5 @@ Run `npm run smoke`. Its controlled HTTP/WebSocket fixtures enter the ordinary l
 ## Gotchas
 
 `/demo` is read-only and cannot prove gameplay input. Fixture legality is a server-boundary assumption; client tests do not prove the Rust rules engine. Run the live journey for end-to-end service evidence.
+
+Run `npm test` for the square-to-world projection and flipped-hand regressions. The checks include custom grid centers/spacing and viewer-based hand permissions.

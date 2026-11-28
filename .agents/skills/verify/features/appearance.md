@@ -17,3 +17,5 @@ The renderer's `data-pack` and resource counters are diagnostics. They supplemen
 ## Gotchas
 
 Software Chromium here exercised WebGL 2. A successful WebGL fallback does not establish hardware WebGPU performance or mobile hardware support. Resource counters from a bounded swap test do not prove absence of all GPU leaks.
+
+Use an asymmetric position when inspecting the picture. A symmetric initial position can hide mirrored mesh/glyph coordinates. Check that a moved piece mesh sits under its glyph in both orientations.
