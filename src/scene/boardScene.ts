@@ -10,6 +10,7 @@ import {
 import { WebGPURenderer } from 'three/webgpu';
 import type { LoadedPack } from '../assets/loadPack';
 import type { PieceKind, Position, Side, Square } from '../protocol/decode';
+import { worldPosition } from './coordinates';
 
 export type BoardPresentation = { position: Position; orientation: Side };
 export type RendererStatus = 'initializing' | 'webgpu' | 'webgl' | 'dom';
@@ -164,12 +165,6 @@ export async function createBoardScene(
     camera.lookAt(...center);
     camera.updateProjectionMatrix();
   }
-  function worldPosition(square: Square, loaded: LoadedPack) {
-    const { center, fileStep, rankStep } = loaded.manifest.board.grid;
-    return new Vector3(...center)
-      .addScaledVector(new Vector3(...fileStep), Number(square[0]) - 5)
-      .addScaledVector(new Vector3(...rankStep), square.charCodeAt(1) - 101);
-  }
   function updatePieces(animate: boolean) {
     if (!pack || !view) return;
     const removed = [...instances.entries()].filter(([square, instance]) => {
@@ -181,7 +176,7 @@ export async function createBoardScene(
     for (const [square] of removed) instances.delete(square);
     const reusable = removed.map(([, instance]) => instance);
     for (const [square, piece] of view.position.board) {
-      const target = worldPosition(square, pack);
+      const target = worldPosition(square, pack.manifest.board.grid);
       let instance = instances.get(square);
       if (!instance) {
         const reuseIndex = reusable.findIndex(
@@ -391,7 +386,7 @@ export async function createBoardScene(
           const object = new Group();
           object.add(next.pieces[piece.kind].clone(true));
           object.rotation.y = piece.owner === 'white' ? Math.PI : 0;
-          const target = worldPosition(square, next);
+          const target = worldPosition(square, next.manifest.board.grid);
           object.position.copy(target);
           staged.add(object);
           stagedInstances.set(square, { object, ...piece, target });
