@@ -11,7 +11,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "format": "prettier --write --no-error-on-unmatched-pattern src tests scripts docs *.json *.ts *.md",
     "contracts": "openapi-typescript contracts/user.json -o src/protocol/generated/user.ts && openapi-typescript contracts/matchmaking.json -o src/protocol/generated/matchmaking.ts",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "verify:live": "node scripts/verify-live.mjs"
   },
   "dependencies": {
     "motion": "12.23.24",

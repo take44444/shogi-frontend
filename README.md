@@ -49,6 +49,14 @@ Set `CHROMIUM_PATH` to use an existing Chromium binary. Set `SHOGI_ORIGIN` to ch
 
 The smoke script uses real Three rendering and controlled protocol fixtures for interaction tests. It verifies appearance replacement, failed/cancelled swaps, resource counts, WebGL and flat fallbacks, mobile width, keyboard moves, promotion dialogs, drops, and resignation confirmation. It does not claim real-service integration. The separate live check uses two authenticated contexts and the backend verification provider. Run the rating worker as part of that stack. Completed rated games need it to process pending results before repeated admission.
 
+Run the real two-browser journey against an isolated backend verification stack and a Vite server started with `SHOGI_VERIFY_AUTH=1`:
+
+```sh
+npm run verify:live
+```
+
+Set `SHOGI_ORIGIN` for its loopback origin and `SHOGI_EVIDENCE_DIR` for its output directory. The default evidence directory is `test-results/live/`. This journey logs in as the verification provider's Alice and Bob, matches them, changes appearance during piece selection, suppresses an actual acceptance receipt, verifies exact replay, reloads, and resigns. It forwards real WebSocket traffic to the backend. It creates games only in that isolated verification database. The script closes its browser; stop only the service processes you started and preserve the evidence. Real Google login and mobile hardware remain separate checks.
+
 `contracts/` contains regenerated HTTP schemas from backend commit `634f975`. Run `npm run contracts` after replacing them with freshly generated backend schemas. Do not copy stale checked-in backend OpenAPI output.
 
 ## Publish behind one origin
