@@ -1,0 +1,37 @@
+{$SHOGI_PUBLIC_HOST} {
+	root * /srv
+	encode zstd gzip
+
+	handle /auth/google/callback* {
+		reverse_proxy user-server:8080 {
+			header_down Location ^/me$ /
+		}
+	}
+	handle /auth/* {
+		reverse_proxy user-server:8080
+	}
+	handle /api/me {
+		uri strip_prefix /api
+		reverse_proxy user-server:8080
+	}
+	handle /api/matchmaking/* {
+		uri strip_prefix /api
+		reverse_proxy realtime-gateway:8083
+	}
+	handle /ws/* {
+		reverse_proxy realtime-gateway:8083
+	}
+	handle /__verify/* {
+		respond "Not found" 404
+	}
+	handle /api/* {
+		respond "Not found" 404
+	}
+	handle /assets/* {
+		file_server
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
