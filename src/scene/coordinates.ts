@@ -8,6 +8,6 @@ export function worldPosition(
 ) {
   const { center, fileStep, rankStep } = grid;
   return new Vector3(...center)
-    .addScaledVector(new Vector3(...fileStep), Number(square[0]) - 5)
+    .addScaledVector(new Vector3(...fileStep), 5 - Number(square[0]))
     .addScaledVector(new Vector3(...rankStep), square.charCodeAt(1) - 101);
 }

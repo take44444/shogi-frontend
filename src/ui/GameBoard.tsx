@@ -213,7 +213,7 @@ export function GameBoard({
           ))}
         </div>
       </div>
-      {hand(viewer)}
+      {hand(orientation)}
       <p className="board-instruction" aria-live="polite">
         {selection?.kind === 'square'
           ? `${selection.square} を選択。光る升を選んで着手。`
