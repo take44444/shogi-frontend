@@ -136,7 +136,9 @@ export function createController(deps: Dependencies) {
     update({
       session: 'auth-required',
       connection: 'auth-required',
-      error: 'セッションが切れました。ログイン後に保存した操作を回復します。',
+      error: state.profile
+        ? 'セッションが切れました。ログイン後に保存した操作を回復します。'
+        : null,
     });
   }
   function backoff(work: () => void) {

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "id": "development",
+  "revision": "1",
+  "board": {
+    "uri": "models.gltf",
+    "node": "Board",
+    "scale": 1,
+    "yaw": 0,
+    "grid": {
+      "center": [
+        0,
+        0.025,
+        0
+      ],
+      "fileStep": [
+        1,
+        0,
+        0
+      ],
+      "rankStep": [
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "pieces": {
+    "pawn": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "lance": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "knight": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "silver": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "gold": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "bishop": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "rook": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "king": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "promoted_pawn": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "promoted_lance": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "promoted_knight": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "promoted_silver": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "horse": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    },
+    "dragon": {
+      "uri": "models.gltf",
+      "node": "Piece",
+      "scale": 1,
+      "yaw": 0
+    }
+  },
+  "materials": {
+    "BoardFinish": {
+      "baseColor": "finish.png"
+    },
+    "PieceFinish": {
+      "baseColor": "finish.png"
+    }
+  },
+  "limits": {
+    "maxTextureSize": 1024,
+    "maxTriangles": 100000
+  }
+}
