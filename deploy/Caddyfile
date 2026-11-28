@@ -3,23 +3,23 @@
 	encode zstd gzip
 
 	handle /auth/google/callback* {
-		reverse_proxy user-server:8080 {
+		reverse_proxy realtime-user-server:8080 {
 			header_down Location ^/me$ /
 		}
 	}
 	handle /auth/* {
-		reverse_proxy user-server:8080
+		reverse_proxy realtime-user-server:8080
 	}
 	handle /api/me {
 		uri strip_prefix /api
-		reverse_proxy user-server:8080
+		reverse_proxy realtime-user-server:8080
 	}
 	handle /api/matchmaking/* {
 		uri strip_prefix /api
-		reverse_proxy realtime-gateway:8083
+		reverse_proxy realtime-gateway:8082
 	}
 	handle /ws/* {
-		reverse_proxy realtime-gateway:8083
+		reverse_proxy realtime-gateway:8082
 	}
 	handle /__verify/* {
 		respond "Not found" 404
