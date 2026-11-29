@@ -1,0 +1,41 @@
+{
+  "page": "https://shogi-koma.jp/?pid=168537976",
+  "publisher": "天童佐藤敬商店",
+  "maker": "清風",
+  "product": "一字彫",
+  "license": "No open artwork license or redistribution permission established. These photo-derived local study assets are not cleared for production redistribution.",
+  "files": [
+    {
+      "key": "ichiji",
+      "label": "一字彫・清風作",
+      "page": "https://shogi-koma.jp/?pid=168537976",
+      "publisher": "天童佐藤敬商店",
+      "url": "https://img21.shop-pro.jp/PA01469/583/product/168537976.jpg",
+      "sha256": "b02947d2e3db4945e261991e51d0474370d341eeacfad99d59bd7fd26e2bc25b"
+    },
+    {
+      "key": "ichiji-generals",
+      "label": "一字彫・清風作",
+      "page": "https://shogi-koma.jp/?pid=168537976",
+      "publisher": "天童佐藤敬商店",
+      "url": "https://img21.shop-pro.jp/PA01469/583/product/168537976_o1.jpg",
+      "sha256": "c798a771e858dfcd066a9467ef97f4199474b20ed2f0b113e0cc01bf8aa26f6a"
+    },
+    {
+      "key": "ichiji-pawns",
+      "label": "一字彫・清風作",
+      "page": "https://shogi-koma.jp/?pid=168537976",
+      "publisher": "天童佐藤敬商店",
+      "url": "https://img21.shop-pro.jp/PA01469/583/product/168537976_o2.jpg",
+      "sha256": "332f1eace4e95da8afa82bbf4faa37c3b06d7e21ddb7ce771dbcd2895161fb89"
+    },
+    {
+      "key": "ichiji-kings",
+      "label": "一字彫・清風作",
+      "page": "https://shogi-koma.jp/?pid=168537976",
+      "publisher": "天童佐藤敬商店",
+      "url": "https://img21.shop-pro.jp/PA01469/583/product/168537976_o3.jpg",
+      "sha256": "066754dd5f3e0f2e872f522c4959d6c0d26477102ee45241c51f968f376dfcd6"
+    }
+  ]
+}

@@ -10,6 +10,8 @@
 | --- | --- |
 | `assets-src/blender/shogi-assets.blend` | 編集用ファイル。`Shogi_Asset_Studio` と元の初期シーン `Scene` を含む |
 | `assets-src/blender/setup_scene.py` | シーンの生成と盤、脚、駒台、床の更新 |
+| `assets-src/blender/pieces/ichiji/` | 清風作を基準にした一字彫15種の編集ファイル、生成・検証スクリプト、画像 |
+| `public/models/pieces/ichiji/` | 一字彫の各駒・成駒のGLBと一覧 |
 | `assets-src/blender/export_blockout.py` | 仮モデル全体のGLB出力 |
 | `assets-src/blender/verify_game_camera.py` | Blender内で構図と床の画面被覆を検証 |
 | `assets-src/blender/verify_structure.mjs` | 出力GLBの寸法と構造をThree.jsで検証 |

@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "pieces": 15,
+  "sourcePhotoImages": [],
+  "packedImages": [
+    {
+      "name": "Ichiji_Glyph_Atlas",
+      "path": "//glyph-atlas.png",
+      "packed": true
+    }
+  ],
+  "generatedScenes": [
+    "Ichiji_Closeup",
+    "Ichiji_Export",
+    "Ichiji_Game_Preview"
+  ],
+  "portableTexts": [
+    "generate.py",
+    "pieces.json",
+    "README.md"
+  ]
+}

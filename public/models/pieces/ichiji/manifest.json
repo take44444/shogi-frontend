@@ -1,0 +1,501 @@
+{
+  "set": "ichiji",
+  "source": "https://shogi-koma.jp/?pid=168537976",
+  "license": "No open artwork license or redistribution permission established. These photo-derived local study assets are not cleared for production redistribution.",
+  "coordinates": {
+    "cellWidth": 1,
+    "up": "+Y",
+    "tip": "-Z",
+    "origin": "bottom",
+    "placementHeight": 0.025
+  },
+  "atlas": {
+    "embeddedInGlb": true,
+    "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"
+  },
+  "pieces": [
+    {
+      "id": "King",
+      "glyph": "王",
+      "sourcePhoto": "ichiji-kings",
+      "crop": [
+        64,
+        142,
+        206,
+        284
+      ],
+      "promotion": null,
+      "exportFile": "King.glb",
+      "backendKind": "King",
+      "sampleBounds": [
+        56,
+        134,
+        214,
+        292
+      ],
+      "atlasInkBounds": [
+        60,
+        1609,
+        440,
+        1992
+      ],
+      "atlasUVBounds": [
+        0.0283203125,
+        0.78466796875,
+        0.2158203125,
+        0.9736328125
+      ]
+    },
+    {
+      "id": "Jewel",
+      "glyph": "玉",
+      "sourcePhoto": "ichiji-kings",
+      "crop": [
+        328,
+        140,
+        481,
+        282
+      ],
+      "promotion": null,
+      "exportFile": "Jewel.glb",
+      "backendKind": "King",
+      "sampleBounds": [
+        320,
+        132,
+        489,
+        290
+      ],
+      "atlasInkBounds": [
+        576,
+        1621,
+        953,
+        1981
+      ],
+      "atlasUVBounds": [
+        0.2802734375,
+        0.79052734375,
+        0.46630859375,
+        0.96826171875
+      ]
+    },
+    {
+      "id": "Rook",
+      "glyph": "飛",
+      "sourcePhoto": "ichiji",
+      "crop": [
+        83,
+        266,
+        163,
+        367
+      ],
+      "promotion": "Dragon",
+      "exportFile": "Rook.glb",
+      "backendKind": "Rook",
+      "sampleBounds": [
+        75,
+        258,
+        171,
+        375
+      ],
+      "atlasInkBounds": [
+        1131,
+        1630,
+        1463,
+        1986
+      ],
+      "atlasUVBounds": [
+        0.55126953125,
+        0.794921875,
+        0.71533203125,
+        0.970703125
+      ]
+    },
+    {
+      "id": "Bishop",
+      "glyph": "角",
+      "sourcePhoto": "ichiji",
+      "crop": [
+        374,
+        45,
+        462,
+        152
+      ],
+      "promotion": "Horse",
+      "exportFile": "Bishop.glb",
+      "backendKind": "Bishop",
+      "sampleBounds": [
+        366,
+        37,
+        470,
+        160
+      ],
+      "atlasInkBounds": [
+        1691,
+        1604,
+        1943,
+        1973
+      ],
+      "atlasUVBounds": [
+        0.82470703125,
+        0.7822265625,
+        0.94970703125,
+        0.96435546875
+      ]
+    },
+    {
+      "id": "Gold",
+      "glyph": "金",
+      "sourcePhoto": "ichiji-generals",
+      "crop": [
+        55,
+        26,
+        112,
+        84
+      ],
+      "promotion": null,
+      "exportFile": "Gold.glb",
+      "backendKind": "Gold",
+      "sampleBounds": [
+        47,
+        18,
+        120,
+        92
+      ],
+      "atlasInkBounds": [
+        91,
+        1109,
+        402,
+        1424
+      ],
+      "atlasUVBounds": [
+        0.04345703125,
+        0.54052734375,
+        0.197265625,
+        0.6962890625
+      ]
+    },
+    {
+      "id": "Silver",
+      "glyph": "銀",
+      "sourcePhoto": "ichiji-generals",
+      "crop": [
+        146,
+        170,
+        204,
+        237
+      ],
+      "promotion": "PromotedSilver",
+      "exportFile": "Silver.glb",
+      "backendKind": "Silver",
+      "sampleBounds": [
+        138,
+        170,
+        212,
+        245
+      ],
+      "atlasInkBounds": [
+        636,
+        1135,
+        966,
+        1489
+      ],
+      "atlasUVBounds": [
+        0.3095703125,
+        0.55322265625,
+        0.47265625,
+        0.72802734375
+      ]
+    },
+    {
+      "id": "Knight",
+      "glyph": "桂",
+      "sourcePhoto": "ichiji-generals",
+      "crop": [
+        151,
+        315,
+        201,
+        376
+      ],
+      "promotion": "PromotedKnight",
+      "exportFile": "Knight.glb",
+      "backendKind": "Knight",
+      "sampleBounds": [
+        143,
+        307,
+        209,
+        384
+      ],
+      "atlasInkBounds": [
+        1170,
+        1150,
+        1456,
+        1455
+      ],
+      "atlasUVBounds": [
+        0.5703125,
+        0.560546875,
+        0.7119140625,
+        0.71142578125
+      ]
+    },
+    {
+      "id": "Lance",
+      "glyph": "香",
+      "sourcePhoto": "ichiji-pawns",
+      "crop": [
+        154,
+        26,
+        204,
+        89
+      ],
+      "promotion": "PromotedLance",
+      "exportFile": "Lance.glb",
+      "backendKind": "Lance",
+      "sampleBounds": [
+        146,
+        18,
+        212,
+        97
+      ],
+      "atlasInkBounds": [
+        1674,
+        1119,
+        1969,
+        1457
+      ],
+      "atlasUVBounds": [
+        0.81640625,
+        0.54541015625,
+        0.96240234375,
+        0.71240234375
+      ]
+    },
+    {
+      "id": "Pawn",
+      "glyph": "歩",
+      "sourcePhoto": "ichiji-pawns",
+      "crop": [
+        256,
+        181,
+        297,
+        241
+      ],
+      "promotion": "Tokin",
+      "exportFile": "Pawn.glb",
+      "backendKind": "Pawn",
+      "sampleBounds": [
+        248,
+        173,
+        305,
+        244
+      ],
+      "atlasInkBounds": [
+        103,
+        601,
+        353,
+        953
+      ],
+      "atlasUVBounds": [
+        0.04931640625,
+        0.29248046875,
+        0.17333984375,
+        0.46630859375
+      ]
+    },
+    {
+      "id": "Dragon",
+      "glyph": "竜",
+      "sourcePhoto": "ichiji",
+      "crop": [
+        73,
+        48,
+        156,
+        150
+      ],
+      "promotion": null,
+      "exportFile": "Dragon.glb",
+      "backendKind": "Dragon",
+      "sampleBounds": [
+        65,
+        40,
+        164,
+        158
+      ],
+      "atlasInkBounds": [
+        613,
+        578,
+        918,
+        954
+      ],
+      "atlasUVBounds": [
+        0.29833984375,
+        0.28125,
+        0.44921875,
+        0.466796875
+      ]
+    },
+    {
+      "id": "Horse",
+      "glyph": "馬",
+      "sourcePhoto": "ichiji",
+      "crop": [
+        370,
+        266,
+        460,
+        366
+      ],
+      "promotion": null,
+      "exportFile": "Horse.glb",
+      "backendKind": "Horse",
+      "sampleBounds": [
+        362,
+        258,
+        468,
+        374
+      ],
+      "atlasInkBounds": [
+        1133,
+        571,
+        1441,
+        936
+      ],
+      "atlasUVBounds": [
+        0.55224609375,
+        0.27783203125,
+        0.70458984375,
+        0.4580078125
+      ]
+    },
+    {
+      "id": "PromotedSilver",
+      "glyph": "金",
+      "sourcePhoto": "ichiji-generals",
+      "crop": [
+        63,
+        173,
+        110,
+        236
+      ],
+      "promotion": null,
+      "exportFile": "PromotedSilver.glb",
+      "glyphDesignation": "金の略字（成銀）。字形は写真由来。",
+      "backendKind": "PromotedSilver",
+      "sampleBounds": [
+        55,
+        165,
+        118,
+        244
+      ],
+      "atlasInkBounds": [
+        1674,
+        653,
+        1918,
+        939
+      ],
+      "atlasUVBounds": [
+        0.81640625,
+        0.31787109375,
+        0.9375,
+        0.45947265625
+      ]
+    },
+    {
+      "id": "PromotedKnight",
+      "glyph": "金",
+      "sourcePhoto": "ichiji-generals",
+      "crop": [
+        73,
+        313,
+        114,
+        375
+      ],
+      "promotion": null,
+      "exportFile": "PromotedKnight.glb",
+      "glyphDesignation": "金の略字（成桂）。字形は写真由来。",
+      "backendKind": "PromotedKnight",
+      "sampleBounds": [
+        65,
+        313,
+        122,
+        383
+      ],
+      "atlasInkBounds": [
+        127,
+        122,
+        402,
+        475
+      ],
+      "atlasUVBounds": [
+        0.06103515625,
+        0.05859375,
+        0.197265625,
+        0.23291015625
+      ]
+    },
+    {
+      "id": "PromotedLance",
+      "glyph": "金",
+      "sourcePhoto": "ichiji-pawns",
+      "crop": [
+        76,
+        27,
+        117,
+        86
+      ],
+      "promotion": null,
+      "exportFile": "PromotedLance.glb",
+      "glyphDesignation": "金の略字（成香）。字形は写真由来。",
+      "backendKind": "PromotedLance",
+      "sampleBounds": [
+        68,
+        19,
+        125,
+        94
+      ],
+      "atlasInkBounds": [
+        669,
+        118,
+        886,
+        422
+      ],
+      "atlasUVBounds": [
+        0.32568359375,
+        0.056640625,
+        0.43359375,
+        0.20703125
+      ]
+    },
+    {
+      "id": "Tokin",
+      "glyph": "と",
+      "sourcePhoto": "ichiji-pawns",
+      "crop": [
+        88,
+        177,
+        116,
+        231
+      ],
+      "promotion": null,
+      "exportFile": "Tokin.glb",
+      "backendKind": "PromotedPawn",
+      "sampleBounds": [
+        80,
+        169,
+        124,
+        239
+      ],
+      "atlasInkBounds": [
+        1191,
+        96,
+        1353,
+        416
+      ],
+      "atlasUVBounds": [
+        0.58056640625,
+        0.0458984375,
+        0.66162109375,
+        0.2041015625
+      ]
+    }
+  ]
+}
