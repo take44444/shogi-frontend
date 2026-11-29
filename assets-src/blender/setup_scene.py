@@ -427,8 +427,15 @@ def create_studio():
             obj.rotation_euler.z = 0 if side == "Black" else math.pi
 
     update_board_structure(scene)
-    material_script = Path(globals().get("__file__", bpy.data.filepath)).with_name("environment_materials.py")
-    runpy.run_path(str(material_script))["apply_environment_materials"](scene)
+    embedded_materials = bpy.data.texts.get("environment_materials.py")
+    if embedded_materials is not None:
+        embedded_materials.as_module().apply_environment_materials(scene)
+    else:
+        setup_path = Path(__file__)
+        if not setup_path.is_file():
+            setup_path = Path(bpy.path.abspath(bpy.context.space_data.text.filepath))
+        material_script = setup_path.with_name("environment_materials.py")
+        runpy.run_path(str(material_script))["apply_environment_materials"](scene)
 
     main_camera = camera("Camera_Game_Preview", (0, -14, 17), (0, 0, -0.4), preview)
     scene.camera = main_camera

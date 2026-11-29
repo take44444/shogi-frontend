@@ -1,5 +1,3 @@
-"""Deterministic intrinsic wood PBR maps and physical UVs for the studio."""
-
 import math
 from pathlib import Path
 import struct

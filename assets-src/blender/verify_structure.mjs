@@ -7,7 +7,6 @@ import { GLTFLoader } from '../../node_modules/three/examples/jsm/loaders/GLTFLo
 const path = process.argv[2] ?? fileURLToPath(new URL('../../public/models/blockout/shogi-blockout.glb', import.meta.url));
 const data = fs.readFileSync(path);
 const loader = new GLTFLoader();
-// Geometry checks do not decode images. The browser material check loads the complete GLB.
 loader.register(parser => ({
   name: 'StructureOnly',
   beforeRoot() {
