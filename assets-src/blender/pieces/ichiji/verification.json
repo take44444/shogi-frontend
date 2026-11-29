@@ -5,835 +5,359 @@
     {
       "id": "King",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 65244,
-      "lettering": {
-        "inkWidth": 0.5740000183383622,
-        "inkHeight": 0.5815526334814323,
-        "widthFraction": 0.7000000223638564,
-        "heightFraction": 0.5934210545728901,
-        "centerY": -0.014699995517730713,
-        "edgeClearances": [
-          0.18452368774155314,
-          0.09543827071017544,
-          0.1349444012912693,
-          0.17128351676085135,
-          0.09025292813160112
-        ],
-        "minimumClearance": 0.09025292813160112,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "King",
-      "dimensions": [
-        0.8191677927970886,
-        0.21983687579631805,
-        0.9791913330554962
-      ],
-      "min": [
-        -0.4095838963985443,
+      "decodedPigmentRGB": [
         0,
-        -0.48919132351875305
+        0,
+        0
       ],
-      "max": [
-        0.4095838963985443,
-        0.21983687579631805,
-        0.49000000953674316
-      ],
-      "baseHeight": 0.21983687579631805,
-      "tipHeight": 0.1801738440990448,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 18718,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 8167,
+      "triangles": 8214,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Jewel",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 59503,
-      "lettering": {
-        "inkWidth": 0.5740000255151685,
-        "inkHeight": 0.5452242690128284,
-        "widthFraction": 0.7000000311160591,
-        "heightFraction": 0.5563512949110494,
-        "centerY": -0.014700010418891934,
-        "edgeClearances": [
-          0.20268785507469383,
-          0.08439075666498277,
-          0.16268099107476525,
-          0.18732301692082617,
-          0.09148033505519687
-        ],
-        "minimumClearance": 0.08439075666498277,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "King",
-      "dimensions": [
-        0.8191677927970886,
-        0.21983687579631805,
-        0.9791913330554962
-      ],
-      "min": [
-        -0.4095838963985443,
+      "decodedPigmentRGB": [
         0,
-        -0.48919132351875305
+        0,
+        0
       ],
-      "max": [
-        0.4095838963985443,
-        0.21983687579631805,
-        0.49000000953674316
-      ],
-      "baseHeight": 0.21983687579631805,
-      "tipHeight": 0.1801738440990448,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 16631,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 9374,
+      "triangles": 9388,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 2,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Rook",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 51870,
-      "lettering": {
-        "inkWidth": 0.5459999768506913,
-        "inkHeight": 0.5835987818737826,
-        "widthFraction": 0.6999999703213992,
-        "heightFraction": 0.6208497679508326,
-        "centerY": -0.004699996900227321,
-        "edgeClearances": [
-          0.17350061216288135,
-          0.09240404751171553,
-          0.12135405980567075,
-          0.17405397196094646,
-          0.09611445743547413
-        ],
-        "minimumClearance": 0.09240404751171553,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Rook",
-      "dimensions": [
-        0.7791746258735657,
-        0.21183842420578003,
-        0.9391853511333466
-      ],
-      "min": [
-        -0.38958731293678284,
+      "decodedPigmentRGB": [
         0,
-        -0.46918535232543945
+        0,
+        0
       ],
-      "max": [
-        0.38958731293678284,
-        0.21183842420578003,
-        0.4699999988079071
-      ],
-      "baseHeight": 0.21183842420578003,
-      "tipHeight": 0.1741723269224167,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 15235,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 18848,
+      "triangles": 18740,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 2,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Bishop",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 46315,
-      "lettering": {
-        "inkWidth": 0.46610026131384075,
-        "inkHeight": 0.6808000063928139,
-        "widthFraction": 0.6132898175182115,
-        "heightFraction": 0.7400000069487107,
-        "centerY": -0.004600003361701965,
-        "edgeClearances": [
-          0.1149999934418911,
-          0.10265516998582006,
-          0.13638365072387726,
-          0.08244162897551077,
-          0.08818145693782682
-        ],
-        "minimumClearance": 0.08244162897551077,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Bishop",
-      "dimensions": [
-        0.7591782808303833,
-        0.20583492517471313,
-        0.919182151556015
-      ],
-      "min": [
-        -0.37958914041519165,
+      "decodedPigmentRGB": [
         0,
-        -0.45918214321136475
+        0,
+        0
       ],
-      "max": [
-        0.37958914041519165,
-        0.20583492517471313,
-        0.46000000834465027
-      ],
-      "baseHeight": 0.20583492517471313,
-      "tipHeight": 0.16817617416381836,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 17872,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 14552,
+      "triangles": 14508,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 2,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Gold",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 34831,
-      "lettering": {
-        "inkWidth": 0.532799984538366,
-        "inkHeight": 0.5396089211900406,
-        "widthFraction": 0.7199999791059,
-        "heightFraction": 0.599565467988934,
-        "centerY": -0.004500001668930054,
-        "edgeClearances": [
-          0.17569553773604968,
-          0.05951096713221658,
-          0.17029539742631616,
-          0.1744716342727831,
-          0.06194746122558167
-        ],
-        "minimumClearance": 0.05951096713221658,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Gold",
-      "dimensions": [
-        0.7391821146011353,
-        0.19984012842178345,
-        0.8991787433624268
-      ],
-      "min": [
-        -0.3695910573005676,
+      "decodedPigmentRGB": [
         0,
-        -0.4491787552833557
+        0,
+        0
       ],
-      "max": [
-        0.3695910573005676,
-        0.19984012842178345,
-        0.44999998807907104
-      ],
-      "baseHeight": 0.19984012842178345,
-      "tipHeight": 0.16417071223258972,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 10185,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 15298,
+      "triangles": 15248,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 2,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Silver",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 52468,
-      "lettering": {
-        "inkWidth": 0.5183999881059109,
-        "inkHeight": 0.5558747096434651,
-        "widthFraction": 0.7199999834804318,
-        "heightFraction": 0.6316758064130285,
-        "centerY": -0.00439999997615817,
-        "edgeClearances": [
-          0.15766264520210926,
-          0.05818221940565143,
-          0.1062799776907934,
-          0.12448018839057551,
-          0.07867575848547519
-        ],
-        "minimumClearance": 0.05818221940565143,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Silver",
-      "dimensions": [
-        0.7191860675811768,
-        0.193836510181427,
-        0.8791752457618713
-      ],
-      "min": [
-        -0.3595930337905884,
+      "decodedPigmentRGB": [
         0,
-        -0.43917524814605713
+        0,
+        0
       ],
-      "max": [
-        0.3595930337905884,
-        0.193836510181427,
-        0.4399999976158142
-      ],
-      "baseHeight": 0.193836510181427,
-      "tipHeight": 0.15817470848560333,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 14492,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 21413,
+      "triangles": 21340,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 4,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Knight",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 42427,
-      "lettering": {
-        "inkWidth": 0.48960000071032295,
-        "inkHeight": 0.5218999961626183,
-        "widthFraction": 0.7200000010445925,
-        "heightFraction": 0.6213095192412122,
-        "centerY": -0.004199996590614319,
-        "edgeClearances": [
-          0.15485000532807652,
-          0.045083170923402555,
-          0.10708095134642774,
-          0.12499419973969278,
-          0.06359514065425614
-        ],
-        "minimumClearance": 0.045083170923402555,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Knight",
-      "dimensions": [
-        0.67914879322052,
-        0.1858382374048233,
-        0.8393577635288239
-      ],
-      "min": [
-        -0.33957439661026,
+      "decodedPigmentRGB": [
         0,
-        -0.4193577766418457
+        0,
+        0
       ],
-      "max": [
-        0.33957439661026,
-        0.1858382374048233,
-        0.41999998688697815
-      ],
-      "baseHeight": 0.1858382374048233,
-      "tipHeight": 0.15217529237270355,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 16463,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 14958,
+      "triangles": 14922,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 4,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Lance",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 31835,
-      "lettering": {
-        "inkWidth": 0.44800000645245197,
-        "inkHeight": 0.5111409279338102,
-        "widthFraction": 0.7000000100819562,
-        "heightFraction": 0.6233425950412319,
-        "centerY": -0.0040999948978423795,
-        "edgeClearances": [
-          0.15032954113525254,
-          0.0637122485428799,
-          0.13862726570249143,
-          0.13851974887087704,
-          0.06633498791685116
-        ],
-        "minimumClearance": 0.0637122485428799,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Lance",
-      "dimensions": [
-        0.6391790211200714,
-        0.1798342913389206,
-        0.8193143606185913
-      ],
-      "min": [
-        -0.3195895254611969,
+      "decodedPigmentRGB": [
         0,
-        -0.40931436419487
+        0,
+        0
       ],
-      "max": [
-        0.3195894956588745,
-        0.1798342913389206,
-        0.4099999964237213
-      ],
-      "baseHeight": 0.1798342913389206,
-      "tipHeight": 0.14618057012557983,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 9563,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 13538,
+      "triangles": 13520,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Pawn",
       "inkRole": "normal",
-      "linearMaterialColor": [
-        1,
-        1,
-        1
-      ],
-      "effectiveShuHex": null,
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 35294,
-      "lettering": {
-        "inkWidth": 0.394942369048051,
-        "inkHeight": 0.554799999748723,
-        "widthFraction": 0.6582372817467518,
-        "heightFraction": 0.7299999996693723,
-        "centerY": -0.0038000047206878385,
-        "edgeClearances": [
-          0.09879999540495071,
-          0.05368377153169138,
-          0.0863818185271879,
-          0.08259462155769118,
-          0.058660367835297815
-        ],
-        "minimumClearance": 0.05368377153169138,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
-      },
-      "shapeProfile": "Pawn",
-      "dimensions": [
-        0.5991240739822388,
-        0.16983172297477722,
-        0.7592226266860962
-      ],
-      "min": [
-        -0.2995620369911194,
+      "decodedPigmentRGB": [
         0,
-        -0.3792226314544678
+        0,
+        0
       ],
-      "max": [
-        0.2995620369911194,
-        0.16983172297477722,
-        0.3799999952316284
-      ],
-      "baseHeight": 0.16983172297477722,
-      "tipHeight": 0.13818570971488953,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "exactPigmentProbes": 14675,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 13653,
+      "triangles": 13646,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
+      },
+      "flatBottom": true
     },
     {
       "id": "Dragon",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 42283,
-      "lettering": {
-        "inkWidth": 0.530400004008827,
-        "inkHeight": 0.653065796745451,
-        "widthFraction": 0.6800000051395219,
-        "heightFraction": 0.6947508476015436,
-        "centerY": -0.004699990153312655,
-        "edgeClearances": [
-          0.13876711147396187,
-          0.0697122412031068,
-          0.13008607471727487,
-          0.1332172526086594,
-          0.08254590585652015
-        ],
-        "minimumClearance": 0.0697122412031068,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 12128,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 17034,
+      "triangles": 16944,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 5,
+      "cutComponents": 2,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Rook",
-      "dimensions": [
-        0.7791746258735657,
-        0.21183842420578003,
-        0.9391853511333466
-      ],
-      "min": [
-        -0.38958731293678284,
-        0,
-        -0.46918535232543945
-      ],
-      "max": [
-        0.38958731293678284,
-        0.21183842420578003,
-        0.4699999988079071
-      ],
-      "baseHeight": 0.21183842420578003,
-      "tipHeight": 0.1741723269224167,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     },
     {
       "id": "Horse",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 43395,
-      "lettering": {
-        "inkWidth": 0.532000020910532,
-        "inkHeight": 0.628103249925908,
-        "widthFraction": 0.7000000275138579,
-        "heightFraction": 0.6827209238325087,
-        "centerY": -0.004599999444594549,
-        "edgeClearances": [
-          0.14134837559245145,
-          0.07613942094244378,
-          0.08458465576239174,
-          0.11740617096046023,
-          0.0771970511381541
-        ],
-        "minimumClearance": 0.07613942094244378,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 14763,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 14659,
+      "triangles": 14646,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Bishop",
-      "dimensions": [
-        0.7591782808303833,
-        0.20583492517471313,
-        0.919182151556015
-      ],
-      "min": [
-        -0.37958914041519165,
-        0,
-        -0.45918214321136475
-      ],
-      "max": [
-        0.37958914041519165,
-        0.20583492517471313,
-        0.46000000834465027
-      ],
-      "baseHeight": 0.20583492517471313,
-      "tipHeight": 0.16817617416381836,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     },
     {
       "id": "PromotedSilver",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 27535,
-      "lettering": {
-        "inkWidth": 0.4895999988000239,
-        "inkHeight": 0.5708696168044518,
-        "widthFraction": 0.6799999983333666,
-        "heightFraction": 0.6487154736414225,
-        "centerY": -0.008799999952316284,
-        "edgeClearances": [
-          0.14576519164545781,
-          0.08937446917818781,
-          0.14789885169034017,
-          0.14441020532151358,
-          0.06931935036696367
-        ],
-        "minimumClearance": 0.06931935036696367,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 12266,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 9888,
+      "triangles": 9926,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Silver",
-      "dimensions": [
-        0.7191860675811768,
-        0.193836510181427,
-        0.8791752457618713
-      ],
-      "min": [
-        -0.3595930337905884,
-        0,
-        -0.43917524814605713
-      ],
-      "max": [
-        0.3595930337905884,
-        0.193836510181427,
-        0.4399999976158142
-      ],
-      "baseHeight": 0.193836510181427,
-      "tipHeight": 0.15817470848560333,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     },
     {
       "id": "PromotedKnight",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 24329,
-      "lettering": {
-        "inkWidth": 0.4488000006658629,
-        "inkHeight": 0.5767971143669107,
-        "widthFraction": 0.6600000009792101,
-        "heightFraction": 0.6866632313891795,
-        "centerY": -0.004200004813383951,
-        "edgeClearances": [
-          0.12740143800316067,
-          0.07294431678516049,
-          0.12639088342056576,
-          0.11940992783894128,
-          0.0741510383228193
-        ],
-        "minimumClearance": 0.07294431678516049,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 7049,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 13769,
+      "triangles": 13764,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 3,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Knight",
-      "dimensions": [
-        0.67914879322052,
-        0.1858382374048233,
-        0.8393577635288239
-      ],
-      "min": [
-        -0.33957439661026,
-        0,
-        -0.4193577766418457
-      ],
-      "max": [
-        0.33957439661026,
-        0.1858382374048233,
-        0.41999998688697815
-      ],
-      "baseHeight": 0.1858382374048233,
-      "tipHeight": 0.15217529237270355,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     },
     {
       "id": "PromotedLance",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 21158,
-      "lettering": {
-        "inkWidth": 0.39680000627202683,
-        "inkHeight": 0.5587963395110973,
-        "widthFraction": 0.6200000098000419,
-        "heightFraction": 0.6814589506232894,
-        "centerY": -0.004099991559595256,
-        "edgeClearances": [
-          0.1265018386848561,
-          0.07304564899941758,
-          0.12385321257136507,
-          0.1207372032567541,
-          0.0823852966137243
-        ],
-        "minimumClearance": 0.07304564899941758,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 8575,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 10373,
+      "triangles": 10372,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Lance",
-      "dimensions": [
-        0.6391790211200714,
-        0.1798342913389206,
-        0.8193143606185913
-      ],
-      "min": [
-        -0.3195895254611969,
-        0,
-        -0.40931436419487
-      ],
-      "max": [
-        0.3195894956588745,
-        0.1798342913389206,
-        0.4099999964237213
-      ],
-      "baseHeight": 0.1798342913389206,
-      "tipHeight": 0.14618057012557983,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     },
     {
       "id": "Tokin",
       "inkRole": "promoted",
-      "linearMaterialColor": [
-        0.38132601976394653,
-        0.03189603239297867,
+      "decodedPigmentRGB": [
+        166,
+        50,
         0
       ],
-      "effectiveShuHex": "#A63200",
-      "authoredAlphaUnchanged": true,
-      "meshes": 2,
-      "materials": 2,
-      "textures": 1,
-      "alphaMode": "BLEND",
-      "transparentPixels": 3599233,
-      "opaquePixels": 450773,
-      "glyphPixels": 16584,
-      "lettering": {
-        "inkWidth": 0.28039751372423516,
-        "inkHeight": 0.5471999829198106,
-        "widthFraction": 0.46732918954039193,
-        "heightFraction": 0.7199999775260666,
-        "centerY": -0.003800004720687894,
-        "edgeClearances": [
-          0.10260000381940676,
-          0.12105497782459038,
-          0.08338394707638595,
-          0.09303428717390393,
-          0.13644142402595794
-        ],
-        "minimumClearance": 0.08338394707638595,
-        "sourceAspectPreserved": true,
-        "authoredSourceUnchanged": true
+      "exactPigmentProbes": 7104,
+      "canonicalCoverageProbes": 115600,
+      "projectedUvProbes": 5604,
+      "triangles": 5664,
+      "meshes": 3,
+      "textures": 9,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "grain": {
+        "across": 1.0025,
+        "along": 0.01625
       },
-      "shapeProfile": "Pawn",
-      "dimensions": [
-        0.5991240739822388,
-        0.16983172297477722,
-        0.7592226266860962
-      ],
-      "min": [
-        -0.2995620369911194,
-        0,
-        -0.3792226314544678
-      ],
-      "max": [
-        0.2995620369911194,
-        0.16983172297477722,
-        0.3799999952316284
-      ],
-      "baseHeight": 0.16983172297477722,
-      "tipHeight": 0.13818570971488953,
-      "flatBottom": true,
-      "inkOffset": 0.001
+      "flatBottom": true
     }
   ],
-  "renderer": {
-    "frame": 1,
-    "calls": 45,
-    "triangles": 2100,
-    "points": 0,
-    "lines": 0
+  "totalTriangles": 200842,
+  "sharedResources": {
+    "commonMaterials": 2,
+    "commonTextures": 6
+  },
+  "commonMaterialImageContentsEqual": true,
+  "environment": "procedural RoomEnvironment PMREM",
+  "controls": {
+    "noGrainRejected": true,
+    "flatTopRejected": true
   },
   "browserErrors": []
 }

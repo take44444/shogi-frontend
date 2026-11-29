@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { addPieceEnvironment } from './piece-lighting.js';
+import { shareCommonPieceMaterials } from './piece-materials.js';
 import { CELL_DEPTH } from './placements.js';
 
 export async function createGameScene(canvas, onSelect) {
@@ -9,6 +11,7 @@ export async function createGameScene(canvas, onSelect) {
   renderer.toneMappingExposure = 1.15;
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
+  addPieceEnvironment(renderer, scene);
   scene.add(new THREE.HemisphereLight(0xfff3df, 0x624128, 2.4));
   const key = new THREE.DirectionalLight(0xffe5bc, 3.2);
   key.position.set(-7, 12, 6);
@@ -33,6 +36,7 @@ export async function createGameScene(canvas, onSelect) {
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
+  const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   const placeholders = [];
   blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
   if (placeholders.length !== 40) throw new Error(`仮の駒が40枚ではありません (${placeholders.length})`);
@@ -47,7 +51,14 @@ export async function createGameScene(canvas, onSelect) {
   let selected = null;
   let baseline;
 
-  function render() { renderer.render(scene, camera); }
+  let renderFrame = null;
+  function render() {
+    if (renderFrame !== null) return;
+    renderFrame = requestAnimationFrame(() => {
+      renderFrame = null;
+      renderer.render(scene, camera);
+    });
+  }
 
   function fit() {
     const box = new THREE.Box3();
@@ -103,6 +114,8 @@ export async function createGameScene(canvas, onSelect) {
   canvas.addEventListener('pointerdown', event => {
     const rect = canvas.getBoundingClientRect();
     const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
     let hit = raycaster.intersectObjects(pieces.children, true)[0]?.object;
     while (hit && hit.parent !== pieces) hit = hit.parent;
@@ -139,14 +152,21 @@ export async function createGameScene(canvas, onSelect) {
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
         loadedIds: [...cache.keys()],
+        sharedResources,
         placeholders: (() => { let count = 0; scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) count++; }); return count; })(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: camera.isOrthographicCamera ? 'orthographic' : 'perspective',
         fitCorners,
         placements: pieces.children.map((piece, index) => {
           const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
-          const ink = piece.getObjectByName(piece.userData.placement.id + '_Ink').material;
-          return { ...piece.userData.placement, inkLinearColor: ink.color.toArray(), index, rotation: piece.rotation.y, position: piece.position.toArray(), screen: [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2] };
+          const id = piece.userData.placement.id;
+          const surface = manifest.surfaceEvidence[id];
+          let material;
+          piece.traverse(object => {
+            if (object.isMesh && object.material.name === 'Carved_' + id) material = object.material;
+          });
+          const pigment = new THREE.Color().setRGB(...surface.pigmentSrgb, THREE.SRGBColorSpace);
+          return { ...piece.userData.placement, pigmentLinearColor: pigment.toArray(), carvedPbr: Boolean(material?.map && material?.roughnessMap && material?.normalMap && !material.transparent), index, rotation: piece.rotation.y, position: piece.position.toArray(), screen: [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2] };
         }),
         viewport: { width: rect.width, height: rect.height, pixelRatio: renderer.getPixelRatio() },
       };

@@ -1,61 +1,45 @@
-"""Compare the color-only output with a lettering-approved checkout.
+"""Compare immutable lettering inputs with an approved pre-carving checkout.
 
-Usage: python3 assets-src/blender/pieces/ichiji/verify_ink_integrity.py BASELINE_ROOT
-The browser verifier separately checks decoded effective shu and authored alpha.
+Geometry-byte equality belonged to the earlier color-only stage. Real carving
+intentionally changes top geometry, UVs, material layout, and embedded maps.
 """
 import hashlib
 import json
-import struct
 import sys
+import struct
 from pathlib import Path
-
-root = Path(__file__).resolve().parents[4]
-baseline = Path(sys.argv[1]).resolve()
-source = Path(__file__).resolve().parent
-
-
-def glb(path):
-    data = path.read_bytes()
-    length = struct.unpack_from('<I', data, 12)[0]
-    document = json.loads(data[20:20 + length])
-    offset = 20 + length
-    binary_length = struct.unpack_from('<I', data, offset)[0]
-    return document, data[offset + 8:offset + 8 + binary_length]
-
-
-def view(document, binary, index):
-    item = document['bufferViews'][index]
-    start = item.get('byteOffset', 0)
-    return binary[start:start + item['byteLength']]
-
-
-pieces = json.loads((source / 'pieces.json').read_text())
-promoted = {p['promotion'] for p in pieces if p['promotion']}
-reports = []
-for piece in pieces:
-    relative = Path('public/models/pieces/ichiji') / piece['exportFile']
-    before, before_binary = glb(baseline / relative)
-    after, after_binary = glb(root / relative)
-    assert before['nodes'] == after['nodes'], piece['id'] + ': placement changed'
-    assert len(before['meshes']) == len(after['meshes'])
-    for old_mesh, new_mesh in zip(before['meshes'], after['meshes']):
-        assert old_mesh == new_mesh, piece['id'] + ': mesh structure changed'
-        for primitive in old_mesh['primitives']:
-            for index in list(primitive['attributes'].values()) + [primitive['indices']]:
-                old_accessor, new_accessor = before['accessors'][index], after['accessors'][index]
-                assert old_accessor == new_accessor, piece['id'] + ': accessor changed'
-                assert view(before, before_binary, old_accessor['bufferView']) == view(after, after_binary, new_accessor['bufferView']), piece['id'] + ': geometry/UV bytes changed'
-    wood_index = next(mesh for mesh in before['meshes'] if mesh['name'].endswith('_Wood'))['primitives'][0]['material']
-    assert before['materials'][wood_index] == after['materials'][wood_index], piece['id'] + ': wood material changed'
-    if piece['id'] not in promoted:
-        assert before['materials'] == after['materials'], piece['id'] + ': normal material changed'
-        for old, new in zip(before['images'], after['images']):
-            assert view(before, before_binary, old['bufferView']) == view(after, after_binary, new['bufferView']), piece['id'] + ': normal texture changed'
-    reports.append({'id': piece['id'], 'geometryAndUvBytesUnchanged': True, 'placementUnchanged': True, 'woodMaterialUnchanged': True, 'normalMaterialAndTextureUnchanged': True if piece['id'] not in promoted else None})
-for filename in ('glyph-atlas.png', 'pieces.json', 'shape-profiles.json', 'lettering.py', 'lettering-evidence.json'):
-    relative = source.relative_to(root) / filename
-    current, prior = (root / relative).read_bytes(), (baseline / relative).read_bytes()
-    assert (json.loads(current) == json.loads(prior) if filename.endswith('.json') else current == prior), filename + ': lettering/source changed'
-result = {'ok': True, 'scope': 'Color-only comparison against the approved lettering output; authored alpha and effective color are checked independently by verify.mjs.', 'inkPalette': json.loads((source / 'ink-palette.json').read_text()), 'promoted': len(promoted), 'normal': len(pieces) - len(promoted), 'authoredAtlasSha256': hashlib.sha256((source / 'glyph-atlas.png').read_bytes()).hexdigest(), 'pieces': reports}
-(source / 'ink-integrity.json').write_text(json.dumps(result, indent=2) + '\n')
-print(json.dumps({'ok': True, 'pieces': len(reports), 'promoted': len(promoted), 'normal': len(pieces)-len(promoted)}))
+root=Path(__file__).resolve().parents[4]
+baseline=Path(sys.argv[1]).resolve()
+source=Path(__file__).resolve().parent
+checks=[]
+for filename in ('glyph-atlas.png','pieces.json','shape-profiles.json','lettering.py','lettering-evidence.json','ink-palette.json'):
+ relative=source.relative_to(root)/filename
+ current,prior=(root/relative).read_bytes(),(baseline/relative).read_bytes()
+ assert (json.loads(current)==json.loads(prior) if filename.endswith('.json') else current==prior),filename+': lettering input changed'
+ checks.append(filename)
+def positions(path, wood_only=False):
+ data=path.read_bytes();length=struct.unpack_from('<I',data,12)[0]
+ doc=json.loads(data[20:20+length]);binary=data[28+length:]
+ points=set()
+ assert all('uri' not in b for b in doc.get('buffers',[])), 'External GLB buffer'
+ assert all('bufferView' in image for image in doc.get('images',[])), 'External GLB image'
+ for mesh in doc['meshes']:
+  if wood_only and not mesh['name'].endswith('_Wood'):continue
+  for primitive in mesh['primitives']:
+   accessor=doc['accessors'][primitive['attributes']['POSITION']]
+   assert accessor['componentType']==5126 and accessor['type']=='VEC3'
+   view=doc['bufferViews'][accessor['bufferView']]
+   offset=view.get('byteOffset',0)+accessor.get('byteOffset',0)
+   stride=view.get('byteStride',12)
+   for i in range(accessor['count']):
+    points.add(tuple(round(v,6) for v in struct.unpack_from('<fff',binary,offset+i*stride)))
+ return points
+geometry=[]
+for piece in json.loads((source/'pieces.json').read_text()):
+ relative=Path('public/models/pieces/ichiji')/piece['exportFile']
+ old=positions(baseline/relative,wood_only=True);new=positions(root/relative)
+ assert old and old<=new,(piece['id'],'original bevel/exterior vertex changed',list(old-new)[:3])
+ geometry.append(dict(id=piece['id'],originalBevelAndExteriorVerticesPreserved=len(old),glbSelfContained=True))
+result=dict(ok=True,scope='Immutable Seifu lettering, fit, profile, and palette inputs across the intentional carving migration',inputsUnchanged=checks,geometry=geometry,authoredAtlasSha256=hashlib.sha256((source/'glyph-atlas.png').read_bytes()).hexdigest(),geometryValidation='surface-geometry.json and reopened blend verifier',materialValidation='verification.json')
+(source/'ink-integrity.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+print(json.dumps(result))

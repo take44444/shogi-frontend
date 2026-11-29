@@ -1,124 +1,92 @@
 {
   "ok": true,
-  "scope": "Color-only comparison against the approved lettering output; authored alpha and effective color are checked independently by verify.mjs.",
-  "inkPalette": {
-    "normal": {
-      "source": "atlasColor"
-    },
-    "promoted": {
-      "name": "\u6731\u8272",
-      "srgbHex": "#A63200",
-      "description": "Project visual approximation of orange-leaning shu lacquer; not a universal traditional RGB standard."
-    }
-  },
-  "promoted": 6,
-  "normal": 9,
-  "authoredAtlasSha256": "4bc41f5e7c4fe12db8e72e04ef7abc6a67436ebe407ef95515ded797e2dc1cc9",
-  "pieces": [
+  "scope": "Immutable Seifu lettering, fit, profile, and palette inputs across the intentional carving migration",
+  "inputsUnchanged": [
+    "glyph-atlas.png",
+    "pieces.json",
+    "shape-profiles.json",
+    "lettering.py",
+    "lettering-evidence.json",
+    "ink-palette.json"
+  ],
+  "geometry": [
     {
       "id": "King",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Jewel",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Rook",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Bishop",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Gold",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Silver",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Knight",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Lance",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Pawn",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": true
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Dragon",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Horse",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "PromotedSilver",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "PromotedKnight",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "PromotedLance",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     },
     {
       "id": "Tokin",
-      "geometryAndUvBytesUnchanged": true,
-      "placementUnchanged": true,
-      "woodMaterialUnchanged": true,
-      "normalMaterialAndTextureUnchanged": null
+      "originalBevelAndExteriorVerticesPreserved": 70,
+      "glbSelfContained": true
     }
-  ]
+  ],
+  "authoredAtlasSha256": "4bc41f5e7c4fe12db8e72e04ef7abc6a67436ebe407ef95515ded797e2dc1cc9",
+  "geometryValidation": "surface-geometry.json and reopened blend verifier",
+  "materialValidation": "verification.json"
 }

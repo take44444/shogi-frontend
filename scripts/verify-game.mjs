@@ -21,13 +21,15 @@ try {
   const promotedIds = new Set(promotionPairs.map(([, promoted]) => promoted));
   function checkInk(state) {
     for (const piece of state.placements) {
-      const expected = promotedIds.has(piece.id) ? shu : [1, 1, 1];
-      assert.ok(piece.inkLinearColor.every((v, i) => Math.abs(v - expected[i]) < 1e-6), piece.id + ': actual loaded ink material');
+      assert.ok(piece.carvedPbr, piece.id + ': actual loaded carved PBR material');
+      const expected = promotedIds.has(piece.id) ? shu : [0, 0, 0];
+      assert.ok(piece.pigmentLinearColor.every((v, i) => Math.abs(v - expected[i]) < 1e-6), piece.id + ': baked pigment metadata');
     }
   }
   const initial = await snapshot();
   checkInk(initial);
   assert.equal(initial.loadedIds.length, 15);
+  assert.deepEqual(initial.sharedResources, { commonMaterials: 2, commonTextures: 6 });
   assert.equal(initial.placeholders, 0);
   assert.equal(initial.placements.length, 40);
   assert.ok(Math.abs(initial.elevation - 65) < 1e-6);
@@ -59,7 +61,7 @@ try {
   checkInk(promotedState);
   assert.equal(promotedState.placements.filter(p => p.id === 'Tokin').length, 1);
   for (const piece of initial.placements.filter(p => p.id === 'Pawn' && p.index !== initial.placements.findIndex(p => p.id === 'Pawn' && p.side === 'sente'))) {
-    assert.deepEqual(promotedState.placements[piece.index].inkLinearColor, piece.inkLinearColor);
+    assert.deepEqual(promotedState.placements[piece.index].pigmentLinearColor, piece.pigmentLinearColor);
   }
   await page.click('#promotion');
   assert.match(await page.locator('#selection').textContent(), /Pawn/);
@@ -100,7 +102,7 @@ try {
   await failed.goto(server.resolvedUrls.local[0]);
   await failed.locator('[role="alert"]').waitFor();
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
-  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'atlas black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
+  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'baked black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
   await fs.writeFile('test-results/game-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
