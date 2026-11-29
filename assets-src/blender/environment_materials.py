@@ -30,17 +30,25 @@ def png(path, pixels):
 
 
 def wood_maps(recipe):
-    u, v = np.meshgrid(np.arange(512) / 512, np.arange(1024) / 1024)
-    phase = recipe['seed'] * 0.63
-    bend = 0.011 * np.sin(math.tau * v + phase) + 0.004 * np.sin(math.tau * (3 * v + u))
-    grain = np.sin(math.tau * (21 * (u + bend)) + 0.5 * np.sin(math.tau * (3 * u + v)))
-    fibers = np.sin(math.tau * (83 * (u + bend) + 2 * v))
-    broad = np.sin(math.tau * (3 * u + 0.16 * np.sin(math.tau * v) + phase))
-    pores = np.maximum(0, fibers) ** 12 * (0.5 + 0.5 * np.sin(math.tau * (7 * v + u)))
-    variation = 0.025 * grain + 0.009 * fibers + 0.014 * broad - 0.018 * pores
+    rng = np.random.default_rng(recipe['seed'])
+    frequencies_u = np.fft.rfftfreq(512)[None, :]
+    frequencies_v = np.fft.fftfreq(1024)[:, None]
+
+    def fibers(width, length):
+        noise = rng.standard_normal((1024, 512))
+        spectrum = np.fft.rfft2(noise)
+        attenuation = np.exp(-2 * math.pi ** 2 * ((frequencies_u * width) ** 2
+                                                 + (frequencies_v * length) ** 2))
+        field = np.fft.irfft2(spectrum * attenuation, s=noise.shape)
+        return field / field.std()
+
+    grain = fibers(2.2, 110)
+    broad = fibers(22, 230)
+    fine = fibers(0.8, 24)
+    variation = 0.008 * grain + 0.004 * broad + 0.002 * fine
     color = np.clip(np.array(recipe['color'])[None, None, :] * (1 + variation[:, :, None]), 0, 1)
-    roughness = np.clip(recipe['roughness'] + grain * 0.022 + pores * 0.035, 0, 1)
-    height = 0.00018 * grain + 0.00006 * fibers - 0.00006 * pores
+    roughness = np.clip(recipe['roughness'] + grain * 0.014 + fine * 0.006, 0, 1)
+    height = 0.000045 * grain + 0.000015 * fine
     dv, du = np.gradient(height, TILE_LENGTH / 1024, TILE_WIDTH / 512)
     normal = np.stack((-du, dv, np.ones_like(du)), axis=2)
     normal /= np.linalg.norm(normal, axis=2)[:, :, None]
@@ -106,8 +114,12 @@ def wood_uvs(obj):
         across = next(axis for axis in axes if axis != along)
         for loop_index in face.loop_indices:
             vertex = mesh.vertices[mesh.loops[loop_index].vertex_index].co
-            uv.data[loop_index].uv = (vertex[across] * obj.scale[across] / TILE_WIDTH + offset,
-                                      vertex[along] * obj.scale[along] / TILE_LENGTH + offset)
+            if obj.name == 'Board_Blockout' and normal_axis == grain:
+                uv.data[loop_index].uv = (vertex[2] * obj.scale[2] / (TILE_WIDTH * 4),
+                                         vertex[0] * obj.scale[0] / TILE_LENGTH)
+            else:
+                uv.data[loop_index].uv = (vertex[across] * obj.scale[across] / TILE_WIDTH + offset,
+                                         vertex[along] * obj.scale[along] / TILE_LENGTH + offset)
     uv.active_render = True
 
 
