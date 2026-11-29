@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { promotionPairs, CELL_DEPTH } from '../src/placements.js';
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+await server.listen();
+let browser;
+try {
+  browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1664, height: 1260 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.waitForFunction(() => window.gameReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
+  const snapshot = () => page.evaluate(() => window.gameReview.snapshot());
+  const initial = await snapshot();
+  assert.equal(initial.loadedIds.length, 15);
+  assert.equal(initial.placeholders, 0);
+  assert.equal(initial.placements.length, 40);
+  assert.ok(Math.abs(initial.elevation - 65) < 1e-6);
+  assert.equal(initial.projection, 'orthographic');
+  assert.equal(initial.viewport.width, 1600);
+  function checkPlacements(state) {
+    assert.ok(state.fitCorners.length > 0);
+    assert.ok(state.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1), 'Board, grid, stand tops and pieces must fit inside the camera');
+    assert.equal(new Set(state.placements.map(piece => `${piece.row},${piece.col}`)).size, state.placements.length);
+    for (const piece of state.placements) {
+      assert.equal(piece.rotation, piece.side === 'gote' ? Math.PI : 0);
+      assert.ok(Math.abs(piece.position[1] - 0.025) < 1e-6);
+      assert.ok(Math.abs(piece.position[2] - (piece.row - 4) * CELL_DEPTH) < 1e-6);
+    }
+  }
+  checkPlacements(initial);
+  await fs.mkdir('test-results', { recursive: true });
+  await page.locator('#viewport').screenshot({ path: 'test-results/game-initial.png' });
+  await page.screenshot({ path: 'test-results/game-initial-ui.png', fullPage: true });
+  for (const piece of initial.placements) {
+    await page.mouse.click(piece.screen[0], piece.screen[1] - 5);
+    assert.ok((await page.locator('#selection').textContent()).includes(piece.id), `Could not select ${piece.id} at ${piece.row},${piece.col}`);
+    assert.equal(await page.locator('#piece').inputValue(), String(piece.index));
+  }
+  await page.selectOption('#piece', String(initial.placements.findIndex(piece => piece.id === 'Pawn' && piece.side === 'sente')));
+  await page.click('#promotion');
+  assert.match(await page.locator('#selection').textContent(), /Tokin/);
+  await page.click('#promotion');
+  assert.match(await page.locator('#selection').textContent(), /Pawn/);
+  await page.selectOption('#layout', 'review');
+  const review = await snapshot();
+  assert.equal(review.placements.length, 30);
+  assert.deepEqual([...new Set(review.placements.map(piece => piece.id))].sort(), initial.loadedIds.toSorted());
+  checkPlacements(review);
+  for (const side of ['sente', 'gote']) {
+    for (const [base, promoted] of promotionPairs) {
+      const first = review.placements.find(piece => piece.side === side && piece.id === base);
+      const second = review.placements.find(piece => piece.side === side && piece.id === promoted);
+      assert.equal(first.col, second.col);
+      assert.equal(Math.abs(first.row - second.row), 1);
+    }
+  }
+  await page.selectOption('#piece', String(review.placements.findIndex(piece => piece.id === 'PromotedKnight')));
+  assert.match(await page.locator('#selection').textContent(), /成桂・金の略字/);
+  await page.selectOption('#piece', '');
+  await page.locator('#viewport').screenshot({ path: 'test-results/game-review.png' });
+  await page.screenshot({ path: 'test-results/game-review-ui.png', fullPage: true });
+  await page.click('#reset');
+  assert.deepEqual((await snapshot()).placements.map(piece => piece.screen), review.placements.map(piece => piece.screen));
+  await page.setViewportSize({ width: 640, height: 980 });
+  await page.waitForTimeout(100);
+  const narrow = await snapshot();
+  assert.ok(Math.abs(narrow.viewport.width / narrow.viewport.height - 16 / 9) < 0.01);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  const narrowPiece = narrow.placements.find(piece => piece.id === 'Gold' && piece.side === 'sente');
+  await page.mouse.click(narrowPiece.screen[0], narrowPiece.screen[1] - 2);
+  assert.match(await page.locator('#selection').textContent(), /Gold/);
+  await page.screenshot({ path: 'test-results/game-narrow.png', fullPage: true });
+  assert.deepEqual(errors, []);
+  const failed = await browser.newPage();
+  await failed.route('**/King.glb', route => route.abort());
+  await failed.goto(server.resolvedUrls.local[0]);
+  await failed.locator('[role="alert"]').waitFor();
+  assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
+  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
+  await fs.writeFile('test-results/game-verification.json', JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify(result));
+} finally {
+  await browser?.close();
+  await server.close();
+}
