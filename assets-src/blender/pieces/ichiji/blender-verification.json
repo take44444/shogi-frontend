@@ -1,5 +1,131 @@
 {
   "ok": true,
+  "inkPalette": {
+    "normal": {
+      "source": "atlasColor"
+    },
+    "promoted": {
+      "name": "\u6731\u8272",
+      "srgbHex": "#A63200",
+      "description": "Project visual approximation of orange-leaning shu lacquer; not a universal traditional RGB standard."
+    }
+  },
+  "inkColors": [
+    {
+      "id": "King",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Jewel",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Rook",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Bishop",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Gold",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Silver",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Knight",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Lance",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Pawn",
+      "role": "normal",
+      "linearColor": null,
+      "atlasAlpha": true
+    },
+    {
+      "id": "Dragon",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    },
+    {
+      "id": "Horse",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    },
+    {
+      "id": "PromotedSilver",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    },
+    {
+      "id": "PromotedKnight",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    },
+    {
+      "id": "PromotedLance",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    },
+    {
+      "id": "Tokin",
+      "role": "promoted",
+      "linearColor": [
+        0.38132601976394653,
+        0.03189603239297867,
+        0.0
+      ],
+      "atlasAlpha": true
+    }
+  ],
   "pieces": 15,
   "sourcePhotoImages": [],
   "packedImages": [
@@ -16,7 +142,657 @@
   ],
   "portableTexts": [
     "generate.py",
+    "lettering.py",
     "pieces.json",
+    "shape-profiles.json",
+    "ink-palette.json",
     "README.md"
+  ],
+  "geometry": [
+    {
+      "id": "King",
+      "profile": "King",
+      "dimensions": [
+        0.8191677927970886,
+        0.9791913330554962,
+        0.21983687579631805
+      ],
+      "baseHeight": 0.21983687579631805,
+      "tipHeight": 0.1801738440990448,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.29002105263157896,
+          -0.30698684210526317,
+          0.29002105263157896,
+          0.2775868421052632
+        ],
+        "alphaPixelBounds": [
+          60,
+          1608,
+          440,
+          1993
+        ],
+        "unitsPerPixel": 0.0015105263157894737,
+        "inkWidth": 0.574,
+        "inkHeight": 0.5815526315789473,
+        "centerY": -0.0147,
+        "widthFraction": 0.7,
+        "heightFraction": 0.593421052631579,
+        "edgeClearances": [
+          0.18452368421052634,
+          0.09543828022211226,
+          0.13494440853486703,
+          0.17128352390052,
+          0.09025293766050128
+        ],
+        "minimumClearance": 0.09025293766050128,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 65244
+      }
+    },
+    {
+      "id": "Jewel",
+      "profile": "King",
+      "dimensions": [
+        0.8191677927970886,
+        0.9791913330554962,
+        0.21983687579631805
+      ],
+      "baseHeight": 0.21983687579631805,
+      "tipHeight": 0.1801738440990448,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.2885145118733509,
+          -0.29034116094986806,
+          0.2885145118733509,
+          0.2609411609498681
+        ],
+        "alphaPixelBounds": [
+          575,
+          1621,
+          954,
+          1981
+        ],
+        "unitsPerPixel": 0.0015145118733509233,
+        "inkWidth": 0.574,
+        "inkHeight": 0.5452242744063324,
+        "centerY": -0.0147,
+        "widthFraction": 0.7,
+        "heightFraction": 0.5563513004146249,
+        "edgeClearances": [
+          0.20268786279683382,
+          0.08439076838330466,
+          0.1626809812163505,
+          0.1873230081299515,
+          0.09148034684365068
+        ],
+        "minimumClearance": 0.08439076838330466,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 59503
+      }
+    },
+    {
+      "id": "Rook",
+      "profile": "Rook",
+      "dimensions": [
+        0.7791746258735657,
+        0.9391853511333466,
+        0.21183842420578003
+      ],
+      "baseHeight": 0.21183842420578003,
+      "tipHeight": 0.1741723269224167,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.2746347305389221,
+          -0.29813413173652686,
+          0.2746347305389221,
+          0.29036886227544906
+        ],
+        "alphaPixelBounds": [
+          1130,
+          1629,
+          1464,
+          1986
+        ],
+        "unitsPerPixel": 0.0016347305389221554,
+        "inkWidth": 0.5459999999999999,
+        "inkHeight": 0.5835988023952094,
+        "centerY": -0.0047,
+        "widthFraction": 0.6999999999999998,
+        "heightFraction": 0.6208497897821378,
+        "edgeClearances": [
+          0.17350059880239527,
+          0.09240403716372816,
+          0.12135405092143463,
+          0.1740539650449567,
+          0.09611444721795807
+        ],
+        "minimumClearance": 0.09240403716372816,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 51870
+      }
+    },
+    {
+      "id": "Bishop",
+      "profile": "Bishop",
+      "dimensions": [
+        0.7591782808303833,
+        0.919182151556015,
+        0.20583492517471313
+      ],
+      "baseHeight": 0.20583492517471313,
+      "tipHeight": 0.16817617416381836,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.23488517520215635,
+          -0.34683504043126684,
+          0.23488517520215635,
+          0.33763504043126685
+        ],
+        "alphaPixelBounds": [
+          1690,
+          1603,
+          1944,
+          1974
+        ],
+        "unitsPerPixel": 0.0018350404312668465,
+        "inkWidth": 0.466100269541779,
+        "inkHeight": 0.6808000000000001,
+        "centerY": -0.0046,
+        "widthFraction": 0.6132898283444461,
+        "heightFraction": 0.74,
+        "edgeClearances": [
+          0.11499999999999999,
+          0.10265516586324934,
+          0.1363836503639006,
+          0.08244162822135491,
+          0.08818145260563036
+        ],
+        "minimumClearance": 0.08244162822135491,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 46315
+      }
+    },
+    {
+      "id": "Gold",
+      "profile": "Gold",
+      "dimensions": [
+        0.7391821146011353,
+        0.8991787433624268,
+        0.19984012842178345
+      ],
+      "baseHeight": 0.19984012842178345,
+      "tipHeight": 0.16417071223258972,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.2681022364217252,
+          -0.2760067092651757,
+          0.2681022364217252,
+          0.26700670926517567
+        ],
+        "alphaPixelBounds": [
+          90,
+          1108,
+          403,
+          1425
+        ],
+        "unitsPerPixel": 0.0017022364217252393,
+        "inkWidth": 0.5327999999999999,
+        "inkHeight": 0.5396089456869009,
+        "centerY": -0.0045000000000000005,
+        "widthFraction": 0.72,
+        "heightFraction": 0.5995654952076677,
+        "edgeClearances": [
+          0.17569552715654957,
+          0.05951095936213889,
+          0.1702953843138382,
+          0.17447162128149782,
+          0.06194745356611457
+        ],
+        "minimumClearance": 0.05951095936213889,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 34831
+      }
+    },
+    {
+      "id": "Silver",
+      "profile": "Silver",
+      "dimensions": [
+        0.7191860675811768,
+        0.8791752457618713,
+        0.193836510181427
+      ],
+      "baseHeight": 0.193836510181427,
+      "tipHeight": 0.15817470848560333,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.26076144578313254,
+          -0.28389879518072286,
+          0.26076144578313254,
+          0.27509879518072283
+        ],
+        "alphaPixelBounds": [
+          635,
+          1134,
+          967,
+          1490
+        ],
+        "unitsPerPixel": 0.00156144578313253,
+        "inkWidth": 0.5184,
+        "inkHeight": 0.5558746987951807,
+        "centerY": -0.0044,
+        "widthFraction": 0.72,
+        "heightFraction": 0.6316757940854326,
+        "edgeClearances": [
+          0.15766265060240964,
+          0.05818221344848796,
+          0.10627998072289156,
+          0.12448019277108441,
+          0.07867575212836593
+        ],
+        "minimumClearance": 0.05818221344848796,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 52468
+      }
+    },
+    {
+      "id": "Knight",
+      "profile": "Knight",
+      "dimensions": [
+        0.67914879322052,
+        0.8393577635288239,
+        0.1858382374048233
+      ],
+      "baseHeight": 0.1858382374048233,
+      "tipHeight": 0.15217529237270355,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.24650000000000002,
+          -0.26685,
+          0.24650000000000002,
+          0.25845
+        ],
+        "alphaPixelBounds": [
+          1169,
+          1149,
+          1457,
+          1456
+        ],
+        "unitsPerPixel": 0.0017000000000000001,
+        "inkWidth": 0.48960000000000004,
+        "inkHeight": 0.5219,
+        "centerY": -0.0042,
+        "widthFraction": 0.72,
+        "heightFraction": 0.6213095238095239,
+        "edgeClearances": [
+          0.15485,
+          0.045083171600068576,
+          0.10708095279928632,
+          0.12499420131850092,
+          0.06359514145215434
+        ],
+        "minimumClearance": 0.045083171600068576,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 42427
+      }
+    },
+    {
+      "id": "Lance",
+      "profile": "Lance",
+      "dimensions": [
+        0.6391790211200714,
+        0.8193143606185913,
+        0.1798342913389206
+      ],
+      "baseHeight": 0.1798342913389206,
+      "tipHeight": 0.14618057012557983,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.22399999999999998,
+          -0.26117382550335566,
+          0.22550335570469796,
+          0.2529738255033557
+        ],
+        "alphaPixelBounds": [
+          1672,
+          1118,
+          1970,
+          1458
+        ],
+        "unitsPerPixel": 0.0015033557046979864,
+        "inkWidth": 0.44799999999999995,
+        "inkHeight": 0.5111409395973154,
+        "centerY": -0.0040999999999999995,
+        "widthFraction": 0.7,
+        "heightFraction": 0.6233426092650188,
+        "edgeClearances": [
+          0.15032953020134227,
+          0.06371224883253819,
+          0.1386272640783363,
+          0.1385197498174463,
+          0.06633499560324023
+        ],
+        "minimumClearance": 0.06371224883253819,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 31835
+      }
+    },
+    {
+      "id": "Pawn",
+      "profile": "Pawn",
+      "dimensions": [
+        0.5991240739822388,
+        0.7592226266860962,
+        0.16983172297477722
+      ],
+      "baseHeight": 0.16983172297477722,
+      "tipHeight": 0.13818570971488953,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.19903841807909603,
+          -0.28276723163841805,
+          0.19903841807909603,
+          0.275167231638418
+        ],
+        "alphaPixelBounds": [
+          102,
+          600,
+          354,
+          954
+        ],
+        "unitsPerPixel": 0.001567231638418079,
+        "inkWidth": 0.39494237288135586,
+        "inkHeight": 0.5548,
+        "centerY": -0.0038,
+        "widthFraction": 0.6582372881355931,
+        "heightFraction": 0.73,
+        "edgeClearances": [
+          0.0988,
+          0.05368376910647685,
+          0.08638181395927154,
+          0.08259461692673388,
+          0.058660365412337254
+        ],
+        "minimumClearance": 0.05368376910647685,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 35294
+      }
+    },
+    {
+      "id": "Dragon",
+      "profile": "Rook",
+      "dimensions": [
+        0.7791746258735657,
+        0.9391853511333466,
+        0.21183842420578003
+      ],
+      "baseHeight": 0.21183842420578003,
+      "tipHeight": 0.1741723269224167,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.26692768729641697,
+          -0.33296058631921827,
+          0.26692768729641697,
+          0.3235605863192183
+        ],
+        "alphaPixelBounds": [
+          612,
+          577,
+          919,
+          955
+        ],
+        "unitsPerPixel": 0.0017276872964169384,
+        "inkWidth": 0.5304000000000001,
+        "inkHeight": 0.6530657980456027,
+        "centerY": -0.0047,
+        "widthFraction": 0.68,
+        "heightFraction": 0.6947508489846838,
+        "edgeClearances": [
+          0.13876710097719863,
+          0.06971224419993112,
+          0.13008608346882336,
+          0.13321726127466849,
+          0.0825459088788943
+        ],
+        "minimumClearance": 0.06971224419993112,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 42283
+      }
+    },
+    {
+      "id": "Horse",
+      "profile": "Bishop",
+      "dimensions": [
+        0.7591782808303833,
+        0.919182151556015,
+        0.20583492517471313
+      ],
+      "baseHeight": 0.20583492517471313,
+      "tipHeight": 0.16817617416381836,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.26771612903225805,
+          -0.32036774193548384,
+          0.26771612903225805,
+          0.3128838709677419
+        ],
+        "alphaPixelBounds": [
+          1132,
+          570,
+          1442,
+          936
+        ],
+        "unitsPerPixel": 0.0017161290322580643,
+        "inkWidth": 0.5319999999999999,
+        "inkHeight": 0.6281032258064515,
+        "centerY": -0.0046,
+        "widthFraction": 0.6999999999999998,
+        "heightFraction": 0.6827208976157081,
+        "edgeClearances": [
+          0.14134838709677428,
+          0.07613943103393726,
+          0.08458466980614292,
+          0.11740618372433337,
+          0.07719706118903416
+        ],
+        "minimumClearance": 0.07613943103393726,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 43395
+      }
+    },
+    {
+      "id": "PromotedSilver",
+      "profile": "Silver",
+      "dimensions": [
+        0.7191860675811768,
+        0.8791752457618713,
+        0.193836510181427
+      ],
+      "baseHeight": 0.193836510181427,
+      "tipHeight": 0.15817470848560333,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.24678218623481785,
+          -0.296217004048583,
+          0.24480000000000002,
+          0.27861700404858303
+        ],
+        "alphaPixelBounds": [
+          1673,
+          652,
+          1920,
+          940
+        ],
+        "unitsPerPixel": 0.001982186234817814,
+        "inkWidth": 0.48960000000000004,
+        "inkHeight": 0.5708696356275305,
+        "centerY": -0.0088,
+        "widthFraction": 0.68,
+        "heightFraction": 0.6487154950312846,
+        "edgeClearances": [
+          0.1457651821862348,
+          0.08937447021044179,
+          0.1478988437246963,
+          0.14441019595141694,
+          0.06931934775586637
+        ],
+        "minimumClearance": 0.06931934775586637,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 27535
+      }
+    },
+    {
+      "id": "PromotedKnight",
+      "profile": "Knight",
+      "dimensions": [
+        0.67914879322052,
+        0.8393577635288239,
+        0.1858382374048233
+      ],
+      "baseHeight": 0.1858382374048233,
+      "tipHeight": 0.15217529237270355,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.2260202166064982,
+          -0.2942187725631769,
+          0.2260202166064982,
+          0.28419855595667876
+        ],
+        "alphaPixelBounds": [
+          126,
+          121,
+          403,
+          477
+        ],
+        "unitsPerPixel": 0.001620216606498195,
+        "inkWidth": 0.44880000000000003,
+        "inkHeight": 0.5767971119133575,
+        "centerY": -0.0042,
+        "widthFraction": 0.66,
+        "heightFraction": 0.6866632284682828,
+        "edgeClearances": [
+          0.12740144404332127,
+          0.07294431659453182,
+          0.12639088009638244,
+          0.11940992453754201,
+          0.07415103812705758
+        ],
+        "minimumClearance": 0.07294431659453182,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 24329
+      }
+    },
+    {
+      "id": "PromotedLance",
+      "profile": "Lance",
+      "dimensions": [
+        0.6391790211200714,
+        0.8193143606185913,
+        0.1798342913389206
+      ],
+      "baseHeight": 0.1798342913389206,
+      "tipHeight": 0.14618057012557983,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.20204036697247704,
+          -0.2853183486238532,
+          0.20022018348623852,
+          0.2752981651376147
+        ],
+        "alphaPixelBounds": [
+          669,
+          117,
+          887,
+          424
+        ],
+        "unitsPerPixel": 0.001820183486238532,
+        "inkWidth": 0.3968,
+        "inkHeight": 0.5587963302752293,
+        "centerY": -0.0040999999999999995,
+        "widthFraction": 0.62,
+        "heightFraction": 0.6814589393600359,
+        "edgeClearances": [
+          0.1265018348623853,
+          0.07304564899720661,
+          0.1238532229183079,
+          0.12073721692039478,
+          0.0823853046396958
+        ],
+        "minimumClearance": 0.07304564899720661,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 21158
+      }
+    },
+    {
+      "id": "Tokin",
+      "profile": "Pawn",
+      "dimensions": [
+        0.5991240739822388,
+        0.7592226266860962,
+        0.16983172297477722
+      ],
+      "baseHeight": 0.16983172297477722,
+      "tipHeight": 0.13818570971488953,
+      "flatBottom": true,
+      "inkOffset": 0.001,
+      "lettering": {
+        "planeBounds": [
+          -0.14189813664596274,
+          -0.2790993788819876,
+          0.14019875776397517,
+          0.27149937888198755
+        ],
+        "alphaPixelBounds": [
+          1190,
+          95,
+          1355,
+          417
+        ],
+        "unitsPerPixel": 0.0016993788819875777,
+        "inkWidth": 0.28039751552795034,
+        "inkHeight": 0.5472,
+        "centerY": -0.0038,
+        "widthFraction": 0.4673291925465839,
+        "heightFraction": 0.72,
+        "edgeClearances": [
+          0.10259999999999997,
+          0.12105497179963193,
+          0.083383933170342,
+          0.09303427704928784,
+          0.1364414277497869
+        ],
+        "minimumClearance": 0.083383933170342,
+        "bevelSafetyInset": 0.008,
+        "nontransparentPixels": 16584
+      }
+    }
   ]
 }

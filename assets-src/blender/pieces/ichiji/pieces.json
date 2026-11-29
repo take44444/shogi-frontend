@@ -29,7 +29,13 @@
       0.78466796875,
       0.2158203125,
       0.9736328125
-    ]
+    ],
+    "shapeProfile": "King",
+    "inkLayout": {
+      "maxWidth": 0.7,
+      "maxHeight": 0.62,
+      "centerY": -0.015
+    }
   },
   {
     "id": "Jewel",
@@ -61,7 +67,13 @@
       0.79052734375,
       0.46630859375,
       0.96826171875
-    ]
+    ],
+    "shapeProfile": "King",
+    "inkLayout": {
+      "maxWidth": 0.7,
+      "maxHeight": 0.62,
+      "centerY": -0.015
+    }
   },
   {
     "id": "Rook",
@@ -93,7 +105,13 @@
       0.794921875,
       0.71533203125,
       0.970703125
-    ]
+    ],
+    "shapeProfile": "Rook",
+    "inkLayout": {
+      "maxWidth": 0.7,
+      "maxHeight": 0.72,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Bishop",
@@ -125,7 +143,13 @@
       0.7822265625,
       0.94970703125,
       0.96435546875
-    ]
+    ],
+    "shapeProfile": "Bishop",
+    "inkLayout": {
+      "maxWidth": 0.68,
+      "maxHeight": 0.74,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Gold",
@@ -157,7 +181,13 @@
       0.54052734375,
       0.197265625,
       0.6962890625
-    ]
+    ],
+    "shapeProfile": "Gold",
+    "inkLayout": {
+      "maxWidth": 0.72,
+      "maxHeight": 0.68,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Silver",
@@ -189,7 +219,13 @@
       0.55322265625,
       0.47265625,
       0.72802734375
-    ]
+    ],
+    "shapeProfile": "Silver",
+    "inkLayout": {
+      "maxWidth": 0.72,
+      "maxHeight": 0.72,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Knight",
@@ -221,7 +257,13 @@
       0.560546875,
       0.7119140625,
       0.71142578125
-    ]
+    ],
+    "shapeProfile": "Knight",
+    "inkLayout": {
+      "maxWidth": 0.72,
+      "maxHeight": 0.7,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Lance",
@@ -253,7 +295,13 @@
       0.54541015625,
       0.96240234375,
       0.71240234375
-    ]
+    ],
+    "shapeProfile": "Lance",
+    "inkLayout": {
+      "maxWidth": 0.7,
+      "maxHeight": 0.72,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Pawn",
@@ -285,7 +333,13 @@
       0.29248046875,
       0.17333984375,
       0.46630859375
-    ]
+    ],
+    "shapeProfile": "Pawn",
+    "inkLayout": {
+      "maxWidth": 0.66,
+      "maxHeight": 0.73,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Dragon",
@@ -317,7 +371,13 @@
       0.28125,
       0.44921875,
       0.466796875
-    ]
+    ],
+    "shapeProfile": "Rook",
+    "inkLayout": {
+      "maxWidth": 0.68,
+      "maxHeight": 0.73,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Horse",
@@ -349,7 +409,13 @@
       0.27783203125,
       0.70458984375,
       0.4580078125
-    ]
+    ],
+    "shapeProfile": "Bishop",
+    "inkLayout": {
+      "maxWidth": 0.7,
+      "maxHeight": 0.73,
+      "centerY": -0.005
+    }
   },
   {
     "id": "PromotedSilver",
@@ -382,7 +448,13 @@
       0.31787109375,
       0.9375,
       0.45947265625
-    ]
+    ],
+    "shapeProfile": "Silver",
+    "inkLayout": {
+      "maxWidth": 0.68,
+      "maxHeight": 0.7,
+      "centerY": -0.01
+    }
   },
   {
     "id": "PromotedKnight",
@@ -415,7 +487,13 @@
       0.05859375,
       0.197265625,
       0.23291015625
-    ]
+    ],
+    "shapeProfile": "Knight",
+    "inkLayout": {
+      "maxWidth": 0.66,
+      "maxHeight": 0.73,
+      "centerY": -0.005
+    }
   },
   {
     "id": "PromotedLance",
@@ -448,7 +526,13 @@
       0.056640625,
       0.43359375,
       0.20703125
-    ]
+    ],
+    "shapeProfile": "Lance",
+    "inkLayout": {
+      "maxWidth": 0.62,
+      "maxHeight": 0.73,
+      "centerY": -0.005
+    }
   },
   {
     "id": "Tokin",
@@ -480,6 +564,12 @@
       0.0458984375,
       0.66162109375,
       0.2041015625
-    ]
+    ],
+    "shapeProfile": "Pawn",
+    "inkLayout": {
+      "maxWidth": 0.48,
+      "maxHeight": 0.72,
+      "centerY": -0.005
+    }
   }
 ]

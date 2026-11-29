@@ -2,7 +2,12 @@
 
 この文書はBlenderの単位、座標、出力と検証の規約をまとめます。
 見た目の方針、実寸の根拠、制作状況は[ビジュアル設計](../../docs/design.md)、操作手順は[Blenderで制作を始める](README.md)を参照してください。
-細部の形状と生成処理は `setup_scene.py` を正とします。
+盤・駒台と元の仮形状の生成処理は `setup_scene.py` を正とします。
+一字彫の種類別の形状は `pieces/ichiji/shape-profiles.json`、成駒の形状の継承は `pieces/ichiji/pieces.json`、メッシュの生成は同フォルダーの `generate.py` を正とします。
+一字彫の底面は平面で、上面は底側から先端へ薄くなります。文字面も同じ傾斜に従います。
+文字配置は `pieces/ichiji/pieces.json` の `inkLayout`、実画素に対する縦横比保持の計算は `lettering.py` を正とします。
+文字色は `pieces/ichiji/ink-palette.json` が管理します。`pieces.json` の成り先6種は朱色、他の9種は元の黒文字です。朱色は sRGB から線形RGBに変換した定数をベースカラーに設定し、元アトラスのアルファだけを使います。
+文字の大きさで見かけの線幅を調整し、写真由来の筆画を持つアトラスは変更しません。
 
 ## ファイル
 

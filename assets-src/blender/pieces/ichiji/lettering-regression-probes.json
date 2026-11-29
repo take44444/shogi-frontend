@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "cases": [
+    {
+      "case": "oldUniversalSize",
+      "rejected": true,
+      "expectedFailure": "incorrect physical ink fit",
+      "exitCode": 1
+    },
+    {
+      "case": "clippedGlyph",
+      "rejected": true,
+      "expectedFailure": "glyph clips pentagon or bevel",
+      "exitCode": 1
+    },
+    {
+      "case": "wrongCenter",
+      "rejected": true,
+      "expectedFailure": "incorrect optical ink center",
+      "exitCode": 1
+    },
+    {
+      "case": "flatTop",
+      "rejected": true,
+      "expectedFailure": "endpoint thickness mismatch",
+      "exitCode": 1
+    },
+    {
+      "case": "changedUV",
+      "rejected": true,
+      "expectedFailure": "mesh UV changed",
+      "exitCode": 1
+    },
+    {
+      "case": "changedAtlasSource",
+      "rejected": true,
+      "expectedFailure": "Authored Seifu atlas changed",
+      "exitCode": 1
+    }
+  ]
+}

@@ -145,7 +145,8 @@ export async function createGameScene(canvas, onSelect) {
         fitCorners,
         placements: pieces.children.map((piece, index) => {
           const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
-          return { ...piece.userData.placement, index, rotation: piece.rotation.y, position: piece.position.toArray(), screen: [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2] };
+          const ink = piece.getObjectByName(piece.userData.placement.id + '_Ink').material;
+          return { ...piece.userData.placement, inkLinearColor: ink.color.toArray(), index, rotation: piece.rotation.y, position: piece.position.toArray(), screen: [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2] };
         }),
         viewport: { width: rect.width, height: rect.height, pixelRatio: renderer.getPixelRatio() },
       };

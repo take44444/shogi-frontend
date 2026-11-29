@@ -1,0 +1,124 @@
+{
+  "ok": true,
+  "scope": "Color-only comparison against the approved lettering output; authored alpha and effective color are checked independently by verify.mjs.",
+  "inkPalette": {
+    "normal": {
+      "source": "atlasColor"
+    },
+    "promoted": {
+      "name": "\u6731\u8272",
+      "srgbHex": "#A63200",
+      "description": "Project visual approximation of orange-leaning shu lacquer; not a universal traditional RGB standard."
+    }
+  },
+  "promoted": 6,
+  "normal": 9,
+  "authoredAtlasSha256": "4bc41f5e7c4fe12db8e72e04ef7abc6a67436ebe407ef95515ded797e2dc1cc9",
+  "pieces": [
+    {
+      "id": "King",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Jewel",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Rook",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Bishop",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Gold",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Silver",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Knight",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Lance",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Pawn",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": true
+    },
+    {
+      "id": "Dragon",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    },
+    {
+      "id": "Horse",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    },
+    {
+      "id": "PromotedSilver",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    },
+    {
+      "id": "PromotedKnight",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    },
+    {
+      "id": "PromotedLance",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    },
+    {
+      "id": "Tokin",
+      "geometryAndUvBytesUnchanged": true,
+      "placementUnchanged": true,
+      "woodMaterialUnchanged": true,
+      "normalMaterialAndTextureUnchanged": null
+    }
+  ]
+}

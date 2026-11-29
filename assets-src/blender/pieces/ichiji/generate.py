@@ -7,7 +7,11 @@ from mathutils import Vector
 
 ROOT = Path(bpy.path.abspath(__file__)).resolve().parent
 EXPORT = ROOT.parents[3] / "public/models/pieces/ichiji"
-INK_LIMIT = 0.45
+import importlib.util
+
+spec = importlib.util.spec_from_file_location("ichiji_lettering", ROOT / "lettering.py")
+lettering = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lettering)
 
 
 def mesh_object(scene, name, vertices, uv=None, material=None):
@@ -59,29 +63,54 @@ def camera_at(scene, name, target, distance, elevation, scale):
     return camera
 
 
-def piece_pair(scene, source_body, piece, atlas):
-    body = source_body.copy()
-    body.data = source_body.data.copy()
-    body.name = piece["id"] + "_Wood"
-    body.location, body.rotation_euler = (0, 0, 0), (0, 0, 0)
-    body["asset_stage"] = "Photo-derived one-character study"
+def top_z(profile, y):
+    station = (y + profile["length"] / 2) / profile["length"]
+    return profile["baseThickness"] + station * (profile["tipThickness"] - profile["baseThickness"])
+
+
+def piece_body(scene, piece, profile, material):
+    width, length = profile["width"], profile["length"]
+    shoulder_x = width * profile["shoulderWidthRatio"] / 2
+    shoulder_y = length * (profile["shoulderPosition"] - .5)
+    outline = [(-width / 2, -length / 2), (width / 2, -length / 2),
+               (shoulder_x, shoulder_y), (0, length / 2), (-shoulder_x, shoulder_y)]
+    vertices = [(x, y, 0) for x, y in outline] + [(x, y, top_z(profile, y)) for x, y in outline]
+    faces = [tuple(reversed(range(5))), tuple(range(5, 10))]
+    faces += [(i, (i + 1) % 5, (i + 1) % 5 + 5, i + 5) for i in range(5)]
+    mesh = bpy.data.meshes.new(piece["id"] + "_Wood")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    body = bpy.data.objects.new(piece["id"] + "_Wood", mesh)
     scene.collection.objects.link(body)
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    bevel = body.modifiers.new("Small edge bevel", "BEVEL")
+    bevel.width, bevel.segments = profile["bevel"], 2
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+    body.select_set(False)
+    body["shape_profile"] = piece["shapeProfile"]
+    return body
+
+
+def piece_pair(scene, piece, profile, wood_material, atlas, fit, ink_color):
+    body = piece_body(scene, piece, profile, wood_material)
     mat, shader = material_nodes("Ink_" + piece["id"], "ShaderNodeBsdfPrincipled")
     shader.inputs["Roughness"].default_value = 0.68
     texture = mat.node_tree.nodes.new("ShaderNodeTexImage")
     texture.image = atlas
     texture.interpolation = "Linear"
-    mat.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    if ink_color is None:
+        mat.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    else:
+        shader.inputs["Base Color"].default_value = (*ink_color, 1)
     mat.node_tree.links.new(texture.outputs["Alpha"], shader.inputs["Alpha"])
     mat.surface_render_method = "DITHERED"
     u0, v0, u1, v1 = piece["atlasUVBounds"]
-    width, height = u1 - u0, v1 - v0
-    scale = INK_LIMIT / max(width, height)
-    width, height = width * scale, height * scale
+    x0, y0, x1, y1 = fit["planeBounds"]
     face = mesh_object(scene, piece["id"] + "_Ink",
-                       [(x, y - .025, .150 - .06 * (y - .025))
-                        for x, y in ((-width / 2, -height / 2), (width / 2, -height / 2),
-                                     (width / 2, height / 2), (-width / 2, height / 2))],
+                       [(x, y, top_z(profile, y) + .001)
+                        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))],
                        [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], mat)
     root = bpy.data.objects.new(piece["id"], None)
     scene.collection.objects.link(root)
@@ -133,15 +162,23 @@ def generate():
     pieces = json.loads((ROOT / "pieces.json").read_text(encoding="utf-8"))
     if len(pieces) != 15 or len({p["id"] for p in pieces}) != 15:
         raise RuntimeError("The registry must contain 15 unique pieces")
+    palette = json.loads((ROOT / "ink-palette.json").read_text(encoding="utf-8"))
+    promoted_ids = {p["promotion"] for p in pieces if p["promotion"]}
+    srgb = [int(palette["promoted"]["srgbHex"][i:i+2], 16) / 255 for i in (1, 3, 5)]
+    shu_linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in srgb]
+    profiles = json.loads((ROOT / "shape-profiles.json").read_text(encoding="utf-8"))
     provenance = json.loads((ROOT / "references/manifest.json").read_text(encoding="utf-8"))
     atlas = bpy.data.images.load(str(ROOT / "glyph-atlas.png"), check_existing=False)
     atlas.name = "Ichiji_Glyph_Atlas"
     atlas.alpha_mode = "STRAIGHT"
     atlas.pack()
+    alpha = list(atlas.pixels)[3::4]
+    fits = {p["id"]: lettering.fit_lettering(p, profiles[p["shapeProfile"]], tuple(atlas.size), alpha) for p in pieces}
+    (ROOT / "lettering-evidence.json").write_text(json.dumps(fits, indent=2) + "\n", encoding="utf-8", newline="\n")
     scene = bpy.data.scenes.new("Ichiji_Export")
     bpy.context.window.scene = scene
     sample = source.objects["Piece_Blockout_Black_00"]
-    pairs = {p["id"]: piece_pair(scene, sample, p, atlas) for p in pieces}
+    pairs = {p["id"]: piece_pair(scene, p, profiles[p["shapeProfile"]], sample.data.materials[0], atlas, fits[p["id"]], shu_linear if p["id"] in promoted_ids else None) for p in pieces}
     EXPORT.mkdir(parents=True, exist_ok=True)
     for piece in pieces:
         bpy.ops.object.select_all(action="DESELECT")
@@ -188,9 +225,9 @@ def generate():
     bpy.ops.render.render(write_still=True)
     manifest = {"set": "ichiji", "source": provenance["page"], "license": provenance["license"],
                 "coordinates": {"cellWidth": 1, "up": "+Y", "tip": "-Z", "origin": "bottom", "placementHeight": .025},
-                "atlas": {"embeddedInGlb": True, "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "pieces": pieces}
-    (EXPORT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    for filename in ("generate.py", "pieces.json", "README.md"):
+                "atlas": {"embeddedInGlb": True, "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "shapeProfiles": profiles, "inkOffset": .001, "inkPalette": palette, "inkRoles": {p["id"]: "promoted" if p["id"] in promoted_ids else "normal" for p in pieces}, "letteringFits": fits, "pieces": pieces}
+    (EXPORT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for filename in ("generate.py", "lettering.py", "pieces.json", "shape-profiles.json", "ink-palette.json", "README.md"):
         existing = bpy.data.texts.get(filename)
         if existing:
             bpy.data.texts.remove(existing)

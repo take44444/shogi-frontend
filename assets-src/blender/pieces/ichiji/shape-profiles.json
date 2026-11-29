@@ -1,0 +1,74 @@
+{
+  "King": {
+    "width": 0.82,
+    "length": 0.98,
+    "baseThickness": 0.22,
+    "tipThickness": 0.18,
+    "shoulderWidthRatio": 0.78,
+    "shoulderPosition": 0.88,
+    "bevel": 0.004
+  },
+  "Rook": {
+    "width": 0.78,
+    "length": 0.94,
+    "baseThickness": 0.212,
+    "tipThickness": 0.174,
+    "shoulderWidthRatio": 0.78,
+    "shoulderPosition": 0.88,
+    "bevel": 0.004
+  },
+  "Bishop": {
+    "width": 0.76,
+    "length": 0.92,
+    "baseThickness": 0.206,
+    "tipThickness": 0.168,
+    "shoulderWidthRatio": 0.78,
+    "shoulderPosition": 0.88,
+    "bevel": 0.004
+  },
+  "Gold": {
+    "width": 0.74,
+    "length": 0.9,
+    "baseThickness": 0.2,
+    "tipThickness": 0.164,
+    "shoulderWidthRatio": 0.78,
+    "shoulderPosition": 0.88,
+    "bevel": 0.004
+  },
+  "Silver": {
+    "width": 0.72,
+    "length": 0.88,
+    "baseThickness": 0.194,
+    "tipThickness": 0.158,
+    "shoulderWidthRatio": 0.78,
+    "shoulderPosition": 0.88,
+    "bevel": 0.004
+  },
+  "Knight": {
+    "width": 0.68,
+    "length": 0.84,
+    "baseThickness": 0.186,
+    "tipThickness": 0.152,
+    "shoulderWidthRatio": 0.77,
+    "shoulderPosition": 0.87,
+    "bevel": 0.004
+  },
+  "Lance": {
+    "width": 0.64,
+    "length": 0.82,
+    "baseThickness": 0.18,
+    "tipThickness": 0.146,
+    "shoulderWidthRatio": 0.77,
+    "shoulderPosition": 0.87,
+    "bevel": 0.004
+  },
+  "Pawn": {
+    "width": 0.6,
+    "length": 0.76,
+    "baseThickness": 0.17,
+    "tipThickness": 0.138,
+    "shoulderWidthRatio": 0.76,
+    "shoulderPosition": 0.86,
+    "bevel": 0.004
+  }
+}

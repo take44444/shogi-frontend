@@ -16,7 +16,17 @@ try {
   await page.waitForFunction(() => window.gameReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   const snapshot = () => page.evaluate(() => window.gameReview.snapshot());
+  const palette = JSON.parse(await fs.readFile('assets-src/blender/pieces/ichiji/ink-palette.json'));
+  const shu = [1, 3, 5].map(i => parseInt(palette.promoted.srgbHex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  const promotedIds = new Set(promotionPairs.map(([, promoted]) => promoted));
+  function checkInk(state) {
+    for (const piece of state.placements) {
+      const expected = promotedIds.has(piece.id) ? shu : [1, 1, 1];
+      assert.ok(piece.inkLinearColor.every((v, i) => Math.abs(v - expected[i]) < 1e-6), piece.id + ': actual loaded ink material');
+    }
+  }
   const initial = await snapshot();
+  checkInk(initial);
   assert.equal(initial.loadedIds.length, 15);
   assert.equal(initial.placeholders, 0);
   assert.equal(initial.placements.length, 40);
@@ -45,13 +55,21 @@ try {
   await page.selectOption('#piece', String(initial.placements.findIndex(piece => piece.id === 'Pawn' && piece.side === 'sente')));
   await page.click('#promotion');
   assert.match(await page.locator('#selection').textContent(), /Tokin/);
+  const promotedState = await snapshot();
+  checkInk(promotedState);
+  assert.equal(promotedState.placements.filter(p => p.id === 'Tokin').length, 1);
+  for (const piece of initial.placements.filter(p => p.id === 'Pawn' && p.index !== initial.placements.findIndex(p => p.id === 'Pawn' && p.side === 'sente'))) {
+    assert.deepEqual(promotedState.placements[piece.index].inkLinearColor, piece.inkLinearColor);
+  }
   await page.click('#promotion');
   assert.match(await page.locator('#selection').textContent(), /Pawn/);
+  checkInk(await snapshot());
   await page.selectOption('#layout', 'review');
   const review = await snapshot();
   assert.equal(review.placements.length, 30);
   assert.deepEqual([...new Set(review.placements.map(piece => piece.id))].sort(), initial.loadedIds.toSorted());
   checkPlacements(review);
+  checkInk(review);
   for (const side of ['sente', 'gote']) {
     for (const [base, promoted] of promotionPairs) {
       const first = review.placements.find(piece => piece.side === side && piece.id === base);
@@ -82,7 +100,7 @@ try {
   await failed.goto(server.resolvedUrls.local[0]);
   await failed.locator('[role="alert"]').waitFor();
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
-  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
+  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'atlas black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
   await fs.writeFile('test-results/game-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
