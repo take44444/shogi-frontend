@@ -1,6 +1,5 @@
 /node_modules/
 /dist/
-/prototypes/
 /.audit/
 /test-results/
 /playwright-report/
