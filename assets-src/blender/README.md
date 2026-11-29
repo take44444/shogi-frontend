@@ -47,7 +47,33 @@
 
 `ASSET_` で始まるコレクションの表示中のメッシュが書き出されます。
 カメラ、照明、編集用ガイド、元の初期シーンは含みません。
-このGLBは仮モデルの確認用です。本番フロントエンドへの組み込みは未実装です。
+このGLBはThree.jsの盤上確認画面で使用します。
+盤、駒台、床の木材には、GLBに内蔵した木目・粗さ・法線画像を使います。
+
+## 木材の材質を再生成する
+
+`shogi-assets.blend` を開き、BlenderのPythonコンソールで実行します。
+
+```python
+import bpy, runpy
+from pathlib import Path
+studio_dir = Path(bpy.data.filepath).parent
+bpy.context.window.scene = bpy.data.scenes["Shogi_Asset_Studio"]
+runpy.run_path(str(studio_dir / "environment_materials.py"))["apply_environment_materials"](bpy.context.scene)
+bpy.ops.wm.save_mainfile()
+runpy.run_path(str(studio_dir / "export_blockout.py"))["export_blockout"]()
+```
+
+`environment_materials.py` の `ENVIRONMENT_MATERIALS` が木材の色・粗さ・木目の種を管理します。
+木目の画像は512 × 1024px、基本の繰り返しの実寸は6 × 45cm相当です。
+盤の手前と奥の面は、厚み方向の繰り返し幅を24cm相当に広げ、幅方向に木目を配置します。
+色画像はsRGB、粗さと法線画像は非カラーとして設定し、編集ファイルにも画像を内蔵します。
+盤と脚、駒台の木部、床の64メッシュに材質とUVを設定します。
+金の縁、罫線、駒は変更しません。駒を含め、照明や接地影を画像に焼き込む処理はありません。
+
+新しくスタジオを生成する `setup_scene.py` も同じ材質生成処理を呼び出します。
+再出力後はリポジトリのルートで `npm run verify:materials` と `node assets-src/blender/verify_structure.mjs` を実行します。
+照明と反転時の確認方法は[盤上の描画と陰影](../../docs/rendering.md)を参照してください。
 
 ## 新しい作業シーンを作り直す
 
