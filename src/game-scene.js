@@ -1,24 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { addPieceEnvironment } from './piece-lighting.js';
+import { setupGameLighting } from './game-lighting.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { CELL_DEPTH } from './placements.js';
 
 export async function createGameScene(canvas, onSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
-  addPieceEnvironment(renderer, scene);
-  scene.add(new THREE.HemisphereLight(0xfff3df, 0x624128, 2.4));
-  const key = new THREE.DirectionalLight(0xffe5bc, 3.2);
-  key.position.set(-7, 12, 6);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffc581, 1.2);
-  fill.position.set(8, 6, -6);
-  scene.add(fill);
   const camera = new THREE.OrthographicCamera(-10, 10, 6, -6, 0.1, 100);
   const elevation = THREE.MathUtils.degToRad(65);
   camera.position.set(0, 22 * Math.sin(elevation), 22 * Math.cos(elevation));
@@ -36,6 +25,7 @@ export async function createGameScene(canvas, onSelect) {
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
+  setupGameLighting(renderer, scene, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   const placeholders = [];
   blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
