@@ -79,6 +79,21 @@ BlenderとThree.jsでは、光源と描画方式が異なります。
 同じトーンマッピングを使っても、画像が完全に一致するとは限りません。
 Blenderの画像を材質の参考とし、最終判断には実際のブラウザ表示を使います。
 
+## Blenderの比較画像
+
+Blenderの比較画像も、盤・駒台・床の現在のPBR材質と、白色寄りの穏やかな照明で更新しています。
+次の画像はCyclesで描画します。
+
+| 画像 | 内容 |
+| --- | --- |
+| [盤全体](../assets-src/blender/pieces/ichiji/game-camera.png) | 初期配置40枚と中央の比較用成駒6枚 |
+| [駒の拡大](../assets-src/blender/pieces/ichiji/carved-macro.png) | 角と馬の彫り、木地と漆の反射 |
+| [全15種](../assets-src/blender/pieces/ichiji/all-pieces.png) | 通常の黒文字と成駒の朱色 |
+
+Blenderの面光源とAgX、Three.jsの平行光源・室内環境マップとACESは別の描画条件です。
+両者で同じ材質を確認できますが、画面上の色や影が完全に一致する比較ではありません。
+画像だけを再描画する手順は[比較画像だけを更新する](../assets-src/blender/pieces/ichiji/README.md#比較画像だけを更新する)を参照してください。
+
 ## 検証
 
 PlaywrightのChromiumを準備し、リポジトリのルートで実行します。

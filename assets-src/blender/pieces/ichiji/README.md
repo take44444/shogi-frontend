@@ -83,6 +83,28 @@ Blenderでは上方向が+Z、先端が+Yです。
 `surface.py` が彫りと材質の設定を管理します。細い縦方向の木目は数式から生成し、元写真の木地は使いません。側面は長さと厚み、木口は幅と厚みでUV投影します。法線画像は細かな木目だけを表し、彫りの深さはメッシュにあります。
 [carved-macro.png](carved-macro.png) はBlender、[browser-carved-macro.png](browser-carved-macro.png) は実際のGLBを使った斜め拡大です。ブラウザは共通の室内環境光をPMREMで生成し、標準PBR材質の反射に使います。
 
+## 比較画像だけを更新する
+
+`ichiji.blend` を開き、BlenderのPythonコンソールで実行します。
+
+```python
+import bpy, runpy
+from pathlib import Path
+repo_root = Path(bpy.data.filepath).parents[4]
+script = repo_root / "assets-src/blender/pieces/ichiji/render_previews.py"
+runpy.run_path(str(script))["render_previews"](repo_root)
+```
+
+保存済みのシーンから、`game-camera.png`、`carved-macro.png`、`all-pieces.png` を再描画します。
+盤・駒台・床には現在の `environment_materials.py` のPBR材質を適用します。
+照明は `render_previews.py` の `PREVIEW_LIGHTING` が管理し、白色寄りの主光源と弱い寒色の補助光を使います。
+CyclesとAgXで描画します。Three.jsのACESと室内環境マップとは別の描画条件です。
+
+比較用のシーンを一時的に読み込むため、編集中のシーンや保存済みの `.blend` は更新しません。
+保存済みのシーンを通常のF12で描画すると、この比較用の照明設定は適用されません。
+駒の形状、文字、材質画像、GLBを作り直す処理はありません。
+形状を再生成した後も、この手順で比較画像を更新します。
+
 ## 再生成
 
 Blender 5.3で、リポジトリのルートから実行します。
@@ -126,7 +148,8 @@ blender --background assets-src/blender/pieces/ichiji/ichiji.blend --python asse
 文字には元写真の解像度、遠近、反射と、暗い部分を判定する処理による輪郭の誤差が残ります。
 彫りは元アルファ0.5の輪郭を使う有限の三角形です。中心で分割した画素セル上の輪郭を最大0.07画素以内で簡略化します。部分透明の画素すべてを立体として再現するものではありません。元アルファは材質の境界にも使います。
 深さ、木目、粗さは参考画像に基づく制作上の近似です。光沢は照明と視点に依存し、色校正や実物の測定は行っていません。詳細は [surface-design.md](surface-design.md) を参照してください。
-現在のBlenderの照明とAgX表示では朱色が淡い珊瑚色寄りに見え、ブラウザの対局用表示では濃い橙寄りの朱色に見えます。同じ材質の色を使いますが、両者の画面上の色を一致させる調整は行っていません。
+BlenderのCyclesとAgX、ブラウザのThree.jsとACESでは、光源や色の表示方法が異なります。
+同じ材質の色を使いますが、両者の画面上の色を一致させる調整は行っていません。
 元写真のURL、掲載元、商品ページ、ハッシュは `references/manifest.json` に記録しています。
 写真の切り出し範囲は `pieces.json` に来歴情報として残しています。
 `references/` は `manifest.json` 以外をGitの対象から除外します。
