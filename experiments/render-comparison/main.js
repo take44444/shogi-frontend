@@ -314,7 +314,11 @@ async function initialize() {
   document.querySelector('#clip').addEventListener('change', event => setClip(event.target.value));
   document.querySelector('#play').addEventListener('click', () => timeline.playback === 'playing' ? pause() : play());
   document.querySelector('#restart').addEventListener('click', () => { pause(); seek(0); });
-  document.querySelector('#scrub').addEventListener('input', event => { pause(); seek(Number(event.target.value)); });
+  document.querySelector('#scrub').addEventListener('input', event => {
+    const time = Number(event.target.value);
+    pause();
+    seek(time);
+  });
   document.querySelector('#rate').addEventListener('change', event => setRate(Number(event.target.value)));
   document.querySelector('#bypass').addEventListener('change', event => { aoBypass = event.target.checked; setVariant(variant); });
   applyTimeline();
