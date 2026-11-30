@@ -1,0 +1,180 @@
+{
+  "blender": "5.3.0",
+  "source_sha256": "030a716b246920bdcd475e876fcf3fa43174d4f2e3be1851f63a09e2e7f4da05",
+  "environment_materials_sha256": "f0ef96735bb4830dc2ef5e9e67e3707cccc030dfa48c453ff62b7b7387d38e39",
+  "game_lighting_sha256": "b586d6f08cf7ce01352b9d30d426ee8d27f3161f045d4d6c6214ef2408f5132b",
+  "recipe": {
+    "engine": "CYCLES",
+    "samples": 32,
+    "denoise": true,
+    "view_transform": "AgX",
+    "look": "None",
+    "exposure": 0.0,
+    "world_color": [
+      0.65,
+      0.67,
+      0.7
+    ],
+    "world_strength": 0.34,
+    "lights": [
+      {
+        "name": "Preview_Key",
+        "color": [
+          1.0,
+          0.973,
+          0.94
+        ],
+        "watts": 1900,
+        "position": [
+          -6,
+          -4,
+          10
+        ],
+        "size": 6
+      },
+      {
+        "name": "Preview_Fill",
+        "color": [
+          0.88,
+          0.91,
+          1.0
+        ],
+        "watts": 350,
+        "position": [
+          4,
+          -2,
+          10
+        ],
+        "size": 7
+      }
+    ]
+  },
+  "comparison": "Native Cycles/AgX recipe; no numerical or pixel equivalence to Three.js/RoomEnvironment/ACES.",
+  "jobs": {
+    "game": {
+      "scene": "Ichiji_Game_Preview",
+      "camera": "Camera_Game_Preview",
+      "path": "game-camera.png",
+      "size": [
+        1600,
+        900
+      ],
+      "rig_scale": 1.0,
+      "actual_size": [
+        1600,
+        900
+      ],
+      "bytes": 1660376,
+      "sha256": "e2e390833e2a24cb3684c00836be0c857bf8fcf27a9b7ea498d73a4855a38e75",
+      "environment_meshes_updated": [
+        "Board_Blockout",
+        "Board_Foot_Blockout",
+        "Board_Foot_Blockout.001",
+        "Board_Foot_Blockout.002",
+        "Board_Foot_Blockout.003",
+        "Stand_Black_Top_Blockout",
+        "Stand_Black_Leg_Blockout",
+        "Stand_Black_Leg_Blockout.001",
+        "Stand_Black_Leg_Blockout.002",
+        "Stand_Black_Leg_Blockout.003",
+        "Stand_White_Top_Blockout",
+        "Stand_White_Leg_Blockout",
+        "Stand_White_Leg_Blockout.001",
+        "Stand_White_Leg_Blockout.002",
+        "Stand_White_Leg_Blockout.003",
+        "Stand_Black_Apron_Front",
+        "Stand_Black_Stretcher_Front",
+        "Stand_Black_Apron_Back",
+        "Stand_Black_Stretcher_Back",
+        "Stand_Black_Apron_Left",
+        "Stand_Black_Stretcher_Left",
+        "Stand_Black_Apron_Right",
+        "Stand_Black_Stretcher_Right",
+        "Stand_White_Apron_Front",
+        "Stand_White_Stretcher_Front",
+        "Stand_White_Apron_Back",
+        "Stand_White_Stretcher_Back",
+        "Stand_White_Apron_Left",
+        "Stand_White_Stretcher_Left",
+        "Stand_White_Apron_Right",
+        "Stand_White_Stretcher_Right",
+        "Floor_Plank_Blockout_00",
+        "Floor_Plank_Blockout_01",
+        "Floor_Plank_Blockout_02",
+        "Floor_Plank_Blockout_03",
+        "Floor_Plank_Blockout_04",
+        "Floor_Plank_Blockout_05",
+        "Floor_Plank_Blockout_06",
+        "Floor_Plank_Blockout_07",
+        "Floor_Plank_Blockout_08",
+        "Floor_Plank_Blockout_09",
+        "Floor_Plank_Blockout_10",
+        "Floor_Plank_Blockout_11",
+        "Floor_Plank_Blockout_12",
+        "Floor_Plank_Blockout_13",
+        "Floor_Plank_Blockout_14",
+        "Floor_Plank_Blockout_15",
+        "Floor_Plank_Blockout_16",
+        "Floor_Plank_Blockout_17",
+        "Floor_Plank_Blockout_18",
+        "Floor_Plank_Blockout_19",
+        "Floor_Plank_Blockout_20",
+        "Floor_Plank_Blockout_21",
+        "Floor_Plank_Blockout_22",
+        "Floor_Plank_Blockout_23",
+        "Floor_Plank_Blockout_24",
+        "Floor_Plank_Blockout_25",
+        "Floor_Plank_Blockout_26",
+        "Floor_Plank_Blockout_27",
+        "Floor_Plank_Blockout_28",
+        "Floor_Plank_Blockout_29",
+        "Floor_Plank_Blockout_30",
+        "Floor_Plank_Blockout_31",
+        "Floor_Underlay_Blockout"
+      ],
+      "mesh_objects": 132
+    },
+    "macro": {
+      "scene": "Ichiji_Macro",
+      "camera": "Macro_Camera",
+      "path": "carved-macro.png",
+      "size": [
+        1600,
+        1100
+      ],
+      "rig_scale": 0.32,
+      "actual_size": [
+        1600,
+        1100
+      ],
+      "bytes": 1607517,
+      "sha256": "af85008b0b8524e5a3a666f897299cb924a201bf0f55c5ae36c366b5a8f0f188",
+      "environment_meshes_updated": [],
+      "mesh_objects": 2
+    },
+    "all": {
+      "scene": "Ichiji_Closeup",
+      "camera": "Closeup_Camera",
+      "path": "all-pieces.png",
+      "size": [
+        1800,
+        1350
+      ],
+      "rig_scale": 1.25,
+      "actual_size": [
+        1800,
+        1350
+      ],
+      "bytes": 2690570,
+      "sha256": "6a33a07359386a653674a461661bdbb4e54de848c1092af516a447ae3e1e278e",
+      "environment_meshes_updated": [],
+      "mesh_objects": 16
+    }
+  },
+  "preserved": {
+    "filepath": "\\\\wsl.localhost\\Ubuntu\\home\\take44444\\workspace\\shogi\\shogi-frontend\\assets-src\\blender\\pieces\\ichiji\\ichiji.blend",
+    "scene": "Ichiji_Closeup",
+    "dirty": false,
+    "original_datablocks": 524
+  }
+}
