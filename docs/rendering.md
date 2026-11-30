@@ -87,6 +87,6 @@ node assets-src/blender/verify_structure.mjs
 画像と結果はGit対象外の `test-results/` に保存します。
 
 `verify:game` は初期配置、成駒との比較、選択、成り戻し、画面幅変更を確認します。
-`verify:lighting` は歩のGLBを静止、移動、反転した姿勢で描画し、影の追従を確認します。
+`verify:lighting` は静止・持ち上げ・移動・反転した歩のGLBで、影の追従と接地部分のGTAOを確認します。
 `verify:materials` は木材の画像、UV、色空間を確認します。
 `verify_structure.mjs` は盤、駒台、床の寸法と構造を確認します。

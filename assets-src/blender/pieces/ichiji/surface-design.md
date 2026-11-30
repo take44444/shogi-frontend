@@ -1,6 +1,6 @@
 # Carved Seifu material design
 
-The authored Seifu atlas, per-piece placement, physical profiles, and promotion registry are authoritative. The material reference supplies pale honey wood, fine longitudinal fibers, and glossy lacquer. Its different lettering is excluded.
+The authored Seifu atlas, per-piece placement, physical profiles, and promotion registry are authoritative. The material reference supplies pale honey wood, fine longitudinal fibers, and glossy lacquer.
 
 `surface.py` owns the deterministic surface specification, native mask field, bounded contour simplification, and generated maps. `generate.py` adapts the constraint graph to Blender's native constrained Delaunay triangulator. Each piece is a single closed body.
 

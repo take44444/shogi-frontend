@@ -13,7 +13,7 @@
 
 | パス | 内容 |
 | --- | --- |
-| `assets-src/blender/shogi-assets.blend` | 編集用ファイル。`Shogi_Asset_Studio` と補助シーン `Scene` を含む |
+| `assets-src/blender/shogi-assets.blend` | 盤・駒台・床の編集用ファイル。`Shogi_Asset_Studio` を含む |
 | `assets-src/blender/setup_scene.py` | シーンの生成と盤、脚、駒台、床の更新 |
 | `assets-src/blender/preview_lighting.py` | 制作シーンと確認画像で共有する環境光、2灯の円盤光源、CyclesとAgXの設定 |
 | `assets-src/blender/pieces/ichiji/` | 清風作を基準にした一字彫15種の編集ファイル、生成・検証スクリプト、画像 |
@@ -25,7 +25,8 @@
 | `public/models/blockout/shogi-blockout.glb` | 盤、駒台、床を読み込むGLB |
 
 `.blend` とGLBはGit管理対象です。Blenderの番号付きバックアップはGit対象外です。
-`.blend` 内にも `setup_scene.py`、`export_blockout.py`、`verify_game_camera.py` と `START_HERE.txt` を格納しています。
+`.blend` 内には制作スクリプトと `studio-reference.md` を格納しています。
+`preview_lighting.py` と `environment_materials.py` も同じ内容で保存します。
 スクリプトを変更した場合は、Blender内のテキストにも変更を反映して保存します。
 
 ## コレクションと出力
@@ -42,7 +43,7 @@
 
 `export_blockout.py` は、保存済みの `Shogi_Asset_Studio` をオブジェクトモードで出力します。
 シーン直下の `ASSET_` で始まるコレクションから、表示中のメッシュを選びます。
-カメラ、照明、ガイド、アニメーション、元の初期シーンは出力しません。
+出力は表示中の `ASSET_` コレクションのメッシュです。
 出力先は `.blend` の配置を基準にした `public/models/blockout/shogi-blockout.glb` です。
 木目などは、GLBに出せる画像テクスチャへ焼き込みます。
 

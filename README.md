@@ -35,7 +35,7 @@ npm run verify:materials
 
 既存のChromiumを使う場合は `CHROMIUM_PATH=/path/to/chromium npm run verify:game` を実行します。
 検証はローカルサーバーを起動し、実際のブラウザで駒の読み込み、配置、選択、成りの比較、画面幅変更、読み込み失敗の表示を確認します。
-`verify:lighting` は駒の移動・反転後の実時間の影、`verify:materials` は盤・駒台・床のPBR画像と色空間を確認します。
+`verify:lighting` は駒の移動・持ち上げ・反転後の実時間の影とGTAO、`verify:materials` は盤・駒台・床のPBR画像と色空間を確認します。
 スクリーンショットと検証結果はGit対象外の `test-results/` に保存します。
 
 材質と光源の分担は[盤上の描画と陰影](docs/rendering.md)を参照してください。
