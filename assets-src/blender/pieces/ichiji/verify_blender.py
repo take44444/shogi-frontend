@@ -16,11 +16,13 @@ fit_lettering=runpy.run_path(str(root/'lettering.py'))['fit_lettering']
 atlas=bpy.data.images['Ichiji_Glyph_Atlas'];alpha=list(atlas.pixels)[3::4]
 assert atlas.packed_file and atlas.filepath=='//glyph-atlas.png'
 expected_images={'Ichiji_Glyph_Atlas'}|{'Surface_'+id+suffix for id in ['Wood','Endgrain']+[p['id'] for p in pieces] for suffix in ['_Color','_Roughness','_Normal']}
+environment_images={name+suffix for name in ('Shogi_Warm_Wood','Shogi_Dark_Wood','Shogi_Floor_Wood') for suffix in ('_Color','_Roughness','_Normal')}
+expected_images |= environment_images
 images=[i for i in bpy.data.images if i.source!='VIEWER']
 assert {i.name for i in images}==expected_images, {i.name for i in images}^expected_images
 for image in images:
  assert image.packed_file,image.name
- if image.name.startswith('Surface_'):
+ if image.name.startswith('Surface_') or image.name in environment_images:
   assert image.filepath=='//'+image.name+'.png'
   assert image.colorspace_settings.name==('sRGB' if image.name.endswith('_Color') else 'Non-Color')
 texts=['generate.py','surface.py','lettering.py','pieces.json','shape-profiles.json','ink-palette.json','README.md','surface-design.md','verify_blender.py']
