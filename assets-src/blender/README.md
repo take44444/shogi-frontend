@@ -1,11 +1,11 @@
 # Blenderで制作を始める
 
 この手順では、将棋用の作業ファイルを開き、盤と駒の配置を確認してGLBを書き出します。
-セットアップを実行した環境はWindows版Blender 5.3.0とBlender Lab MCP v1.0.3です。
+制作環境はWindows版Blender 5.3.0とBlender Lab MCP v1.0.3です。
 
 駒は[清風作を基準にした一字彫のアセット](pieces/ichiji/README.md)を実装しています。
 駒の確認と編集には `pieces/ichiji/ichiji.blend` を開きます。
-以下の `shogi-assets.blend` は盤と駒台の元の制作ファイルです。
+以下の `shogi-assets.blend` は盤と駒台の制作ファイルです。
 
 ## 作業ファイルを開く
 
@@ -13,7 +13,7 @@
 2. 次のファイルを開きます。
 
    ```text
-   \\wsl.localhost\Ubuntu\home\take44444\workspace\shogi\shogi-frontend\assets-src\blender\shogi-assets.blend
+   assets-src/blender/shogi-assets.blend
    ```
 
 3. 画面上部のシーンが `Shogi_Asset_Studio` になっていることを確認します。
@@ -21,8 +21,8 @@
    テンキーがない場合は **ビュー → カメラ → アクティブカメラ** を使います。
 
 盤、無地の駒40枚、駒台2台、床が表示されます。
-見た目の方針と制作状況は[ビジュアル設計](../../docs/design.md)を参照してください。
-元の初期シーンは `Scene` として残っています。
+見た目の基準は[ビジュアル設計](../../docs/design.md)を参照してください。
+作業ファイルは補助シーン `Scene` を含みます。
 
 駒の実装対象は一字彫です。
 
@@ -36,7 +36,7 @@
 盤や駒の編集はCodexに依頼して進められます。
 見た目を確認するだけなら、オブジェクトを動かす必要はありません。
 
-## 仮モデルをGLBに書き出す
+## 盤と駒台をGLBに書き出す
 
 この操作は `public/models/blockout/shogi-blockout.glb` を更新します。
 

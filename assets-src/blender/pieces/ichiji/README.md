@@ -16,8 +16,6 @@
 | `../../../../public/models/pieces/ichiji/` | 個別に読み込めるGLB15種と `manifest.json` |
 | [all-pieces.png](all-pieces.png) | 5列3段の全15種。左上から一覧の順 |
 | [game-camera.png](game-camera.png) | 初期配置40枚と中央の比較用成駒6枚 |
-| [browser-contact-sheet.png](browser-contact-sheet.png) | GLBをThree.jsで読み込んだ確認画像 |
-| [browser-side-profile.png](browser-side-profile.png) | 王と歩の側面。手前の底側が厚く、先端側が薄い形状 |
 
 龍王の一文字表記は元写真の「竜」です。
 成銀・成桂・成香は、それぞれ写真にある金の略字を使います。一般フォントへの置き換えはしていません。
@@ -71,7 +69,7 @@ Blenderでは上方向が+Z、先端が+Yです。
 と金の細い字形と成銀・成桂・成香それぞれの金の略字を保ちます。
 文字の物理サイズを広げることで、盤上での見かけの線幅も太くしています。
 アトラスの筆画・太細の比率・空隙は保持し、膨張・収縮処理やフォント置換はしていません。
-全15種の上限、実際の占有率、変更前との比較は [lettering-fit.md](lettering-fit.md) にあります。
+全15種の上限と実際の占有率は [lettering-fit.md](lettering-fit.md) にあります。
 出力マニフェストの `letteringFits` と [lettering-evidence.json](lettering-evidence.json) に、文字面と実画素の範囲、五辺への最小距離を保存します。
 アルファが0より大きい画素全体が面取り帯を避けて木地の五角形内に収まることを検証します。
 成り先は一覧のIDで対応するモデルへ切り替えられます。
@@ -81,9 +79,9 @@ Blenderでは上方向が+Z、先端が+Yです。
 [輪島漆器商工業協同組合](https://wajimanuri.or.jp/kumiai/file07/urushi3.html)では朱の顔料に赤口や洗朱などの幅があり、[白木屋漆器店](https://www.shirokiyashikkiten.com/museum/techniques/nuri/shikki-nuri.html)も漆塗りの技法を解説しています。これらの出典が特定のRGB値を規定するものではありません。
 色画像には元アトラスのアルファを変更せずに投影し、通常9種を黒、成駒6種を sRGB `#A63200` で焼き込みます。画像の色はsRGBとして一度だけ解釈します。木地の粗さは0.46、漆は0.18、金属度は0です。
 `surface.py` が彫りと材質の設定を管理します。細い縦方向の木目は数式から生成し、元写真の木地は使いません。側面は長さと厚み、木口は幅と厚みでUV投影します。法線画像は細かな木目だけを表し、彫りの深さはメッシュにあります。
-[carved-macro.png](carved-macro.png) はBlender、[browser-carved-macro.png](browser-carved-macro.png) は実際のGLBを使った斜め拡大です。ブラウザは共通の室内環境光をPMREMで生成し、標準PBR材質の反射に使います。
+[carved-macro.png](carved-macro.png) はBlenderの斜め拡大です。ブラウザの[盤上表示](../../../../docs/rendering.md)は共通の環境光、実時間の影、GTAOを使います。
 
-## 比較画像だけを更新する
+## 制作確認画像を更新する
 
 `ichiji.blend` を開き、BlenderのPythonコンソールで実行します。
 
@@ -97,13 +95,13 @@ runpy.run_path(str(script))["render_previews"](repo_root)
 
 保存済みのシーンから、`game-camera.png`、`carved-macro.png`、`all-pieces.png` を再描画します。
 盤・駒台・床には現在の `environment_materials.py` のPBR材質を適用します。
-照明は `render_previews.py` の `PREVIEW_LIGHTING` が管理し、白色寄りの主光源と弱い寒色の補助光を使います。
-CyclesとAgXで描画します。Three.jsのACESと室内環境マップとは別の描画条件です。
+`assets-src/blender/preview_lighting.py` の `apply_preview_lighting(scene, scale=1.0)` が制作シーンと確認画像の照明を設定します。
+白色寄りの主光源、弱い寒色の補助光、一定の環境光を使います。
+Cyclesの32サンプルとノイズ除去、AgXの露出0で描画します。ブラウザは同じ材質を、SpotLightによる面光源の近似と実時間GTAOで描画します。
 
-比較用のシーンを一時的に読み込むため、編集中のシーンや保存済みの `.blend` は更新しません。
-保存済みのシーンを通常のF12で描画すると、この比較用の照明設定は適用されません。
+描画用のシーンを一時的に読み込むため、編集中のシーンや保存済みの `.blend` は更新しません。
 駒の形状、文字、材質画像、GLBを作り直す処理はありません。
-形状を再生成した後も、この手順で比較画像を更新します。
+形状を再生成した後も、この手順で制作確認画像を更新します。
 
 ## 再生成
 
@@ -131,7 +129,7 @@ node assets-src/blender/pieces/ichiji/verify.mjs
 既存のChromiumを使う場合は、環境変数 `CHROMIUM_PATH` に実行ファイルを指定します。
 Chromium内のThree.js GLTFLoaderで15種を読み込みます。実際のGLBへの光線交差で、彫りの底が上面より下にあり、文字の空隙が上面に残ることを確認します。
 内蔵画像を復号し、黒9種・朱6種の不透明な内側の画素、漆の粗さ、縦方向の木目を確認します。無傷の上面を重ねた不正モデルと単色の木地画像が検証に失敗することも確認します。
-結果は `verification.json` とブラウザの確認画像3枚に保存します。
+結果とブラウザの確認画像はGit対象外の `test-results/piece-verification/` に保存します。
 
 保存した編集ファイルを開き直して `verify_blender.py` を実行すると、全15種の辺の接続・向き、平面の底、深さ、空隙、文字配置を確認できます。
 内蔵画像は元アトラスと名前を限定した生成画像だけを許可します。生成用のPythonと設定テキストも、外部ファイルと一致することを確認します。
@@ -141,14 +139,13 @@ blender --background assets-src/blender/pieces/ichiji/ichiji.blend --python asse
 ```
 
 結果は `blender-verification.json`、生成前の形状検証は `surface-geometry.json` です。
-`verify_ink_integrity.py BASELINE_ROOT` は元アトラス、字形・配置・形状の設定が変更前と一致することを確認します。彫りの追加によって変わるメッシュとUVの同一性は要求しません。
 
 ## 現在の制限と出典
 
 文字には元写真の解像度、遠近、反射と、暗い部分を判定する処理による輪郭の誤差が残ります。
 彫りは元アルファ0.5の輪郭を使う有限の三角形です。中心で分割した画素セル上の輪郭を最大0.07画素以内で簡略化します。部分透明の画素すべてを立体として再現するものではありません。元アルファは材質の境界にも使います。
 深さ、木目、粗さは参考画像に基づく制作上の近似です。光沢は照明と視点に依存し、色校正や実物の測定は行っていません。詳細は [surface-design.md](surface-design.md) を参照してください。
-BlenderのCyclesとAgX、ブラウザのThree.jsとACESでは、光源や色の表示方法が異なります。
+BlenderのCyclesとブラウザのThree.jsでは、光源の近似と描画方式が異なります。表示変換はどちらもAgXです。
 同じ材質の色を使いますが、両者の画面上の色を一致させる調整は行っていません。
 元写真のURL、掲載元、商品ページ、ハッシュは `references/manifest.json` に記録しています。
 写真の切り出し範囲は `pieces.json` に来歴情報として残しています。

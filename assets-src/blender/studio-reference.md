@@ -1,8 +1,8 @@
 # 将棋アセットの制作設定
 
 この文書はBlenderの単位、座標、出力と検証の規約をまとめます。
-見た目の方針、実寸の根拠、制作状況は[ビジュアル設計](../../docs/design.md)、操作手順は[Blenderで制作を始める](README.md)を参照してください。
-盤・駒台と元の仮形状の生成処理は `setup_scene.py` を正とします。
+見た目の基準と実寸の根拠は[ビジュアル設計](../../docs/design.md)、操作手順は[Blenderで制作を始める](README.md)を参照してください。
+盤・駒台と制作シーンの形状の生成処理は `setup_scene.py` を正とします。
 一字彫の種類別の形状は `pieces/ichiji/shape-profiles.json`、成駒の形状の継承は `pieces/ichiji/pieces.json`、メッシュの生成は同フォルダーの `generate.py` を正とします。
 一字彫の底面は平面で、上面は底側から先端へ薄くなります。文字の彫りはこの上面から最大0.008だけ下げます。
 文字配置は `pieces/ichiji/pieces.json` の `inkLayout`、実画素に対する縦横比保持の計算は `lettering.py` を正とします。
@@ -13,15 +13,16 @@
 
 | パス | 内容 |
 | --- | --- |
-| `assets-src/blender/shogi-assets.blend` | 編集用ファイル。`Shogi_Asset_Studio` と元の初期シーン `Scene` を含む |
+| `assets-src/blender/shogi-assets.blend` | 編集用ファイル。`Shogi_Asset_Studio` と補助シーン `Scene` を含む |
 | `assets-src/blender/setup_scene.py` | シーンの生成と盤、脚、駒台、床の更新 |
+| `assets-src/blender/preview_lighting.py` | 制作シーンと確認画像で共有する環境光、2灯の円盤光源、CyclesとAgXの設定 |
 | `assets-src/blender/pieces/ichiji/` | 清風作を基準にした一字彫15種の編集ファイル、生成・検証スクリプト、画像 |
 | `public/models/pieces/ichiji/` | 一字彫の各駒・成駒のGLBと一覧 |
-| `assets-src/blender/export_blockout.py` | 仮モデル全体のGLB出力 |
+| `assets-src/blender/export_blockout.py` | 盤、駒台、床のGLB出力 |
 | `assets-src/blender/verify_game_camera.py` | Blender内で構図と床の画面被覆を検証 |
 | `assets-src/blender/verify_structure.mjs` | 出力GLBの寸法と構造をThree.jsで検証 |
 | `assets-src/blender/renders/` | ローカルのプレビュー画像。Git対象外 |
-| `public/models/blockout/shogi-blockout.glb` | 仮モデルの出力確認用GLB |
+| `public/models/blockout/shogi-blockout.glb` | 盤、駒台、床を読み込むGLB |
 
 `.blend` とGLBはGit管理対象です。Blenderの番号付きバックアップはGit対象外です。
 `.blend` 内にも `setup_scene.py`、`export_blockout.py`、`verify_game_camera.py` と `START_HERE.txt` を格納しています。
@@ -43,7 +44,6 @@
 シーン直下の `ASSET_` で始まるコレクションから、表示中のメッシュを選びます。
 カメラ、照明、ガイド、アニメーション、元の初期シーンは出力しません。
 出力先は `.blend` の配置を基準にした `public/models/blockout/shogi-blockout.glb` です。
-本番アセットの個別出力方法は、盤と駒の制作時に追加します。
 木目などは、GLBに出せる画像テクスチャへ焼き込みます。
 
 ## 単位と座標
@@ -89,9 +89,9 @@ GLBをY-upで出力すると、Blenderの `(x, y, z)` はGLBの `(x, z, -y)` に
 | 真上確認用カメラ | `Camera_Overhead_Check` |
 | 対局用の投影と仰角 | 平行投影。水平面から65度、先手側から正面向き |
 | 出力画像 | 1600 × 900 |
-| レンダラー | Cycles、24サンプル、ノイズ除去有効 |
-| 表示変換 | AgX |
-| 照明 | 暖色の主光源、夕日の縁取り、補助光の3灯 |
+| レンダラー | Cycles、32サンプル、ノイズ除去有効 |
+| 表示変換 | AgX、露出0 |
+| 照明 | 白色寄りの主光源と弱い寒色の補助光の2灯、一定の環境光 |
 
 `configure_game_camera(scene)` は向きと仰角を設定し、`fit_preview_camera(scene)` で構図を調整します。
 構図は盤本体、格子、駒、駒台の天板に約10%の余裕を加えて求めます。床と脚は計算に含めません。

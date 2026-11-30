@@ -3,7 +3,7 @@
 将棋のブラウザクライアントです。
 対局とアカウントの処理には[shogi-backend](https://github.com/take44444/shogi-backend)を使用します。
 
-見た目の方針と制作状況は[ビジュアル設計](docs/design.md)を参照してください。
+見た目の基準は[ビジュアル設計](docs/design.md)を参照してください。
 
 ## ブラウザで盤上の文字を確認する
 
@@ -39,8 +39,5 @@ npm run verify:materials
 スクリーンショットと検証結果はGit対象外の `test-results/` に保存します。
 
 材質と光源の分担は[盤上の描画と陰影](docs/rendering.md)を参照してください。
-
-Blenderを参考にした照明のBと、実時間GTAOを加えたCは、[アニメーション付きの比較試作](docs/render-comparison.md)で確認できます。
-開発サーバーの `/experiments/render-comparison/` で、同じ時間位置のB/Cを切り替えられます。
 
 3Dアセットの編集用ファイルと操作手順は [Blenderで制作を始める](assets-src/blender/README.md) を参照してください。
