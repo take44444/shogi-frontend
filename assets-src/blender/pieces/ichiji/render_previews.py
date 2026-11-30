@@ -28,7 +28,6 @@ def sha256(path):
 def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=None):
     """Append isolated scenes from root, render them, then remove imported data.
 
-    Preview scenes use the shared native Cycles/AgX lighting policy.
     scale and output_root allow thumbnails without replacing final previews.
     """
     root = Path(root)
@@ -123,7 +122,3 @@ def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=
     evidence_root.mkdir(parents=True, exist_ok=True)
     (evidence_root / 'render-evidence.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8', newline='\n')
     return evidence
-
-
-if __name__ == '__main__':
-    render_previews(PREVIEW_ROOT)
