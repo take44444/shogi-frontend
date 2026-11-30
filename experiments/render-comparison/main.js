@@ -4,14 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { setupGameLighting, GAME_LIGHTING } from '/src/game-lighting.js';
 import { shareCommonPieceMaterials } from '/src/piece-materials.js';
 import { initialPlacements, promotionPairs, CELL_DEPTH } from '/src/placements.js';
+import { CLIPS, finiteNumber } from './animation.js';
 
 const VARIANTS = {
-  current: { label: 'A · 現行照明', lighting: 'current', ao: false },
-  aligned: { label: 'B · Blender参照照明', lighting: 'aligned', ao: false },
-  'aligned-ao': { label: 'C · 同じ照明＋実時間GTAO', lighting: 'aligned', ao: true },
+  aligned: { label: 'B · Blender参照照明', ao: false },
+  'aligned-ao': { label: 'C · 同じ照明＋実時間GTAO', ao: true },
 };
 const NATIVE = {
   worldLinear: [0.65, 0.67, 0.70].map(value => value * 0.34),
@@ -26,22 +25,33 @@ const status = document.querySelector('#status');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setClearColor(0x392c22);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene();
 const orthoWidth = 22.1675243378;
 const camera = new THREE.OrthographicCamera(-orthoWidth / 2, orthoWidth / 2, orthoWidth * 9 / 32, -orthoWidth * 9 / 32, 0.1, 200);
 camera.position.set(0, 19.5490875244, 10.1332845688);
 camera.rotation.set(0.436332195997 - Math.PI / 2, 0, 0);
 camera.updateMatrixWorld(true);
-let variant = 'current';
+let variant = 'aligned';
 let aoBypass = false;
 let aoOnly = false;
-let pose = { moved: false, flipped: false };
+const timeline = { clipId: 'promotion', time: 0, playback: 'paused', rate: 1 };
+let frame = null;
+let lastFrameTime;
 let pawn;
+let captured;
 let pawnHome;
-let currentEnvironment;
+let pawnCenter;
+let pawnHalfSize;
+let basePlacements;
+const contactY = 0.025;
 let alignedEnvironment;
 let worldValidation;
-const currentLights = new THREE.Group();
 const alignedLights = new THREE.Group();
 const pieces = new THREE.Group();
 const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
@@ -58,15 +68,8 @@ function render() {
 }
 
 function setVariant(next) {
-  if (!VARIANTS[next]) throw new Error(`Unknown variant ${next}`);
+  if (!Object.hasOwn(VARIANTS, next)) throw new Error(`Unknown variant ${next}`);
   variant = next;
-  const aligned = VARIANTS[next].lighting === 'aligned';
-  currentLights.visible = !aligned;
-  alignedLights.visible = aligned;
-  scene.environment = aligned ? alignedEnvironment : currentEnvironment;
-  scene.environmentIntensity = aligned ? 1 : GAME_LIGHTING.environmentIntensity;
-  renderer.toneMapping = aligned ? THREE.AgXToneMapping : GAME_LIGHTING.toneMapping;
-  renderer.toneMappingExposure = aligned ? 1 : GAME_LIGHTING.exposure;
   gtao.enabled = VARIANTS[next].ao && !aoBypass;
   gtao.output = aoOnly ? GTAOPass.OUTPUT.Denoise : GTAOPass.OUTPUT.Default;
   document.querySelectorAll('[data-variant]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.variant === next)));
@@ -101,23 +104,113 @@ function addDiskProxies(recipe, shadows) {
   }
 }
 
-function setPose(next) {
-  pose = { ...pose, ...next };
-  pawn.position.copy(pawnHome);
-  if (pose.moved) { pawn.position.x += 1.6; pawn.position.z -= 1.2; }
-  pawn.rotation.x = pose.flipped ? Math.PI : 0;
-  pawn.updateMatrixWorld(true);
-  pawn.position.y += 0.025 - new THREE.Box3().setFromObject(pawn).min.y;
+function updateControls() {
+  document.querySelector('#clip').value = timeline.clipId;
+  document.querySelector('#scrub').max = CLIPS[timeline.clipId].duration;
+  document.querySelector('#scrub').value = timeline.time;
+  document.querySelector('#time').textContent = `${timeline.time.toFixed(2)} / ${CLIPS[timeline.clipId].duration.toFixed(2)} 秒`;
+  document.querySelector('#play').textContent = timeline.playback === 'playing' ? '一時停止' : '再生';
+  document.querySelector('#rate').value = timeline.rate;
+}
+
+function applyTimeline() {
+  for (let index = 0; index < pieces.children.length; index++) {
+    const piece = pieces.children[index];
+    const base = basePlacements[index];
+    piece.position.fromArray(base.position);
+    piece.rotation.fromArray([...base.rotation, 'XYZ']);
+    piece.visible = true;
+  }
+  const motion = CLIPS[timeline.clipId].sample(timeline.time);
+  if (timeline.clipId === 'capture') {
+    applyMotion(captured, new THREE.Vector3(pawnHome.x, captured.position.y, pawnHome.z - 1.1), motion.captured);
+  }
+  applyMotion(pawn, pawnHome, motion);
+  if (timeline.time === 0) pawn.position.copy(pawnHome);
+  renderer.shadowMap.needsUpdate = true;
+  updateControls();
+}
+
+function applyMotion(piece, home, motion) {
+  piece.rotation.set(motion.flip, motion.yaw, 0);
+  const rotation = new THREE.Matrix4().makeRotationFromEuler(piece.rotation);
+  const elements = rotation.elements;
+  const halfHeight = Math.abs(elements[1]) * pawnHalfSize.x
+    + Math.abs(elements[5]) * pawnHalfSize.y + Math.abs(elements[9]) * pawnHalfSize.z;
+  const rotatedCenter = pawnCenter.clone().applyEuler(piece.rotation);
+  const restingCenter = pawnCenter.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), piece === captured ? Math.PI : 0);
+  piece.position.set(home.x + restingCenter.x + motion.x, contactY + halfHeight + motion.lift, home.z + restingCenter.z + motion.z).sub(rotatedCenter);
+}
+
+function stopFrame() {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+}
+
+function tick(now) {
+  frame = null;
+  timeline.time = Math.min(CLIPS[timeline.clipId].duration, timeline.time + (now - lastFrameTime) / 1000 * timeline.rate);
+  lastFrameTime = now;
+  if (timeline.time === CLIPS[timeline.clipId].duration) timeline.playback = 'paused';
+  applyTimeline();
   render();
+  if (timeline.playback === 'playing') frame = requestAnimationFrame(tick);
+}
+
+function pause() {
+  stopFrame();
+  timeline.playback = 'paused';
+  updateControls();
+}
+
+function play() {
+  if (timeline.playback === 'playing' || timeline.time === CLIPS[timeline.clipId].duration) return;
+  timeline.playback = 'playing';
+  lastFrameTime = performance.now();
+  updateControls();
+  frame = requestAnimationFrame(tick);
+}
+
+function seek(time) {
+  timeline.time = Math.min(CLIPS[timeline.clipId].duration, Math.max(0, finiteNumber(time, 'time')));
+  if (timeline.time === CLIPS[timeline.clipId].duration) pause();
+  lastFrameTime = performance.now();
+  applyTimeline();
+  render();
+}
+
+function setClip(clipId) {
+  if (!Object.hasOwn(CLIPS, clipId)) throw new Error(`Unknown clip ${clipId}`);
+  pause();
+  timeline.clipId = clipId;
+  seek(0);
+}
+
+function setRate(rate) {
+  timeline.rate = Math.min(2, Math.max(0.1, finiteNumber(rate, 'rate')));
+  lastFrameTime = performance.now();
+  updateControls();
+}
+
+function pieceSnapshot(piece) {
+  const box = new THREE.Box3().setFromObject(piece);
+  const projected = [];
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) projected.push(new THREE.Vector3(x, y, z).project(camera));
+  return {
+    id: piece.userData.id, position: piece.position.toArray(), rotation: piece.rotation.toArray().slice(0, 3).map(value => value || 0), visible: piece.visible,
+    bounds: { min: box.min.toArray(), max: box.max.toArray() },
+    screenBounds: { minX: (Math.min(...projected.map(p => p.x)) + 1) * canvas.width / 2, maxX: (Math.max(...projected.map(p => p.x)) + 1) * canvas.width / 2, minY: (1 - Math.max(...projected.map(p => p.y))) * canvas.height / 2, maxY: (1 - Math.min(...projected.map(p => p.y))) * canvas.height / 2 },
+  };
 }
 
 function snapshot() {
   scene.updateMatrixWorld(true);
   return {
-    variant, aoBypass, pose: { ...pose },
+    variant, aoBypass, timeline: { ...timeline }, clips: Object.fromEntries(Object.entries(CLIPS).map(([id, clip]) => [id, { label: clip.label, duration: clip.duration }])),
+    animated: { pawn: pieceSnapshot(pawn), captured: pieceSnapshot(captured) }, contactY, basePlacements,
     camera: { projection: 'orthographic', position: camera.position.toArray(), rotation: camera.rotation.toArray().slice(0, 3), frustum: [camera.left, camera.right, camera.top, camera.bottom], near: camera.near, far: camera.far },
     worldValidation,
-    shadowCoverage: VARIANTS[variant].lighting === 'aligned' ? (() => {
+    shadowCoverage: (() => {
       const floorY = new THREE.Box3().setFromObject(scene.getObjectByName('Floor_Plank_Blockout_00')).max.y;
       const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorY);
       const ray = new THREE.Raycaster();
@@ -131,11 +224,10 @@ function snapshot() {
         return { maxAbsXY: Math.max(...projected.flatMap(point => [Math.abs(point.x), Math.abs(point.y)])), minZ: Math.min(...projected.map(point => point.z)), maxZ: Math.max(...projected.map(point => point.z)), fov: light.shadow.camera.fov };
       });
       return { floorY, visibleFloorCorners: corners.map(point => point.toArray()), maps };
-    })() : null,
-    pawnBounds: (() => { const box = new THREE.Box3().setFromObject(pawn); const points = []; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) points.push(new THREE.Vector3(x, y, z).project(camera)); return { minX: (Math.min(...points.map(p => p.x)) + 1) * canvas.width / 2, maxX: (Math.max(...points.map(p => p.x)) + 1) * canvas.width / 2, minY: (1 - Math.max(...points.map(p => p.y))) * canvas.height / 2, maxY: (1 - Math.min(...points.map(p => p.y))) * canvas.height / 2 }; })(),
+    })(),
     viewport: { width: canvas.width, height: canvas.height, pixelRatio: 1 },
-    placements: pieces.children.map(piece => ({ id: piece.userData.id, position: piece.position.toArray(), rotation: piece.rotation.toArray().slice(0, 3).map(value => value || 0) })),
-    lighting: VARIANTS[variant].lighting === 'current' ? GAME_LIGHTING : { ...NATIVE, environmentInputSize: [512, 256], proxies: alignedLights.children.filter(object => object.isLight).map(light => ({ position: light.position.toArray(), target: light.target.position.toArray(), intensity: light.intensity, colorLinear: light.color.toArray(), castShadow: light.castShadow, shadowMapSize: light.shadow.mapSize.toArray(), bias: light.shadow.bias, radius: light.shadow.radius, shadowCamera: { near: light.shadow.camera.near, far: light.shadow.camera.far, fov: light.shadow.camera.fov }, normalBias: light.shadow.normalBias, angle: light.angle, shadowFocus: light.shadow.focus })) },
+    placements: pieces.children.map(piece => ({ id: piece.userData.id, position: piece.position.toArray(), rotation: piece.rotation.toArray().slice(0, 3).map(value => value || 0), visible: piece.visible })),
+    lighting: { ...NATIVE, environmentInputSize: [512, 256], proxies: alignedLights.children.filter(object => object.isLight).map(light => ({ position: light.position.toArray(), target: light.target.position.toArray(), intensity: light.intensity, colorLinear: light.color.toArray(), castShadow: light.castShadow, shadowMapSize: light.shadow.mapSize.toArray(), bias: light.shadow.bias, radius: light.shadow.radius, shadowCamera: { near: light.shadow.camera.near, far: light.shadow.camera.far, fov: light.shadow.camera.fov }, normalBias: light.shadow.normalBias, angle: light.angle, shadowFocus: light.shadow.focus })) },
     ao: { ...AO, enabled: gtao.enabled, perspectiveDefine: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA },
     pipeline: 'One shared scene, camera, geometry and materials. RenderPass > optional GTAOPass > OutputPass. Linear half-float RGBA, MSAA4. OutputPass alone applies tone mapping and sRGB transfer.',
     materialCount: new Set(pieces.children.flatMap(root => { const materials = []; root.traverse(object => { if (object.isMesh) materials.push(object.material.uuid); }); return materials; })).size,
@@ -153,9 +245,11 @@ async function initialize() {
   blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
   placeholders.forEach(object => object.removeFromParent());
   shareCommonPieceMaterials(templates.map(([, root]) => root));
-  setupGameLighting(renderer, scene, [blockout.scene, ...templates.map(([, root]) => root)]);
-  currentEnvironment = scene.environment;
-  [...scene.children].filter(object => object.isLight).forEach(light => currentLights.add(light));
+  for (const root of [blockout.scene, ...templates.map(([, root]) => root)]) root.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = !object.name.startsWith('Board_Grid_') && !object.name.startsWith('Floor_');
+    object.receiveShadow = true;
+  });
   const data = new Float32Array(512 * 256 * 4);
   for (let pixel = 0; pixel < 512 * 256; pixel++) data.set([...NATIVE.worldLinear, 1], pixel * 4);
   const world = new THREE.DataTexture(data, 512, 256, THREE.RGBAFormat, THREE.FloatType);
@@ -165,6 +259,8 @@ async function initialize() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const alignedEnvironmentTarget = pmrem.fromEquirectangular(world);
   alignedEnvironment = alignedEnvironmentTarget.texture;
+  scene.environment = alignedEnvironment;
+  scene.environmentIntensity = 1;
   const cubeSize = alignedEnvironmentTarget.height / 4;
   const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
     const pixel = new Uint16Array(4);
@@ -185,7 +281,10 @@ async function initialize() {
     piece.rotation.y = placement.side === 'gote' ? Math.PI : 0;
     piece.userData.id = placement.id;
     pieces.add(piece);
-    if (placement.id === 'Pawn' && placement.side === 'sente' && placement.col === 4) pawn = piece;
+    if (placement.id === 'Pawn' && placement.col === 4) {
+      if (placement.side === 'sente') pawn = piece;
+      else captured = piece;
+    }
   }
   promotionPairs.forEach(([, id], index) => {
     const piece = cache.get(id).clone(true);
@@ -194,7 +293,13 @@ async function initialize() {
     pieces.add(piece);
   });
   pawnHome = pawn.position.clone();
-  scene.add(blockout.scene, pieces, currentLights, alignedLights);
+  basePlacements = pieces.children.map(piece => ({ position: piece.position.toArray(), rotation: piece.rotation.toArray().slice(0, 3) }));
+  pawn.position.set(0, 0, 0);
+  const localBounds = new THREE.Box3().setFromObject(pawn);
+  pawnCenter = localBounds.getCenter(new THREE.Vector3());
+  pawnHalfSize = localBounds.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  pawn.position.copy(pawnHome);
+  scene.add(blockout.scene, pieces, alignedLights);
   const resize = () => {
     const width = Math.floor(Math.min(1600, window.innerWidth));
     const height = Math.floor(width * 9 / 16);
@@ -206,16 +311,19 @@ async function initialize() {
   };
   window.addEventListener('resize', resize);
   document.querySelectorAll('[data-variant]').forEach(button => button.addEventListener('click', () => setVariant(button.dataset.variant)));
-  document.querySelector('#move').addEventListener('click', () => setPose({ moved: !pose.moved }));
-  document.querySelector('#flip').addEventListener('click', () => setPose({ flipped: !pose.flipped }));
-  document.querySelector('#reset').addEventListener('click', () => setPose({ moved: false, flipped: false }));
+  document.querySelector('#clip').addEventListener('change', event => setClip(event.target.value));
+  document.querySelector('#play').addEventListener('click', () => timeline.playback === 'playing' ? pause() : play());
+  document.querySelector('#restart').addEventListener('click', () => { pause(); seek(0); });
+  document.querySelector('#scrub').addEventListener('input', event => { pause(); seek(Number(event.target.value)); });
+  document.querySelector('#rate').addEventListener('change', event => setRate(Number(event.target.value)));
   document.querySelector('#bypass').addEventListener('change', event => { aoBypass = event.target.checked; setVariant(variant); });
+  applyTimeline();
   resize();
 }
 
 const ready = initialize().catch(error => { status.textContent = error.message; throw error; });
 window.renderComparison = {
-  ready, setVariant, setPose, resetPose: () => setPose({ moved: false, flipped: false }), snapshot,
+  ready, setVariant, setClip, seek, play, pause, setRate, snapshot,
   setAOBypass(value) { aoBypass = value; document.querySelector('#bypass').checked = value; setVariant(variant); },
   setAOOnly(value) { aoOnly = value; setVariant(variant); },
   pixels() { const gl = renderer.getContext(); const values = new Uint8Array(canvas.width * canvas.height * 4); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, values); return values; },
