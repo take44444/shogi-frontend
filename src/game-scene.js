@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { setupGameLighting } from './game-lighting.js';
+import { createGameRendering } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { CELL_DEPTH } from './placements.js';
 
@@ -25,7 +25,7 @@ export async function createGameScene(canvas, onSelect) {
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
-  setupGameLighting(renderer, scene, [blockout.scene, ...templates.map(([, root]) => root)]);
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   const placeholders = [];
   blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
@@ -46,7 +46,7 @@ export async function createGameScene(canvas, onSelect) {
     if (renderFrame !== null) return;
     renderFrame = requestAnimationFrame(() => {
       renderFrame = null;
-      renderer.render(scene, camera);
+      rendering.render();
     });
   }
 
@@ -113,8 +113,7 @@ export async function createGameScene(canvas, onSelect) {
   });
   const resize = () => {
     const rect = canvas.parentElement.getBoundingClientRect();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(rect.width, rect.height, false);
+    rendering.setSize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
     render();
   };
   const observer = new ResizeObserver(resize);
@@ -143,6 +142,7 @@ export async function createGameScene(canvas, onSelect) {
       return {
         loadedIds: [...cache.keys()],
         sharedResources,
+        rendering: rendering.snapshot(),
         placeholders: (() => { let count = 0; scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) count++; }); return count; })(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: camera.isOrthographicCamera ? 'orthographic' : 'perspective',

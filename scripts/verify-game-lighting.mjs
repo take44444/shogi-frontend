@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+const sourceCommit = '8dcc4be';
+const source = execFileSync('git', ['show', `${sourceCommit}:experiments/render-comparison/main.js`], { encoding: 'utf8' });
+const acceptedLighting = JSON.parse(JSON.stringify(vm.runInNewContext(`(${source.match(/const NATIVE = (\{[\s\S]*?\n\});/)[1]})`)));
+const acceptedAO = JSON.parse(JSON.stringify(vm.runInNewContext(`(${source.match(/const AO = (\{[^;]+\});/)[1]})`)));
 const diagnosticModule = '/lighting-verification.js';
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0 },
@@ -11,7 +17,7 @@ const server = await createServer({
     name: 'lighting-verification',
     resolveId(id) { if (id === diagnosticModule) return id; },
     load(id) {
-      if (id === diagnosticModule) return `export * as THREE from 'three'; export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; export { setupGameLighting } from '/src/game-lighting.js';`;
+      if (id === diagnosticModule) return `export * as THREE from 'three'; export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; export { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'; export { createGameRendering } from '/src/game-rendering.js';`;
     },
   }],
 });
@@ -19,12 +25,13 @@ await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
+  // The fixture owns its renderer so the game does not consume a second GPU context.
+  await page.goto(server.resolvedUrls.local[0] + '/lighting-verification.js');
   const evidence = await page.evaluate(async () => {
-    const { THREE, GLTFLoader, setupGameLighting } = await import('/lighting-verification.js');
+    const { THREE, GLTFLoader, GTAOPass, createGameRendering } = await import('/lighting-verification.js');
     const loader = new GLTFLoader();
     const [blockout, asset] = await Promise.all([
       loader.loadAsync('/models/blockout/shogi-blockout.glb'),
@@ -36,74 +43,124 @@ try {
     scene.add(board, piece);
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(960, 640);
-    setupGameLighting(renderer, scene, [board, piece]);
     const camera = new THREE.OrthographicCamera(-3.6, 3.6, 2.4, -2.4, 0.1, 50);
     const elevation = THREE.MathUtils.degToRad(65);
     camera.position.set(0, 15 * Math.sin(elevation), 15 * Math.cos(elevation));
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
+    const rendering = createGameRendering(renderer, scene, camera, [board, piece]);
+    rendering.setSize(640, 426);
+    let gtao;
+    const renderAO = GTAOPass.prototype.render;
+    GTAOPass.prototype.render = function (...args) { gtao = this; return renderAO.apply(this, args); };
     const meshes = [];
     piece.traverse(object => { if (object.isMesh) meshes.push(object); });
     const gl = renderer.getContext();
     const pixels = () => {
-      renderer.render(scene, camera);
-      const buffer = new Uint8Array(960 * 640 * 4);
-      gl.readPixels(0, 0, 960, 640, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+      rendering.render();
+      const buffer = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
       return buffer;
     };
+    function difference(dark, light, exclude) {
+      let count = 0, sumX = 0, sumY = 0, maxDarkening = 0, energy = 0;
+      for (let i = 0; i < dark.length; i += 4) {
+        const x = i / 4 % canvas.width, y = Math.floor(i / 4 / canvas.width);
+        if (exclude && x >= exclude[0] && x <= exclude[2] && y >= exclude[1] && y <= exclude[3]) continue;
+        const darkening = (light[i] + light[i + 1] + light[i + 2] - dark[i] - dark[i + 1] - dark[i + 2]) / 3;
+        maxDarkening = Math.max(maxDarkening, darkening);
+        if (darkening < 2) continue;
+        count++; sumX += x; sumY += y; energy += darkening;
+      }
+      return { pixels: count, centroid: count ? [sumX / count, sumY / count] : null, maxDarkening, energy };
+    }
     const poses = [];
-    for (const [name, x, flipped] of [['resting', -1.4, false], ['moved', 1.4, false], ['flipped', 1.4, true]]) {
+    for (const [name, x, lift, flipped] of [['resting', -1.4, 0, false], ['lifted', -1.4, 1, false], ['moved', 1.4, 0, false], ['flipped', 1.4, 0, true]]) {
       piece.position.set(x, 0, 0);
       piece.rotation.x = flipped ? Math.PI : 0;
       piece.updateMatrixWorld(true);
-      piece.position.y += 0.025 - new THREE.Box3().setFromObject(piece).min.y;
-      pixels();
+      piece.position.y += 0.025 + lift - new THREE.Box3().setFromObject(piece).min.y;
+      const imagePixels = pixels();
       const image = canvas.toDataURL('image/png');
-      for (const mesh of meshes) {
-        mesh.material.colorWrite = false;
-        mesh.material.depthWrite = false;
-      }
-      const shadow = pixels();
+      const box = new THREE.Box3().setFromObject(piece), corners = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z).project(camera));
+      const exclude = [Math.min(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.min(...corners.map(v => (v.y + 1) * canvas.height / 2)), Math.max(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.max(...corners.map(v => (v.y + 1) * canvas.height / 2))];
+      // Isolations are test instruments; production always runs the complete pipeline.
+      gtao.enabled = false;
+      const withoutAO = pixels();
+      const ao = difference(imagePixels, withoutAO, exclude);
+      for (const mesh of meshes) { mesh.material.colorWrite = false; mesh.material.depthWrite = false; }
+      const shadowPixels = pixels();
       const shadowImage = canvas.toDataURL('image/png');
       meshes.forEach(mesh => { mesh.castShadow = false; });
       const unshadowed = pixels();
-      let count = 0;
-      let sumX = 0;
-      let sumY = 0;
-      let maxDarkening = 0;
-      for (let i = 0; i < shadow.length; i += 4) {
-        const darkening = (unshadowed[i] + unshadowed[i + 1] + unshadowed[i + 2] - shadow[i] - shadow[i + 1] - shadow[i + 2]) / 3;
-        maxDarkening = Math.max(maxDarkening, darkening);
-        if (darkening < 8) continue;
-        count++;
-        sumX += i / 4 % 960;
-        sumY += Math.floor(i / 4 / 960);
-      }
-      poses.push({ name, shadowPixels: count, centroid: [sumX / count, sumY / count], maxDarkening, image, shadowImage });
-      for (const mesh of meshes) {
-        mesh.castShadow = true;
-        mesh.material.colorWrite = true;
-        mesh.material.depthWrite = true;
-      }
+      const shadow = difference(shadowPixels, unshadowed);
+      for (const mesh of meshes) { mesh.castShadow = true; mesh.material.colorWrite = true; mesh.material.depthWrite = true; }
+      gtao.enabled = true;
+      poses.push({ name, ao, shadow, image, shadowImage });
+      console.log('verified pose', name);
     }
+    pixels();
+    const pipeline = rendering.snapshot();
+    const actualAO = Object.fromEntries(['radius', 'thickness', 'distanceExponent', 'distanceFallOff', 'scale'].map(key => [key, gtao.gtaoMaterial.uniforms[key].value]));
+    Object.assign(actualAO, { samples: gtao.gtaoMaterial.defines.SAMPLES, screenSpaceRadius: Boolean(gtao.gtaoMaterial.defines.SCREEN_SPACE_RADIUS), blendIntensity: gtao.blendIntensity, denoiseRadius: gtao.pdMaterial.uniforms.radius.value, denoiseSamples: gtao.pdSamples });
+    const lights = [];
+    scene.traverse(object => { if (object.isLight) lights.push({ type: object.type, intensity: object.intensity, position: object.position.toArray(), target: object.target.position.toArray(), color: object.color.toArray(), shadows: object.castShadow, mapSize: object.shadow.mapSize.toArray(), bias: object.shadow.bias, normalBias: object.shadow.normalBias, near: object.shadow.camera.near, focus: object.shadow.focus }); });
+    const bakedMaps = meshes.some(mesh => mesh.material.aoMap || mesh.material.lightMap);
+    rendering.setSize(320, 213, 2);
+    const resized = rendering.snapshot().outputSize;
+    rendering.dispose();
     renderer.dispose();
-    return poses;
+    GTAOPass.prototype.render = renderAO;
+    return { poses, pipeline, actualAO, lights, bakedMaps, resized, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
   });
-  await fs.mkdir('test-results', { recursive: true });
-  for (const pose of evidence) {
-    await fs.writeFile(`test-results/shadow-${pose.name}.png`, Buffer.from(pose.image.split(',')[1], 'base64'));
-    await fs.writeFile(`test-results/shadow-only-${pose.name}.png`, Buffer.from(pose.shadowImage.split(',')[1], 'base64'));
-    delete pose.image;
-    delete pose.shadowImage;
-    assert.ok(pose.shadowPixels > 150, `${pose.name}: real piece must darken the board`);
-    assert.ok(pose.maxDarkening > 15, `${pose.name}: visible shadow contrast`);
+  await fs.mkdir('test-results/lighting', { recursive: true });
+  for (const pose of evidence.poses) {
+    await fs.writeFile(`test-results/lighting/${pose.name}.png`, Buffer.from(pose.image.split(',')[1], 'base64'));
+    await fs.writeFile(`test-results/lighting/shadow-${pose.name}.png`, Buffer.from(pose.shadowImage.split(',')[1], 'base64'));
+    delete pose.image; delete pose.shadowImage;
   }
-  assert.ok(evidence[1].centroid[0] - evidence[0].centroid[0] > 300, 'Shadow must follow the moved piece');
-  assert.ok(Math.abs(evidence[2].centroid[0] - evidence[1].centroid[0]) < 40, 'Flipped piece shadow must remain at its current position');
+  await fs.writeFile('test-results/lighting/measurements.json', JSON.stringify(evidence, null, 2) + '\n');
+  const { poses, pipeline } = evidence;
+  assert.deepEqual(evidence.actualAO, acceptedAO, 'Actual shader settings must match the accepted source');
+  assert.deepEqual(pipeline.passes, ['RenderPass', 'GTAOPass', 'OutputPass']);
+  assert.ok(pipeline.orthographicAO && pipeline.halfFloat);
+  assert.equal(pipeline.samples, 4);
+  assert.deepEqual(evidence.resized, [640, 426], 'Composer and G-buffer must follow device pixel ratio');
+  assert.equal(evidence.lights.length, 14);
+  assert.equal(evidence.lights.filter(light => light.shadows).length, 7);
+  assert.ok(evidence.lights.every(light => light.type === 'SpotLight' && light.mapSize.every(size => size === 2048) && light.near === 0.5 && light.focus === 0.8 && light.bias === -0.0003 && light.normalBias === 0.008));
+  for (const [diskIndex, disk] of [acceptedLighting.key, acceptedLighting.fill].entries()) {
+    const samples = evidence.lights.slice(diskIndex * 7, diskIndex * 7 + 7);
+    assert.deepEqual(samples[0].position, disk.center);
+    assert.ok(Math.abs(samples.reduce((sum, light) => sum + light.intensity, 0) - disk.power * acceptedLighting.powerToIntensity) < 1e-10);
+    for (const [index, light] of samples.entries()) {
+      assert.deepEqual(light.color, disk.colorLinear);
+      const offset = light.position.map((value, axis) => value - disk.center[axis]);
+      const radius = Math.hypot(...offset);
+      assert.ok(Math.abs(radius - (index ? disk.diameter / 2 * Math.sqrt(2 / 3) : 0)) < 1e-12);
+      assert.ok(Math.abs(offset.reduce((sum, value, axis) => sum + value * disk.center[axis], 0)) < 1e-12);
+    }
+  }
+  assert.ok(evidence.agx);
+  assert.equal(evidence.exposure, 1);
+  assert.equal(evidence.environmentIntensity, 1);
+  assert.equal(evidence.bakedMaps, false);
+  assert.deepEqual(pipeline.world.inputSize, [512, 256]);
+  for (const face of pipeline.world.diffuseFaceRadiance) face.forEach((value, channel) => assert.ok(Math.abs(value - pipeline.world.expectedLinear[channel]) < 0.002, 'PMREM diffuse radiance must preserve the constant world'));
+  for (const pose of poses) {
+    assert.ok(pose.shadow.pixels > 100, `${pose.name}: real geometry must cast a live shadow`);
+    assert.ok(pose.shadow.maxDarkening > 15, `${pose.name}: visible shadow contrast`);
+  }
+  for (const pose of [poses[0], poses[2], poses[3]]) assert.ok(pose.ao.pixels > 10, `${pose.name}: GTAO must darken board contact outside the piece silhouette`);
+  assert.ok(poses[1].ao.energy < poses[0].ao.energy * 0.25, 'Contact AO must release when the piece lifts');
+  assert.ok(poses[2].shadow.centroid[0] - poses[0].shadow.centroid[0] > 180, 'Shadow must follow the moved piece');
+  assert.ok(poses[2].ao.centroid[0] - poses[0].ao.centroid[0] > 180, 'Contact AO must follow the moved piece');
+  assert.ok(Math.abs(poses[3].shadow.centroid[0] - poses[2].shadow.centroid[0]) < 40, 'Flipped shadow stays at the current position');
   assert.deepEqual(errors, []);
-  await fs.writeFile('test-results/game-lighting-verification.json', JSON.stringify({ ok: true, poses: evidence, browserErrors: errors }, null, 2) + '\n');
-  console.log(JSON.stringify({ ok: true, poses: evidence, browserErrors: errors }));
+  const result = { ok: true, sourceCommit, ...evidence, browserErrors: errors };
+  await fs.writeFile('test-results/game-lighting-verification.json', JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify(result));
 } finally {
   await browser?.close();
   await server.close();
