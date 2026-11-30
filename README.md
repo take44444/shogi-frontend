@@ -40,7 +40,7 @@ npm run verify:materials
 
 材質と光源の分担は[盤上の描画と陰影](docs/rendering.md)を参照してください。
 
-現行照明・Blenderを参考にした照明・実時間GTAOの比較は、[描画条件の比較試作](docs/render-comparison.md)を参照してください。
-開発サーバーの `/experiments/render-comparison/` で切り替えられます。
+Blenderを参考にした照明のBと、実時間GTAOを加えたCは、[アニメーション付きの比較試作](docs/render-comparison.md)で確認できます。
+開発サーバーの `/experiments/render-comparison/` で、同じ時間位置のB/Cを切り替えられます。
 
 3Dアセットの編集用ファイルと操作手順は [Blenderで制作を始める](assets-src/blender/README.md) を参照してください。
