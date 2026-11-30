@@ -441,36 +441,19 @@ def create_studio():
     scene.camera = main_camera
     overhead = camera("Camera_Overhead_Check", (0, 0, 22), (0, 0, 0), preview)
     overhead.data.ortho_scale = 17
-    for name, location, color, power, size in (
-        ("Light_Warm_Key", (-6, -4, 10), (1, 0.72, 0.43), 2200, 8),
-        ("Light_Sunset_Rim", (5, 6, 7), (1, 0.39, 0.21), 1800, 7),
-        ("Light_Soft_Fill", (4, -2, 10), (0.66, 0.72, 1), 1200, 9),
-    ):
-        data = bpy.data.lights.new(name, "AREA")
-        data.energy, data.color, data.shape, data.size = power, color, "DISK", size
-        obj = bpy.data.objects.new(name, data)
-        preview.objects.link(obj)
-        obj.location = location
-        aim(obj, (0, 0, 0))
-
-    world = bpy.data.worlds.new("Shogi_Preview_World")
-    world.use_nodes = True
-    background = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
-    if background is None:
-        background = world.node_tree.nodes.new("ShaderNodeBackground")
-        output = world.node_tree.nodes.new("ShaderNodeOutputWorld")
-        world.node_tree.links.new(background.outputs["Background"], output.inputs["Surface"])
-    background.inputs["Color"].default_value = (0.09, 0.045, 0.12, 1)
-    background.inputs["Strength"].default_value = 0.45
-    scene.world = world
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
-    scene.cycles.use_denoising = True
+    embedded_lighting = bpy.data.texts.get("preview_lighting.py")
+    if embedded_lighting is not None:
+        embedded_lighting.as_module().apply_preview_lighting(scene, collection=preview)
+    else:
+        setup_path = Path(__file__)
+        if not setup_path.is_file():
+            setup_path = Path(bpy.path.abspath(bpy.context.space_data.text.filepath))
+        lighting_script = setup_path.with_name("preview_lighting.py")
+        runpy.run_path(str(lighting_script))["apply_preview_lighting"](scene, collection=preview)
     scene.render.resolution_x, scene.render.resolution_y = 1600, 900
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = "//renders/setup-preview.png"
-    scene.view_settings.view_transform = "AgX"
     scene.render.fps = 30
     scene.frame_start, scene.frame_end = 1, 120
 

@@ -6,20 +6,8 @@ import struct
 import tempfile
 
 import bpy
-from mathutils import Vector
 
 
-PREVIEW_LIGHTING = {
-    'engine': 'CYCLES', 'samples': 32, 'denoise': True,
-    'view_transform': 'AgX', 'look': 'None', 'exposure': 0.0,
-    'world_color': (0.65, 0.67, 0.70), 'world_strength': 0.34,
-    'lights': (
-        {'name': 'Preview_Key', 'color': (1.0, 0.973, 0.94),
-         'watts': 1900, 'position': (-6, -4, 10), 'size': 6},
-        {'name': 'Preview_Fill', 'color': (0.88, 0.91, 1.0),
-         'watts': 350, 'position': (4, -2, 10), 'size': 7},
-    ),
-}
 PREVIEW_JOBS = {
     'game': {'scene': 'Ichiji_Game_Preview', 'camera': 'Camera_Game_Preview',
              'path': 'game-camera.png', 'size': (1600, 900), 'rig_scale': 1.0},
@@ -37,43 +25,10 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def apply_lighting(scene, rig_scale):
-    for obj in scene.objects:
-        if obj.type == 'LIGHT':
-            obj.hide_render = True
-    world = bpy.data.worlds.new('Preview_Neutral_World')
-    world.use_nodes = True
-    world.node_tree.nodes.clear()
-    background = world.node_tree.nodes.new('ShaderNodeBackground')
-    output = world.node_tree.nodes.new('ShaderNodeOutputWorld')
-    world.node_tree.links.new(background.outputs['Background'], output.inputs['Surface'])
-    background.inputs['Color'].default_value = (*PREVIEW_LIGHTING['world_color'], 1)
-    background.inputs['Strength'].default_value = PREVIEW_LIGHTING['world_strength']
-    scene.world = world
-    for recipe in PREVIEW_LIGHTING['lights']:
-        light = bpy.data.lights.new(recipe['name'], 'AREA')
-        light.energy = recipe['watts'] * rig_scale ** 2
-        light.color = recipe['color']
-        light.shape = 'DISK'
-        light.size = recipe['size'] * rig_scale
-        obj = bpy.data.objects.new(recipe['name'], light)
-        scene.collection.objects.link(obj)
-        obj.location = Vector(recipe['position']) * rig_scale
-        obj.rotation_euler = (-obj.location).to_track_quat('-Z', 'Y').to_euler()
-    scene.render.engine = PREVIEW_LIGHTING['engine']
-    scene.cycles.samples = PREVIEW_LIGHTING['samples']
-    scene.cycles.use_denoising = PREVIEW_LIGHTING['denoise']
-    scene.view_settings.view_transform = PREVIEW_LIGHTING['view_transform']
-    scene.view_settings.look = PREVIEW_LIGHTING['look']
-    scene.view_settings.exposure = PREVIEW_LIGHTING['exposure']
-    scene.view_settings.gamma = 1
-
-
 def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=None):
     """Append isolated scenes from root, render them, then remove imported data.
 
-    Cycles watts, area lights and AgX are a native preview recipe. They do not
-    numerically reproduce Three.js directional lights, RoomEnvironment or ACES.
+    Preview scenes use the shared native Cycles/AgX lighting policy.
     scale and output_root allow thumbnails without replacing final previews.
     """
     root = Path(root)
@@ -83,6 +38,8 @@ def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=
     piece_root = root / 'assets-src' / 'blender' / 'pieces' / 'ichiji'
     source = piece_root / 'ichiji.blend'
     material_script = root / 'assets-src' / 'blender' / 'environment_materials.py'
+    lighting_script = material_script.with_name('preview_lighting.py')
+    lighting = runpy.run_path(str(lighting_script))
     output_root = Path(output_root) if output_root else piece_root
     output_root.mkdir(parents=True, exist_ok=True)
     collections = [getattr(bpy.data, name) for name in DATA_COLLECTIONS]
@@ -99,9 +56,8 @@ def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=
         'blender': bpy.app.version_string,
         'source_sha256': sha256(source),
         'environment_materials_sha256': sha256(material_script),
-        'game_lighting_sha256': sha256(root / 'src' / 'game-lighting.js'),
-        'recipe': PREVIEW_LIGHTING,
-        'comparison': 'Native Cycles/AgX recipe; no numerical or pixel equivalence to Three.js/RoomEnvironment/ACES.',
+        'preview_lighting_sha256': sha256(lighting_script),
+        'recipe': lighting['PREVIEW_LIGHTING'],
         'jobs': {},
     }
     try:
@@ -120,7 +76,7 @@ def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=
             scene = scenes[job['scene']]
             scene.camera = scene.objects[job['camera']]
             updated = materials['apply_environment_materials'](scene) if name == 'game' else []
-            apply_lighting(scene, job['rig_scale'])
+            lighting['apply_preview_lighting'](scene, job['rig_scale'])
             scene.render.resolution_x, scene.render.resolution_y = [round(size * scale) for size in job['size']]
             scene.render.resolution_percentage = 100
             scene.render.image_settings.file_format = 'PNG'
@@ -163,9 +119,9 @@ def render_previews(root, jobs=('game', 'macro', 'all'), scale=1.0, output_root=
         assert all(item.name == name for item, name in names.items())
         assert bpy.data.filepath == filepath
         assert bpy.data.is_dirty == dirty
-    evidence['preserved'] = {'filepath': filepath, 'scene': bpy.context.scene.name,
-                             'dirty': bpy.data.is_dirty, 'original_datablocks': len(originals)}
-    (output_root / 'render-evidence.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8', newline='\n')
+    evidence_root = root / 'test-results' / 'native-previews'
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    (evidence_root / 'render-evidence.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8', newline='\n')
     return evidence
 
 

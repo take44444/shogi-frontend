@@ -1,12 +1,14 @@
 import json
 import math
 from pathlib import Path
+import runpy
 
 import bpy
 from mathutils import Vector
 
 ROOT = Path(bpy.path.abspath(__file__)).resolve().parent
 EXPORT = ROOT.parents[3] / "public/models/pieces/ichiji"
+apply_preview_lighting = runpy.run_path(str(ROOT.parents[1] / "preview_lighting.py"))["apply_preview_lighting"]
 import importlib.util
 
 spec = importlib.util.spec_from_file_location("ichiji_lettering", ROOT / "lettering.py")
@@ -46,10 +48,8 @@ def material_nodes(name, shader_type):
     return material, shader
 
 
-def render_settings(scene, width, height, path, transparent=False):
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
-    scene.cycles.use_denoising = not transparent
+def render_settings(scene, width, height, path, rig_scale=1.0, transparent=False):
+    apply_preview_lighting(scene, rig_scale)
     scene.render.resolution_x, scene.render.resolution_y = width, height
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
@@ -293,15 +293,10 @@ def bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb):
 
 def render_macro(source,pairs):
     macro=bpy.data.scenes.new("Ichiji_Macro")
-    macro.world=source.world
-    for name,position,power,size in (("Macro_Key",(-2,-1,4),240,3),("Macro_Softbox",(2,2,3),380,1.8)):
-        light=bpy.data.lights.new(name,"AREA");light.energy=power;light.shape="DISK";light.size=size
-        obj=bpy.data.objects.new(name,light);macro.collection.objects.link(obj);obj.location=position
-        obj.rotation_euler=(-obj.location).to_track_quat("-Z","Y").to_euler()
     clone_pair(macro,pairs["Bishop"],"Macro_Bishop",(-.49,0,0))
     clone_pair(macro,pairs["Horse"],"Macro_Horse",(.49,0,0))
     camera_at(macro,"Macro_Camera",(0,0,.12),5,math.radians(38),1.95)
-    render_settings(macro,1600,1100,ROOT / "carved-macro.png")
+    render_settings(macro,1600,1100,ROOT / "carved-macro.png", rig_scale=.32)
     bpy.context.window.scene=macro
     bpy.ops.render.render(write_still=True)
 
@@ -379,26 +374,18 @@ def generate(geometry_only=False):
                                   export_apply=True, export_extras=True, export_cameras=False,
                                   export_lights=False, export_animations=False, export_image_format="AUTO")
     closeup = bpy.data.scenes.new("Ichiji_Closeup")
-    closeup.world = source.world
-    for light in (o for o in source.objects if o.type == "LIGHT"):
-        obj = light.copy()
-        obj.data = light.data.copy()
-        obj.location *= 1.25
-        obj.data.energy *= 2
-        closeup.collection.objects.link(obj)
     for i, piece in enumerate(pieces):
         clone_pair(closeup, pairs[piece["id"]], "Closeup_" + piece["id"], ((i % 5 - 2) * 1.02, (1 - i // 5) * 1.25, .025))
     mat, shader = material_nodes("Ichiji_Background", "ShaderNodeBsdfPrincipled")
     shader.inputs["Base Color"].default_value = (.33, .25, .17, 1)
     mesh_object(closeup, "Closeup_Background", [(-8, -8, -.01), (8, -8, -.01), (8, 8, -.01), (-8, 8, -.01)], material=mat)
     camera_at(closeup, "Closeup_Camera", (0, 0, 0), 12, math.radians(65), 5.6)
-    render_settings(closeup, 1800, 1350, ROOT / "all-pieces.png")
+    render_settings(closeup, 1800, 1350, ROOT / "all-pieces.png", rig_scale=1.25)
     bpy.context.window.scene = closeup
     bpy.ops.render.render(write_still=True)
     game = bpy.data.scenes.new("Ichiji_Game_Preview")
-    game.world = source.world
     for obj in source.objects:
-        if not obj.name.startswith("Piece_"):
+        if not obj.name.startswith("Piece_") and obj.type != "LIGHT":
             game.collection.objects.link(obj)
     game.camera = source.objects["Camera_Game_Preview"]
     order = ["Lance", "Knight", "Silver", "Gold", "King", "Gold", "Silver", "Knight", "Lance", "Bishop", "Rook"] + ["Pawn"] * 9
@@ -413,6 +400,7 @@ def generate(geometry_only=False):
     bpy.context.window.scene = game
     bpy.ops.render.render(write_still=True)
     render_macro(source,pairs)
+    apply_preview_lighting(source)
     manifest = {"set": "ichiji", "source": provenance["page"], "license": provenance["license"],
                 "coordinates": {"cellWidth": 1, "up": "+Y", "tip": "-Z", "origin": "bottom", "placementHeight": .025},
                 "atlas": {"embeddedInGlb": False, "role": "immutable source mask; generated composite maps embedded", "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "shapeProfiles": profiles, "surfaceSpec": surface.SPEC, "surfaceEvidence": {id: json.loads(pair[0]["surface_evidence"]) for id,pair in pairs.items()}, "inkPalette": palette, "inkRoles": {p["id"]: "promoted" if p["id"] in promoted_ids else "normal" for p in pieces}, "letteringFits": fits, "pieces": pieces}
@@ -424,6 +412,12 @@ def generate(geometry_only=False):
         text = bpy.data.texts.load(str(ROOT / filename))
         text.filepath = "//" + filename
         text.use_fake_user = True
+    existing = bpy.data.texts.get("preview_lighting.py")
+    if existing:
+        bpy.data.texts.remove(existing)
+    lighting_text = bpy.data.texts.load(str(ROOT.parents[1] / "preview_lighting.py"))
+    lighting_text.filepath = "//../../preview_lighting.py"
+    lighting_text.use_fake_user = True
     atlas.filepath_raw = "//glyph-atlas.png"
     bpy.context.window.scene = closeup
     for area in bpy.context.screen.areas:
