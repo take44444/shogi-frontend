@@ -4,10 +4,10 @@ import { addPieceEnvironment } from './piece-lighting.js';
 export const GAME_LIGHTING = {
   toneMapping: THREE.ACESFilmicToneMapping,
   exposure: 1.05,
-  environmentIntensity: 0.24,
-  hemisphere: { sky: 0xfff3df, ground: 0x624128, intensity: 0.85 },
-  key: { color: 0xffefd6, intensity: 3.4, position: [-7, 12, 6] },
-  fill: { color: 0xe8efff, intensity: 0.45, position: [8, 6, -6] },
+  environmentIntensity: 0.28,
+  hemisphere: { sky: 0xffffff, ground: 0x77736f, intensity: 1.05 },
+  key: { color: 0xfffcf8, intensity: 2.9, position: [-7, 12, 6] },
+  fill: { color: 0xf1f4ff, intensity: 0.55, position: [8, 6, -6] },
   shadow: { mapSize: 2048, radius: 3, extent: 12, near: 0.5, far: 40, bias: -0.0004, normalBias: 0.025 },
 };
 
