@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import vm from 'node:vm';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const sourceCommit = '8dcc4be';
-const source = execFileSync('git', ['show', `${sourceCommit}:experiments/render-comparison/main.js`], { encoding: 'utf8' });
-const acceptedLighting = JSON.parse(JSON.stringify(vm.runInNewContext(`(${source.match(/const NATIVE = (\{[\s\S]*?\n\});/)[1]})`)));
-const acceptedAO = JSON.parse(JSON.stringify(vm.runInNewContext(`(${source.match(/const AO = (\{[^;]+\});/)[1]})`)));
+const expectedAO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
+const expectedDisks = [
+  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.973, 0.94] },
+  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.88, 0.91, 1] },
+];
 const diagnosticModule = '/lighting-verification.js';
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0 },
@@ -28,7 +27,6 @@ try {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  // The fixture owns its renderer so the game does not consume a second GPU context.
   await page.goto(server.resolvedUrls.local[0] + '/lighting-verification.js');
   const evidence = await page.evaluate(async () => {
     const { THREE, GLTFLoader, GTAOPass, createGameRendering } = await import('/lighting-verification.js');
@@ -85,7 +83,6 @@ try {
       const box = new THREE.Box3().setFromObject(piece), corners = [];
       for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z).project(camera));
       const exclude = [Math.min(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.min(...corners.map(v => (v.y + 1) * canvas.height / 2)), Math.max(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.max(...corners.map(v => (v.y + 1) * canvas.height / 2))];
-      // Isolations are test instruments; production always runs the complete pipeline.
       gtao.enabled = false;
       const withoutAO = pixels();
       const ao = difference(imagePixels, withoutAO, exclude);
@@ -109,10 +106,12 @@ try {
     const bakedMaps = meshes.some(mesh => mesh.material.aoMap || mesh.material.lightMap);
     rendering.setSize(320, 213, 2);
     const resized = rendering.snapshot().outputSize;
+    const disposal = { gtaoMaterial: false, blendMaterial: false };
+    for (const key of Object.keys(disposal)) gtao[key].addEventListener('dispose', () => { disposal[key] = true; });
     rendering.dispose();
     renderer.dispose();
     GTAOPass.prototype.render = renderAO;
-    return { poses, pipeline, actualAO, lights, bakedMaps, resized, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
+    return { poses, pipeline, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
   });
   await fs.mkdir('test-results/lighting', { recursive: true });
   for (const pose of evidence.poses) {
@@ -122,7 +121,7 @@ try {
   }
   await fs.writeFile('test-results/lighting/measurements.json', JSON.stringify(evidence, null, 2) + '\n');
   const { poses, pipeline } = evidence;
-  assert.deepEqual(evidence.actualAO, acceptedAO, 'Actual shader settings must match the accepted source');
+  assert.deepEqual(evidence.actualAO, expectedAO, 'Actual shader settings must match the adopted pipeline');
   assert.deepEqual(pipeline.passes, ['RenderPass', 'GTAOPass', 'OutputPass']);
   assert.ok(pipeline.orthographicAO && pipeline.halfFloat);
   assert.equal(pipeline.samples, 4);
@@ -130,12 +129,12 @@ try {
   assert.equal(evidence.lights.length, 14);
   assert.equal(evidence.lights.filter(light => light.shadows).length, 7);
   assert.ok(evidence.lights.every(light => light.type === 'SpotLight' && light.mapSize.every(size => size === 2048) && light.near === 0.5 && light.focus === 0.8 && light.bias === -0.0003 && light.normalBias === 0.008));
-  for (const [diskIndex, disk] of [acceptedLighting.key, acceptedLighting.fill].entries()) {
+  for (const [diskIndex, disk] of expectedDisks.entries()) {
     const samples = evidence.lights.slice(diskIndex * 7, diskIndex * 7 + 7);
     assert.deepEqual(samples[0].position, disk.center);
-    assert.ok(Math.abs(samples.reduce((sum, light) => sum + light.intensity, 0) - disk.power * acceptedLighting.powerToIntensity) < 1e-10);
+    assert.ok(Math.abs(samples.reduce((sum, light) => sum + light.intensity, 0) - disk.power / Math.PI) < 1e-10);
     for (const [index, light] of samples.entries()) {
-      assert.deepEqual(light.color, disk.colorLinear);
+      assert.deepEqual(light.color, disk.color);
       const offset = light.position.map((value, axis) => value - disk.center[axis]);
       const radius = Math.hypot(...offset);
       assert.ok(Math.abs(radius - (index ? disk.diameter / 2 * Math.sqrt(2 / 3) : 0)) < 1e-12);
@@ -145,6 +144,7 @@ try {
   assert.ok(evidence.agx);
   assert.equal(evidence.exposure, 1);
   assert.equal(evidence.environmentIntensity, 1);
+  assert.deepEqual(evidence.disposal, { gtaoMaterial: true, blendMaterial: true });
   assert.equal(evidence.bakedMaps, false);
   assert.deepEqual(pipeline.world.inputSize, [512, 256]);
   for (const face of pipeline.world.diffuseFaceRadiance) face.forEach((value, channel) => assert.ok(Math.abs(value - pipeline.world.expectedLinear[channel]) < 0.002, 'PMREM diffuse radiance must preserve the constant world'));
@@ -158,7 +158,7 @@ try {
   assert.ok(poses[2].ao.centroid[0] - poses[0].ao.centroid[0] > 180, 'Contact AO must follow the moved piece');
   assert.ok(Math.abs(poses[3].shadow.centroid[0] - poses[2].shadow.centroid[0]) < 40, 'Flipped shadow stays at the current position');
   assert.deepEqual(errors, []);
-  const result = { ok: true, sourceCommit, ...evidence, browserErrors: errors };
+  const result = { ok: true, ...evidence, browserErrors: errors };
   await fs.writeFile('test-results/game-lighting-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

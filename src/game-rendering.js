@@ -112,6 +112,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
       environment.dispose();
       composer.passes.forEach(pass => pass.dispose());
       gtao.gtaoMaterial.dispose();
+      gtao.blendMaterial.dispose();
       gtao.depthTexture.dispose();
       composer.dispose();
     },
