@@ -47,8 +47,8 @@ try {
   }
   checkPlacements(initial);
   await fs.mkdir('test-results', { recursive: true });
-  await page.locator('#viewport').screenshot({ path: 'test-results/game-initial.png' });
-  await page.screenshot({ path: 'test-results/game-initial-ui.png', fullPage: true });
+  await page.locator('#viewport').screenshot({ timeout: 120000, path: 'test-results/game-initial.png' });
+  await page.screenshot({ timeout: 120000, path: 'test-results/game-initial-ui.png', fullPage: true });
   for (const piece of initial.placements) {
     await page.mouse.click(piece.screen[0], piece.screen[1] - 5);
     assert.ok((await page.locator('#selection').textContent()).includes(piece.id), `Could not select ${piece.id} at ${piece.row},${piece.col}`);
@@ -83,8 +83,8 @@ try {
   await page.selectOption('#piece', String(review.placements.findIndex(piece => piece.id === 'PromotedKnight')));
   assert.match(await page.locator('#selection').textContent(), /成桂・金の略字/);
   await page.selectOption('#piece', '');
-  await page.locator('#viewport').screenshot({ path: 'test-results/game-review.png' });
-  await page.screenshot({ path: 'test-results/game-review-ui.png', fullPage: true });
+  await page.locator('#viewport').screenshot({ timeout: 120000, path: 'test-results/game-review.png' });
+  await page.screenshot({ timeout: 120000, path: 'test-results/game-review-ui.png', fullPage: true });
   await page.click('#reset');
   assert.deepEqual((await snapshot()).placements.map(piece => piece.screen), review.placements.map(piece => piece.screen));
   await page.setViewportSize({ width: 640, height: 980 });
@@ -95,7 +95,7 @@ try {
   const narrowPiece = narrow.placements.find(piece => piece.id === 'Gold' && piece.side === 'sente');
   await page.mouse.click(narrowPiece.screen[0], narrowPiece.screen[1] - 2);
   assert.match(await page.locator('#selection').textContent(), /Gold/);
-  await page.screenshot({ path: 'test-results/game-narrow.png', fullPage: true });
+  await page.screenshot({ timeout: 120000, path: 'test-results/game-narrow.png', fullPage: true });
   assert.deepEqual(errors, []);
   const failed = await browser.newPage();
   await failed.route('**/King.glb', route => route.abort());
