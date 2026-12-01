@@ -313,7 +313,7 @@ def camera(name, location, target, coll):
 
 
 def fit_preview_camera(scene):
-    """Frame the board body, pieces, and stand tops with 10% margin."""
+    """Frame the whole board and stands with 2% margin."""
     preview = scene.objects.get("Camera_Game_Preview")
     if preview is None or preview.type != "CAMERA" or preview.data.type != "ORTHO":
         raise RuntimeError("Camera_Game_Preview must be an orthographic camera")
@@ -322,12 +322,10 @@ def fit_preview_camera(scene):
     rotation = preview.matrix_world.to_quaternion()
     horizontal = rotation @ Vector((1, 0, 0))
     vertical = rotation @ Vector((0, 1, 0))
-    points = [obj.matrix_world @ Vector(corner)
+    points = [obj.matrix_world @ vertex.co
               for obj in scene.objects
-              if obj.type == "MESH" and (obj.name == "Board_Blockout"
-                  or obj.name.startswith(("Board_Grid_", "Piece_"))
-                  or (obj.name.startswith("Stand_") and "_Top_Blockout" in obj.name))
-              for corner in obj.bound_box]
+              if obj.type == "MESH" and obj.name.startswith(("Board_", "Stand_"))
+              for vertex in obj.data.vertices]
     if not points:
         raise RuntimeError("No studio meshes to frame")
     xs = [point.dot(horizontal) for point in points]
@@ -343,16 +341,16 @@ def fit_preview_camera(scene):
     horizontal_fit = preview.data.sensor_fit == "HORIZONTAL" or (
         preview.data.sensor_fit == "AUTO" and aspect >= 1)
     preview.data.ortho_scale = (max(width, height * aspect) if horizontal_fit
-                                else max(height, width / aspect)) * 1.1
+                                else max(height, width / aspect)) * 1.02
     return preview
 
 
 def configure_game_camera(scene):
-    """Set a 65-degree front elevation and fit without changing the user's view."""
+    """Set a 67-degree front elevation and fit without changing the user's view."""
     preview = scene.objects.get("Camera_Game_Preview")
     if preview is None or preview.type != "CAMERA":
         raise RuntimeError("Camera_Game_Preview must exist")
-    elevation = math.radians(65)
+    elevation = math.radians(67)
     preview.data.type = "ORTHO"
     preview.location = (0, -22 * math.cos(elevation), 22 * math.sin(elevation))
     aim(preview, (0, 0, 0))

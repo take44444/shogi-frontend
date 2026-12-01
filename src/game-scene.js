@@ -4,12 +4,15 @@ import { createGameRendering } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { CELL_DEPTH } from './placements.js';
 
+const GAME_CAMERA = { elevation: 67, padding: 1.02, aspect: 16 / 9 };
+const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
+
 export async function createGameScene(canvas, onSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-10, 10, 6, -6, 0.1, 100);
-  const elevation = THREE.MathUtils.degToRad(65);
+  const elevation = THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
   camera.position.set(0, 22 * Math.sin(elevation), 22 * Math.cos(elevation));
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
@@ -40,6 +43,7 @@ export async function createGameScene(canvas, onSelect) {
   scene.add(outline);
   let selected = null;
   let baseline;
+  const framingMeshes = [];
 
   let renderFrame = null;
   function render() {
@@ -51,15 +55,18 @@ export async function createGameScene(canvas, onSelect) {
   }
 
   function fit() {
-    const box = new THREE.Box3();
     const points = [];
     scene.updateMatrixWorld(true);
     blockout.scene.traverse(object => {
-      if (!object.isMesh || !(object.name === 'Board_Blockout' || object.name.startsWith('Board_Grid_') || (object.name.startsWith('Stand_') && object.name.includes('_Top_Blockout')))) return;
-      box.setFromObject(object);
-      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
-        points.push(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
+      if (!isFramedMesh(object)) return;
+      const vertices = [];
+      const position = object.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        const point = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld);
+        vertices.push(point);
+        points.push(point.clone().applyMatrix4(camera.matrixWorldInverse));
       }
+      framingMeshes.push({ name: object.name, vertices });
     });
     const bounds = new THREE.Box3().setFromPoints(points);
     const center = bounds.getCenter(new THREE.Vector3());
@@ -67,10 +74,10 @@ export async function createGameScene(canvas, onSelect) {
     const horizontal = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
     const vertical = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     camera.position.addScaledVector(horizontal, center.x).addScaledVector(vertical, center.y);
-    const width = Math.max(size.x, size.y * 16 / 9) * 1.1;
+    const width = Math.max(size.x, size.y * GAME_CAMERA.aspect) * GAME_CAMERA.padding;
     camera.left = -width / 2;
     camera.right = width / 2;
-    camera.top = width * 9 / 16 / 2;
+    camera.top = width / GAME_CAMERA.aspect / 2;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -130,9 +137,17 @@ export async function createGameScene(canvas, onSelect) {
     snapshot() {
       scene.updateMatrixWorld(true);
       const rect = canvas.getBoundingClientRect();
-      const fitCorners = [];
-      scene.traverse(object => {
-        if (!object.isMesh || !(object.name === 'Board_Blockout' || object.name.startsWith('Board_Grid_') || (object.name.startsWith('Stand_') && object.name.includes('_Top_Blockout')) || pieces.getObjectById(object.id))) return;
+      const framedMeshes = framingMeshes.map(({ name, vertices }) => {
+        const bounds = new THREE.Box3().setFromPoints(vertices.map(point => point.clone().project(camera)));
+        const corners = [];
+        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
+          corners.push([x, y, z]);
+        }
+        return { name, corners };
+      });
+      const fitCorners = framedMeshes.flatMap(mesh => mesh.corners);
+      pieces.traverse(object => {
+        if (!object.isMesh) return;
         const bounds = new THREE.Box3().setFromObject(object);
         for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
           fitCorners.push(new THREE.Vector3(x, y, z).project(camera).toArray());
@@ -147,6 +162,7 @@ export async function createGameScene(canvas, onSelect) {
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: camera.isOrthographicCamera ? 'orthographic' : 'perspective',
         fitCorners,
+        framedMeshes,
         placements: pieces.children.map((piece, index) => {
           const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
           const id = piece.userData.placement.id;

@@ -32,12 +32,21 @@ try {
   assert.deepEqual(initial.sharedResources, { commonMaterials: 2, commonTextures: 6 });
   assert.equal(initial.placeholders, 0);
   assert.equal(initial.placements.length, 40);
-  assert.ok(Math.abs(initial.elevation - 65) < 1e-6);
+  assert.ok(Math.abs(initial.elevation - 67) < 1e-6);
   assert.equal(initial.projection, 'orthographic');
   assert.equal(initial.viewport.width, 1600);
   function checkPlacements(state) {
     assert.ok(state.fitCorners.length > 0);
-    assert.ok(state.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1), 'Board, grid, stand tops and pieces must fit inside the camera');
+    assert.ok(state.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1), 'Whole board, stands and pieces must fit inside the camera');
+    assert.equal(state.framedMeshes.filter(mesh => mesh.name.startsWith('Board_Foot_Blockout')).length, 4);
+    for (const side of ['Black', 'White']) {
+      for (const member of ['Leg', 'Apron', 'Stretcher']) {
+        assert.equal(state.framedMeshes.filter(mesh => mesh.name.startsWith(`Stand_${side}_${member}_`)).length, 4);
+      }
+    }
+    for (const mesh of state.framedMeshes) {
+      assert.ok(mesh.corners.every(([x, y, z]) => Math.abs(x) < 0.985 && Math.abs(y) < 0.985 && Math.abs(z) < 1), `${mesh.name} must have clearance from the frame edge`);
+    }
     assert.equal(new Set(state.placements.map(piece => `${piece.row},${piece.col}`)).size, state.placements.length);
     for (const piece of state.placements) {
       assert.equal(piece.rotation, piece.side === 'gote' ? Math.PI : 0);
@@ -88,21 +97,37 @@ try {
   await page.click('#reset');
   assert.deepEqual((await snapshot()).placements.map(piece => piece.screen), review.placements.map(piece => piece.screen));
   await page.setViewportSize({ width: 640, height: 980 });
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => Math.abs(window.gameReview.snapshot().viewport.width - 616) < 1);
   const narrow = await snapshot();
+  checkPlacements(narrow);
   assert.ok(Math.abs(narrow.viewport.width / narrow.viewport.height - 16 / 9) < 0.01);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   const narrowPiece = narrow.placements.find(piece => piece.id === 'Gold' && piece.side === 'sente');
   await page.mouse.click(narrowPiece.screen[0], narrowPiece.screen[1] - 2);
   assert.match(await page.locator('#selection').textContent(), /Gold/);
   await page.screenshot({ timeout: 120000, path: 'test-results/game-narrow.png', fullPage: true });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => Math.abs(window.gameReview.snapshot().viewport.width - 780) < 1);
+  await page.evaluate(() => {
+    const rect = document.querySelector('#viewport').getBoundingClientRect();
+    window.scrollTo(0, scrollY + rect.bottom - innerHeight);
+  });
+  const landscape = await snapshot();
+  checkPlacements(landscape);
+  assert.ok(Math.abs(landscape.viewport.width / landscape.viewport.height - 16 / 9) < 0.01);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  const landscapePiece = landscape.placements.find(piece => piece.id === 'Gold' && piece.side === 'sente');
+  await page.mouse.click(landscapePiece.screen[0], landscapePiece.screen[1] - 2);
+  assert.match(await page.locator('#selection').textContent(), /Gold/);
+  await page.locator('#viewport').screenshot({ timeout: 120000, path: 'test-results/game-landscape.png' });
+  await page.screenshot({ timeout: 120000, path: 'test-results/game-landscape-ui.png', fullPage: true });
   assert.deepEqual(errors, []);
   const failed = await browser.newPage();
   await failed.route('**/King.glb', route => route.abort());
   await failed.goto(server.resolvedUrls.local[0]);
   await failed.locator('[role="alert"]').waitFor();
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
-  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'baked black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px', loadError: 'visible', browserErrors: errors };
+  const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'baked black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px and 844×390 landscape', landscapeCanvas: landscape.viewport, framedBoardFeet: 4, framedStandLegs: 8, loadError: 'visible', browserErrors: errors };
   await fs.writeFile('test-results/game-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

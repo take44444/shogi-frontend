@@ -64,18 +64,27 @@ def verify_game_camera(scene):
     bpy.context.view_layer.update()
     forward = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     elevation = math.degrees(math.asin(-forward.z))
-    assert abs(elevation - 65) < 0.1, f"Expected 65 degree elevation, got {elevation}"
+    assert abs(elevation - 67) < 0.1, f"Expected 67 degree elevation, got {elevation}"
     assert abs(forward.x) < 1e-5, "Keep the camera facing from the player's side"
     assert camera.data.type == "ORTHO", "Keep the orthographic projection"
+    game_pieces = {obj for obj in scene.objects if obj.type == "EMPTY" and obj.name.startswith("Game_")}
     targets = [obj for obj in scene.objects if obj.type == "MESH" and (
-        obj.name.startswith(("Board_Grid_", "Piece_Blockout_"))
-        or obj.name in ("Board_Blockout", "Stand_Black_Top_Blockout", "Stand_White_Top_Blockout")
+        obj.name.startswith(("Board_", "Stand_", "Piece_Blockout_")) or obj.parent in game_pieces
     )]
     assert len([obj for obj in targets if obj.name.startswith("Board_Grid_")]) == 20
-    assert len([obj for obj in targets if obj.name.startswith("Piece_Blockout_")]) == 40
+    blockout_count = len([obj for obj in targets if obj.name.startswith("Piece_Blockout_")])
+    assert (blockout_count, len(game_pieces)) in ((40, 0), (0, 46)), "Expected the studio or carved-piece preview layout"
+    assert all(any(obj.parent == piece for obj in targets) for piece in game_pieces), "Every preview piece needs a mesh"
+    assert len([obj for obj in targets if obj.name.startswith("Board_Foot_Blockout")]) == 4
+    for side in ("Black", "White"):
+        for member in ("Leg", "Apron", "Stretcher"):
+            assert len([obj for obj in targets if obj.name.startswith(f"Stand_{side}_{member}_")]) == 4
     for obj in targets:
-        for corner in obj.bound_box:
-            point = world_to_camera_view(scene, camera, obj.matrix_world @ Vector(corner))
+        points = ((vertex.co for vertex in obj.data.vertices)
+                  if obj.name.startswith(("Board_", "Stand_"))
+                  else (Vector(corner) for corner in obj.bound_box))
+        for vertex in points:
+            point = world_to_camera_view(scene, camera, obj.matrix_world @ vertex)
             assert 0 <= point.x <= 1 and 0 <= point.y <= 1 and point.z > 0, f"Clipped {obj.name}"
     board = scene.objects["Board_Blockout"]
     top = [board.matrix_world @ Vector(corner) for corner in board.bound_box
@@ -85,7 +94,7 @@ def verify_game_camera(scene):
             * (max(point.y for point in projected) - min(point.y for point in projected)))
     assert area > 0.2, "Board must occupy a useful part of the frame"
     return {"elevation_degrees": elevation, "board_frame_area": area,
-            "visible_targets": len(targets), "all_cells_and_stand_tops_visible": True,
+            "visible_targets": len(targets), "all_cells_board_feet_and_stands_visible": True,
             "floor_coverage": verify_floor_coverage(scene)}
 
 
