@@ -26,7 +26,7 @@ RAILINGS = {
 POST_CAP_TOP = 63
 LANTERN_LAYOUT = [
     {'name': f'Terrace_Post_Lantern_{i+1}', 'railing': side, 'postIndex': index}
-    for i, (side, index) in enumerate((('Back', 1), ('Back', 3), ('Back', 5), ('Right', 1), ('Right', 3), ('Right', 5)))
+    for i, (side, index) in enumerate((('Back', 1), ('Back', 3), ('Back', 5), ('Right', 1), ('Right', 3), ('Right', 5), ('Right', 7)))
 ] + [
     {'name': f'Terrace_Floor_Lantern_{i+1}', 'positionCm': position}
     for i, position in enumerate(((-120, -144), (120, -144)))

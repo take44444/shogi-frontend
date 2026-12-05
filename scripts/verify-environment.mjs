@@ -60,18 +60,18 @@ try {
   for (const surface of shojiSurfaces) assert.equal(surface.material, surface.offset === 0 ? 'Terrace_Dark_Wood' : 'Terrace_Shoji_Paper', 'Shoji must alternate wood lattice and paper across the full panel height: ' + JSON.stringify(surface));
   assert.ok(mesh('Terrace_Railing_Back').bounds.max[2] < -160 * cm);
   assert.ok(mesh('Terrace_Railing_Right').bounds.min[0] > 138 * cm);
-  assert.equal(recipe.lanterns.length, 8);
-  assert.equal(environment.pointLights.length, 11);
+  assert.equal(recipe.lanterns.length, 9);
+  assert.equal(environment.pointLights.length, 12);
   assert.ok(environment.pointLights.every(light => light.intensity > 0 && !light.castShadow));
   assert.ok(!environment.meshes.some(mesh => /Lantern_(Pedestal|Plinth)_/.test(mesh.name)), 'Lanterns must use the existing railing posts or stand directly on the floor');
   const mounted = recipe.lanterns.filter(lamp => lamp.mount);
-  assert.equal(mounted.length, 6);
-  const expectedPosts = [[-96, 168], [0, 168], [96, 168], [144, 120], [144, 24], [144, -72]];
+  assert.equal(mounted.length, 7);
+  const expectedPosts = [[-96, 168], [0, 168], [96, 168], [144, 120], [144, 24], [144, -72], [144, -168]];
   const alongRailing = [];
   for (const [index, source] of mounted.entries()) {
     const [x, y] = expectedPosts[index];
     assert.ok(Math.abs(source.position[0] / cm - x) < .001 && Math.abs(-source.position[2] / cm - y) < .001, 'Mounted lanterns must sit on alternate real railing posts');
-    assert.equal(source.mount.postIndex, 1 + index % 3 * 2);
+    assert.equal(source.mount.postIndex, 1 + (index < 3 ? index : index - 3) * 2);
     const lamp = mesh(source.name);
     assert.ok(Math.abs((lamp.bounds.min[0] + lamp.bounds.max[0]) / 2 - source.position[0]) < .001);
     assert.ok(Math.abs((lamp.bounds.min[2] + lamp.bounds.max[2]) / 2 - source.position[2]) < .001);
@@ -79,6 +79,7 @@ try {
     alongRailing.push(index < 3 ? x + 144 : 288 + 168 - y);
   }
   for (let i = 1; i < alongRailing.length; i++) assert.ok(Math.abs(alongRailing[i] - alongRailing[i - 1] - 96) < .001, 'Lantern spacing must remain 96 cm around the railing corner');
+  assert.ok(Math.abs(alongRailing.at(-1) - (recipe.roomCm.width + recipe.roomCm.depth)) < .001, 'Alternate-post lantern spacing must continue to the end of the right railing');
   const supportSurfaces = await page.evaluate(async ({ asset, cm, mounted }) => {
     const THREE = await import('/node_modules/.vite/deps/three.js');
     const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
