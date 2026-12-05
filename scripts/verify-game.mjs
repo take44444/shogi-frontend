@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1664, height: 1260 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + 'review.html');
   await page.waitForFunction(() => window.gameReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   const snapshot = () => page.evaluate(() => window.gameReview.snapshot());
@@ -124,7 +124,7 @@ try {
   assert.deepEqual(errors, []);
   const failed = await browser.newPage();
   await failed.route('**/King.glb', route => route.abort());
-  await failed.goto(server.resolvedUrls.local[0]);
+  await failed.goto(server.resolvedUrls.local[0] + 'review.html');
   await failed.locator('[role="alert"]').waitFor();
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   const result = { ok: true, loadedAssets: 15, initialPieces: 40, reviewPieces: 30, promotionPairs: 6, ink: {normal: 'baked black', promoted: palette.promoted.srgbHex, promotionAndDepromotion: true, cloneIsolation: true}, pickedInitialPieces: 40, resize: '640px and 844×390 landscape', landscapeCanvas: landscape.viewport, framedBoardFeet: 4, framedStandLegs: 8, loadError: 'visible', browserErrors: errors };

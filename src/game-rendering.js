@@ -4,14 +4,29 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const WORLD = [0.65, 0.67, 0.70].map(value => value * 0.34);
-const DISKS = [
+const NEUTRAL_DISKS = [
   { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.973, 0.94], shadows: true },
   { center: [4, 10, 2], diameter: 7, power: 350, color: [0.88, 0.91, 1], shadows: false },
 ];
+export const RENDERING_PROFILES = {
+  neutral: {
+    world: [0.65, 0.67, 0.70].map(value => value * 0.34),
+    disks: NEUTRAL_DISKS,
+  },
+  terrace: {
+    world: [0.76, 0.64, 0.60].map(value => value * 0.34),
+    disks: [
+      { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54], shadows: true },
+      { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1], shadows: false },
+    ],
+  },
+};
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 
-export function createGameRendering(renderer, scene, camera, roots) {
+export function createGameRendering(renderer, scene, camera, roots, { theme = 'neutral' } = {}) {
+  const profile = RENDERING_PROFILES[theme];
+  if (!profile) throw new Error(`Unknown rendering theme: ${theme}`);
+  const worldColor = profile.world;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1;
@@ -20,7 +35,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
   renderer.shadowMap.autoUpdate = false;
 
   const data = new Float32Array(512 * 256 * 4);
-  for (let pixel = 0; pixel < 512 * 256; pixel++) data.set([...WORLD, 1], pixel * 4);
+  for (let pixel = 0; pixel < 512 * 256; pixel++) data.set([...worldColor, 1], pixel * 4);
   const world = new THREE.DataTexture(data, 512, 256, THREE.RGBAFormat, THREE.FloatType);
   world.mapping = THREE.EquirectangularReflectionMapping;
   world.colorSpace = THREE.LinearSRGBColorSpace;
@@ -38,10 +53,10 @@ export function createGameRendering(renderer, scene, camera, roots) {
     renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
     return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
   });
-  const worldValidation = { inputSize: [512, 256], cubeUVSize: [environment.width, environment.height], expectedLinear: WORLD, diffuseFaceRadiance };
+  const worldValidation = { inputSize: [512, 256], cubeUVSize: [environment.width, environment.height], expectedLinear: worldColor, diffuseFaceRadiance };
 
   const lights = new THREE.Group();
-  for (const disk of DISKS) {
+  for (const disk of profile.disks) {
     const center = new THREE.Vector3(...disk.center);
     const direction = center.clone().negate().normalize();
     const u = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
@@ -74,6 +89,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
     object.receiveShadow = true;
   });
 
+  renderer.setClearAlpha(1);
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
@@ -83,9 +99,9 @@ export function createGameRendering(renderer, scene, camera, roots) {
   composer.addPass(new OutputPass());
 
   return {
-    render() {
+    render({ updateShadows = true } = {}) {
       scene.updateMatrixWorld(true);
-      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = updateShadows;
       composer.render();
     },
     setSize(width, height, pixelRatio = 1) {
@@ -96,6 +112,9 @@ export function createGameRendering(renderer, scene, camera, roots) {
     },
     snapshot() {
       return {
+        theme,
+        transparent: false,
+        clearAlpha: renderer.getClearAlpha(),
         passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
         outputSize: [gtao.width, gtao.height],
         samples: target.samples,

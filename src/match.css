@@ -1,0 +1,42 @@
+:root { color: #f1e5d0; background: #211b24; font-family: 'Yu Mincho', 'Hiragino Mincho ProN', serif; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+p, h1, h2 { margin: 0; }
+.stage-shell { height: 100svh; position: relative; overflow: hidden; }
+.match-stage { width: 1600px; height: 900px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); font-size: 16px; }
+#viewport { position: absolute; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.match-title { position: absolute; top: 28px; left: 32px; pointer-events: none; }
+.match-title::before { content: ""; position: absolute; inset: -6px; z-index: -1; border: 1px solid #c5a76b91; background: linear-gradient(135deg, #302237f5, #211727eb); box-shadow: inset 0 0 0 2px #120e185c, 0 3px 12px #1b11294a; border-radius: 5px 1px; pointer-events: none; }
+.match-title { isolation: isolate; }
+.match-title p { color: #ceb992; font-size: 12px; letter-spacing: .3em; }
+h1 { margin-top: 6px; font-size: 22px; font-weight: 400; letter-spacing: .4em; }
+.player-card { position: absolute; width: 232px; padding: 9px; border: 1px solid #937345; background: linear-gradient(135deg, #44304cf7, #251c30fa 60%, #36253df7); box-shadow: 0 5px 22px #0005, inset 0 0 0 5px #201728, inset 0 0 24px #120c1a80; }
+.player-card::after { content: ""; position: absolute; inset: -1px; background: url("/artwork/player-frame.svg") center / 100% 100% no-repeat; pointer-events: none; }
+.opponent { right: 30px; top: 30px; }
+.local { left: 30px; bottom: 30px; }
+.portrait { position: relative; height: 130px; overflow: hidden; border: 1px solid #d3b477a6; border-radius: 3px; }
+.portrait::after { content: ""; position: absolute; inset: 0; border: 1px solid #f5dba93b; box-shadow: inset 0 0 0 2px #281b353d, inset 0 0 10px #1b11252b; border-radius: 2px; pointer-events: none; }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.player-info { position: relative; padding: 12px 8px 4px; }
+.player-side { color: #c2a677; font-size: 10px; letter-spacing: .18em; }
+h2 { font-size: 20px; font-weight: 400; letter-spacing: .08em; margin-top: 4px; }
+[data-rank] { font-size: 11px; color: #c7b9ca; margin-top: 4px; }
+.clock { font-family: 'Yu Gothic', sans-serif; font-size: 29px; font-variant-numeric: tabular-nums; letter-spacing: .08em; margin-top: 9px; padding-top: 7px; border-top: 1px solid #c8a5658c; color: #f5e5c5; background: linear-gradient(90deg, #181220a6, #24192d70); box-shadow: inset 0 1px #f4d89114, 0 1px #d6b57724; text-shadow: 0 1px 3px #0e0815; }
+.match-operation { position: absolute; right: 30px; top: 350px; width: 232px; display: flex; justify-content: flex-end; gap: 15px; align-items: center; }
+#match-status { font-family: 'Yu Gothic', sans-serif; color: #e0d2be; font-size: 11px; text-shadow: 0 1px 3px #000; }
+button { font: inherit; font-size: 16px; color: #ead7b4; padding: 10px 27px; min-height: 42px; background: linear-gradient(135deg, #57405b, #302237 65%, #3d2c44); border: 1px solid #d2b277; border-radius: 6px 2px; box-shadow: inset 0 0 0 2px #22192b, inset 0 0 0 3px #d6b6774a, 0 3px 9px #150c2359; text-shadow: 0 1px 2px #1a0e24; cursor: pointer; }
+button:hover:enabled { background: linear-gradient(135deg, #6a4c6c, #44304d 65%, #503859); border-color: #f0d493; }
+button:active:enabled { background: #302237; box-shadow: inset 0 0 0 2px #211729, inset 0 0 0 3px #d6b6776e; }
+button:disabled { opacity: .5; cursor: default; }
+a:focus-visible, button:focus-visible { outline: 2px solid #ffe2a3; outline-offset: 4px; }
+footer { max-width: 1600px; padding: 13px 30px; margin: auto; display: flex; justify-content: space-between; gap: 16px; font: 11px/1.8 'Yu Gothic', sans-serif; color: #b6a5af; }
+a { color: #d9c39d; text-underline-offset: 4px; }
+#loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 25px; background: #211912ec; font: 14px/2 'Yu Gothic', sans-serif; text-align: center; z-index: 2; }
+#loading[hidden] { display: none; }
+dialog { position: fixed; left: 50%; top: 50%; right: auto; bottom: auto; margin: 0; max-height: none; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); width: 440px; max-width: none; padding: 30px; border: 1px solid #b69967; color: #f1e5d0; background: linear-gradient(135deg, #49334f, #2a1e33 65%, #36243d); border-radius: 9px 2px; box-shadow: 0 12px 70px #0008, inset 0 0 0 4px #201728, inset 0 0 0 5px #c6a66a75; }
+dialog::backdrop { background: #110d15b8; }
+.dialog-kicker { font-size: 11px; color: #c2a677; letter-spacing: .1em; }
+dialog h2 { margin: 12px 0; }
+#resign-description { font: 13px/1.9 'Yu Gothic', sans-serif; color: #d0c0cc; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 25px; }
