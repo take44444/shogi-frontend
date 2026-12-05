@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "verify:match": "node scripts/verify-match.mjs",
     "verify:game": "node scripts/verify-game.mjs",
     "verify:lighting": "node scripts/verify-game-lighting.mjs",
     "verify:materials": "node assets-src/blender/verify_environment_materials.mjs"
