@@ -3,28 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>一字彫の盤上確認 | 将棋</title>
+    <title>花霞の対局 | 将棋</title>
   </head>
   <body>
-    <main>
-      <header>
-        <div><p class="eyebrow">清風作を基準にした一字彫</p><h1>盤上の文字を確かめる</h1></div>
-        <p class="intro">先手側から67度の対局用構図。駒を選んで、字形と向きを確認できます。</p>
-      </header>
-      <div class="toolbar" aria-label="表示設定">
-        <label>配置 <select id="layout" disabled><option value="initial">初期配置・40枚</option><option value="review">全15種・成りの比較</option></select></label>
-        <button id="reset" disabled>対局用の構図に戻す</button>
-        <span class="camera-note">平行投影 · 通常は黒・成駒は朱色</span>
+    <main aria-label="対局画面のプレビュー">
+      <div class="stage-shell"><div class="match-stage">
+        <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas><p id="loading" role="status">盤と駒を読み込んでいます…</p></div>
+        <header class="match-title"><p>花霞の間</p><h1>対局</h1></header>
+        <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
+          <div class="portrait" aria-label="人物画像の仮置き"><span aria-hidden="true">霞</span><small>人物画・仮</small></div>
+          <div class="player-info"><p class="player-side">後手</p><h2 data-name></h2><p data-rank></p><p class="clock" data-time aria-label="後手の持ち時間"></p></div>
+        </section>
+        <section class="player-card local" data-side="sente" aria-label="先手の対局者">
+          <div class="portrait" aria-label="人物画像の仮置き"><span aria-hidden="true">桜</span><small>人物画・仮</small></div>
+          <div class="player-info"><p class="player-side">先手・あなた</p><h2 data-name></h2><p data-rank></p><p class="clock" data-time aria-label="先手の持ち時間"></p></div>
+        </section>
+        <div class="match-operation"><button id="resign" disabled>投了</button></div>
+    <dialog aria-labelledby="resign-title" aria-describedby="resign-description">
+      <form method="dialog"><p class="dialog-kicker">対局画面プレビュー</p><h2 id="resign-title">投了しますか？</h2><p id="resign-description">このプレビューを終了します。実際の対局結果は記録されません。</p><div class="dialog-actions"><button value="cancel" autofocus>戻る</button><button value="resign">投了する</button></div></form>
+    </dialog>
       </div>
-      <section class="details" aria-label="駒の確認">
-        <div><p class="eyebrow">選択した駒</p><p id="selection" aria-live="polite">盤上の駒を選択してください</p></div>
-        <label>駒を指定 <select id="piece" disabled><option value="">盤上から選択</option></select></label>
-        <button id="promotion" disabled>成り・元の字形を比較</button>
-      </section>
-      <div id="viewport" aria-label="将棋盤の3D表示"><canvas aria-label="駒をクリックして選択"></canvas><p id="loading" role="status">盤と15種の駒を読み込んでいます…</p></div>
-      <p id="guide">初期配置では、実際の密度で文字の見分けやすさを確認します。比較配置では、上段の後手と下段の先手に同じ字形を並べます。</p>
-      <p class="footnote">造形・文字の確認用です。駒の移動や対局操作はありません。</p>
+      </div>
+      <footer><p id="match-status" role="status">対局画面プレビュー · 時計は固定表示</p><p>レイアウト確認用です。駒の移動・対局通信は未実装です。</p><a href="/review.html">駒と描画の確認へ</a></footer>
     </main>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/match.js"></script>
   </body>
 </html>
