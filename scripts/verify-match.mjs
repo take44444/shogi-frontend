@@ -14,18 +14,7 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
-  const artwork = await page.locator('.environment-art').evaluate(async image => {
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 8;
-    const context = canvas.getContext('2d');
-    context.drawImage(image, 0, 0, 8, 8);
-    const pixels = context.getImageData(0, 0, 8, 8).data;
-    const colors = new Set(Array.from({ length: 64 }, (_, index) => Array.from(pixels.slice(index * 4, index * 4 + 3)).join(',')));
-    return { source: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight, colors: colors.size };
-  });
-  assert.equal(artwork.source, '/artwork/sakura-terrace-v1.png');
-  assert.ok(artwork.width > 0 && artwork.height > 0 && artwork.colors > 1, 'Background artwork must decode and contain an image');
+  assert.equal(await page.locator('.environment-art').count(), 0);
   const portraits = await page.locator('.portrait img').evaluateAll(async images => Promise.all(images.map(async image => {
     await image.decode();
     return { side: image.closest('[data-side]').dataset.side, source: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight, fit: getComputedStyle(image).objectFit, position: getComputedStyle(image).objectPosition };
@@ -70,18 +59,16 @@ try {
         const top = root.top + (parseFloat(base.borderTopWidth) + parseFloat(style.top)) * scale;
         return { left, top, right: left + parseFloat(style.width) * scale, bottom: top + parseFloat(style.height) * scale };
       });
-      return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, artwork: rect(document.querySelector('.environment-art')), actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
+      return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
-    assert.equal(geometry.snapshot.rendering.theme, 'sakura-terrace');
-    assert.equal(geometry.snapshot.rendering.transparent, true);
-    assert.equal(geometry.snapshot.rendering.clearAlpha, 0);
+    assert.equal(geometry.snapshot.rendering.theme, 'terrace');
+    assert.equal(geometry.snapshot.rendering.transparent, false);
+    assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
     assert.deepEqual(geometry.snapshot.visibleFloorMeshes, []);
-    assert.equal(geometry.snapshot.shadowReceiver.material, 'ShadowMaterial');
-    assert.equal(geometry.snapshot.shadowReceiver.patches, 12);
-    assert.equal(geometry.snapshot.shadowReceiver.receiveShadow, true);
-    assert.equal(geometry.snapshot.shadowReceiver.castShadow, false);
-    assert.deepEqual(geometry.artwork, geometry.canvas, `${label}: artwork must cover the fixed stage`);
+    assert.deepEqual(geometry.snapshot.environment.floorMeshes, ['Terrace_Floor_Planks']);
+    assert.equal(geometry.snapshot.environment.asset, '/models/environment/terrace.glb');
+    assert.ok(geometry.snapshot.environment.meshes.some(mesh => mesh.name === 'Terrace_Floor_Planks' && mesh.materials.some(material => material.textured && material.clearcoat > 0)));
     for (const { slot, image, card } of geometry.portraits) {
       assert.ok(slot.left >= card.left && slot.right <= card.right && slot.top >= card.top && slot.bottom <= card.bottom, `${label}: portrait must stay inside its player card`);
       const scale = geometry.snapshot.viewport.width / 1600;
@@ -118,34 +105,10 @@ try {
     assert.ok(Math.abs(modal.x - .5) < .001 && Math.abs(modal.y - .5) < .001, `${label}: dialog is not centered on the stage`);
     if (label === 'desktop') referenceModal = modal;
     else for (const key of ['width', 'height']) assert.ok(Math.abs(modal[key] - referenceModal[key]) < .001, `${label}: dialog changed scale`);
-    const screenshot = await page.screenshot({ path: `test-results/match-${label}.png`, fullPage: true, timeout: 120000 });
-    if (label === 'desktop') {
-      await page.locator('canvas').evaluate(canvas => { canvas.style.visibility = 'hidden'; });
-      const background = await page.screenshot({ timeout: 120000 });
-      await page.locator('canvas').evaluate(canvas => { canvas.style.visibility = ''; });
-      compositeEvidence = await page.evaluate(async ({ composite, background }) => {
-        async function load(source) {
-          const image = new Image();
-          image.src = 'data:image/png;base64,' + source;
-          await image.decode();
-          const canvas = document.createElement('canvas');
-          canvas.width = image.width; canvas.height = image.height;
-          const context = canvas.getContext('2d');
-          context.drawImage(image, 0, 0);
-          return context;
-        }
-        const [withBoard, artOnly] = await Promise.all([load(composite), load(background)]);
-        return [[32, 405], [1568, 540], [1200, 405]].map(([x, y]) => ({
-          x, y,
-          composite: [...withBoard.getImageData(x, y, 1, 1).data],
-          background: [...artOnly.getImageData(x, y, 1, 1).data],
-        }));
-      }, { composite: screenshot.toString('base64'), background: background.toString('base64') });
-      for (const sample of compositeEvidence) assert.deepEqual(sample.composite, sample.background, 'GTAO must preserve transparent canvas pixels over the artwork');
-    }
+    await page.screenshot({ path: `test-results/match-${label}.png`, fullPage: true, timeout: 120000 });
     return geometry;
   }
-  let reference, desktopFont, referenceModal, compositeEvidence;
+  let reference, desktopFont, referenceModal;
   const desktop = await checkLayout('desktop');
   desktopFont = desktop.actionFont;
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
@@ -184,12 +147,12 @@ try {
   assert.match(await page.locator('#match-status').textContent(), /プレビュー終了/);
   assert.deepEqual(errors, []);
   const failed = await browser.newPage();
-  await failed.route('**/sakura-terrace-v1.png', route => route.abort());
+  await failed.route('**/models/environment/terrace.glb', route => route.abort());
   await failed.goto(server.resolvedUrls.local[0]);
   await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
-  await failed.unroute('**/sakura-terrace-v1.png');
+  await failed.unroute('**/models/environment/terrace.glb');
   for (const portrait of portraits) {
     const pattern = '**' + portrait.source;
     await failed.route(pattern, route => route.abort());
@@ -205,7 +168,7 @@ try {
   await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
-  const result = { ok: true, artwork, portraits, frame, compositeEvidence, theme: desktop.snapshot.rendering.theme, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, shadowReceiver: desktop.snapshot.shadowReceiver, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, portraits, frame, theme: desktop.snapshot.rendering.theme, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

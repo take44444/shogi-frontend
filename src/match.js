@@ -35,12 +35,12 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  await Promise.all([...document.querySelectorAll('.environment-art, .portrait img')].map(image => image.decode()));
-  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'sakura-terrace' });
+  await Promise.all([...document.querySelectorAll('.portrait img')].map(image => image.decode()));
+  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'terrace' });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   resign.disabled = false;
-  window.matchPreview = { snapshot: () => ({ ...game.snapshot(), state }) };
+  window.matchPreview = { sampleFloor: () => game.sampleFloor([...document.querySelectorAll('.player-card, .match-title, .match-operation')].map(node => node.getBoundingClientRect())), setWarmLightsEnabled: game.setWarmLightsEnabled, setFloorSpecularEnabled: game.setFloorSpecularEnabled, snapshot: () => ({ ...game.snapshot(), state }) };
 } catch (error) {
   console.error(error);
   loading.textContent = `表示できませんでした。${error.message}。ページを再読み込みして確認してください。`;

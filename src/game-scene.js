@@ -2,18 +2,20 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGameRendering, RENDERING_PROFILES } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
+import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 
 const GAME_CAMERA = { elevation: 67, padding: 1.02, aspect: 16 / 9 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
-export async function createGameScene(canvas, onSelect, { theme = 'neutral' } = {}) {
+export async function createGameScene(canvas, onSelect, { theme = 'neutral', view = 'game' } = {}) {
   const profile = RENDERING_PROFILES[theme];
   if (!profile) throw new Error(`Unknown scene theme: ${theme}`);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: profile.transparent });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-10, 10, 6, -6, 0.1, 100);
+  if (theme === 'terrace') scene.background = new THREE.Color(0x1d151b);
+  const camera = view === 'room' ? new THREE.PerspectiveCamera(47, 16 / 9, 0.1, 500) : new THREE.OrthographicCamera(-10, 10, 6, -6, 0.1, 100);
   const elevation = THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
   camera.position.set(0, 22 * Math.sin(elevation), 22 * Math.cos(elevation));
   camera.lookAt(0, 0, 0);
@@ -30,35 +32,16 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral' } = 
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
-  let shadowReceiver = null;
-  if (profile.transparent) {
-    const floorBounds = new THREE.Box3();
-    blockout.scene.updateMatrixWorld(true);
-    blockout.scene.traverse(object => {
-      if (!object.isMesh || !object.name.startsWith('Floor_')) return;
-      floorBounds.union(new THREE.Box3().setFromObject(object));
-      object.visible = false;
-    });
-    const material = new THREE.ShadowMaterial({ color: 0x241325, opacity: 0.35, depthWrite: false });
-    material.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying vec2 terraceUv;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nterraceUv = uv;');
-      shader.fragmentShader = 'varying vec2 terraceUv;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(0.35, 1.0, length(terraceUv * 2.0 - 1.0));\n#include <tonemapping_fragment>');
-    };
-    shadowReceiver = new THREE.Group();
-    shadowReceiver.name = 'Terrace_Shadow_Receiver';
-    shadowReceiver.position.y = floorBounds.max.y;
-    blockout.scene.traverse(object => {
-      if (!object.isMesh || !(object.name.startsWith('Board_Foot_Blockout') || /^Stand_.*_Leg_/.test(object.name))) return;
-      const bounds = new THREE.Box3().setFromObject(object);
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const receiver = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(size.x * 2.5, 1.2), Math.max(size.z * 2.5, 1.2)), material);
-      receiver.rotation.x = -Math.PI / 2;
-      receiver.position.set(center.x, 0, center.z);
-      receiver.receiveShadow = true;
-      shadowReceiver.add(receiver);
-    });
-    scene.add(shadowReceiver);
+  let environment = null;
+  if (theme === 'terrace') {
+    environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
+    blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_')) object.visible = false; });
+    scene.add(environment.root);
+    if (view === 'room') {
+      camera.position.fromArray(environment.camera.position);
+      camera.lookAt(new THREE.Vector3(...environment.camera.target));
+      camera.updateMatrixWorld();
+    }
   }
   const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], { theme });
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
@@ -75,6 +58,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral' } = 
   scene.add(outline);
   let selected = null;
   let baseline;
+  let floorProbePoints;
   const framingMeshes = [];
 
   let renderFrame = null;
@@ -151,18 +135,53 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral' } = 
     select(hit ? pieces.children.indexOf(hit) : null);
   });
   const resize = () => {
+    floorProbePoints = null;
     const rect = canvas.parentElement.getBoundingClientRect();
+    if (camera.isPerspectiveCamera) { camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix(); }
     rendering.setSize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
     render();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas.parentElement);
   window.addEventListener('resize', resize);
-  fit();
+  if (view === 'game') fit();
+  else baseline = camera.position.clone();
   resize();
 
   return {
     manifest,
+    setWarmLightsEnabled(enabled) { environment?.setWarmLightsEnabled(enabled); },
+    setFloorSpecularEnabled(enabled) { environment?.setFloorSpecularEnabled(enabled); },
+    sampleFloor(excludedRects = []) {
+      rendering.render({ updateShadows: false });
+      const gl = renderer.getContext();
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      if (!floorProbePoints) {
+        const meshes = [];
+        scene.traverseVisible(object => { if (object.isMesh) meshes.push(object); });
+        floorProbePoints = [];
+        const probeRay = new THREE.Raycaster();
+        const canvasRect = canvas.getBoundingClientRect();
+        const framingBounds = framingMeshes.map(mesh => new THREE.Box3().setFromPoints(mesh.vertices.map(point => point.clone().project(camera))));
+        for (let y = 16; y < canvas.height; y += 32) for (let x = 16; x < canvas.width; x += 32) {
+          const point = new THREE.Vector2(x / canvas.width * 2 - 1, y / canvas.height * 2 - 1);
+          if (framingBounds.some(box => point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y)) continue;
+          const screenX = canvasRect.left + x / canvas.width * canvasRect.width;
+          const screenY = canvasRect.bottom - y / canvas.height * canvasRect.height;
+          if (excludedRects.some(rect => screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom)) continue;
+          probeRay.setFromCamera(point, camera);
+          const hit = probeRay.intersectObjects(meshes, false)[0];
+          if (environment?.floorMeshes.includes(hit?.object)) floorProbePoints.push({ x, y, world: hit.point.toArray() });
+        }
+      }
+      return floorProbePoints.map(probe => {
+        const offset = (probe.y * canvas.width + probe.x) * 4;
+        return { ...probe, rgba: [...pixels.slice(offset, offset + 4)] };
+      });
+    },
+    renderNow() { rendering.render(); },
+    capture() { rendering.render(); return canvas.toDataURL('image/png'); },
     setPlacements,
     select,
     resetCamera() { camera.position.copy(baseline); camera.zoom = 1; camera.updateProjectionMatrix(); render(); },
@@ -190,7 +209,10 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral' } = 
         loadedIds: [...cache.keys()],
         sharedResources,
         rendering: rendering.snapshot(),
-        shadowReceiver: shadowReceiver ? { height: shadowReceiver.position.y, material: shadowReceiver.children[0].material.type, opacity: shadowReceiver.children[0].material.opacity, patches: shadowReceiver.children.length, receiveShadow: shadowReceiver.children.every(mesh => mesh.receiveShadow), castShadow: shadowReceiver.children.some(mesh => mesh.castShadow) } : null,
+        view,
+        camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray() },
+        boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
+        environment: environment?.snapshot(camera) ?? null,
         visibleFloorMeshes: (() => { const names = []; blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_') && object.visible) names.push(object.name); }); return names; })(),
         placeholders: (() => { let count = 0; scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) count++; }); return count; })(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),

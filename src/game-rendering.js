@@ -12,15 +12,13 @@ export const RENDERING_PROFILES = {
   neutral: {
     world: [0.65, 0.67, 0.70].map(value => value * 0.34),
     disks: NEUTRAL_DISKS,
-    transparent: false,
   },
-  'sakura-terrace': {
+  terrace: {
     world: [0.76, 0.64, 0.60].map(value => value * 0.34),
     disks: [
       { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54], shadows: true },
       { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1], shadows: false },
     ],
-    transparent: true,
   },
 };
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
@@ -91,7 +89,7 @@ export function createGameRendering(renderer, scene, camera, roots, { theme = 'n
     object.receiveShadow = true;
   });
 
-  if (profile.transparent) renderer.setClearAlpha(0);
+  renderer.setClearAlpha(1);
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
@@ -101,9 +99,9 @@ export function createGameRendering(renderer, scene, camera, roots, { theme = 'n
   composer.addPass(new OutputPass());
 
   return {
-    render() {
+    render({ updateShadows = true } = {}) {
       scene.updateMatrixWorld(true);
-      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = updateShadows;
       composer.render();
     },
     setSize(width, height, pixelRatio = 1) {
@@ -115,7 +113,7 @@ export function createGameRendering(renderer, scene, camera, roots, { theme = 'n
     snapshot() {
       return {
         theme,
-        transparent: profile.transparent,
+        transparent: false,
         clearAlpha: renderer.getClearAlpha(),
         passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
         outputSize: [gtao.width, gtao.height],

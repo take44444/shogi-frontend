@@ -1,0 +1,11 @@
+:root { color: #eedfc7; background: #1e1717; font-family: 'Yu Mincho', serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { min-height: 76px; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+h1 { font-size: 18px; font-weight: normal; }
+p, h1 { margin: 0; }
+header p, a { font-size: 13px; color: #c9ad83; }
+main { width: min(100vw, calc((100svh - 76px) * 16 / 9)); aspect-ratio: 16 / 9; margin: auto; position: relative; }
+canvas { width: 100%; height: 100%; display: block; }
+#loading { position: absolute; inset: 0; display: grid; place-content: center; background: #1e1717; }
+#loading[hidden] { display: none; }
