@@ -86,6 +86,10 @@ Blender内の単位と座標は[制作設定](../assets-src/blender/studio-refer
 
 ![柵・灯籠・左側の障子の全体確認](images/terrace-room.png)
 
+![反りのある屋根と和紙を使った灯籠](images/terrace-lantern-detail.png)
+
+![漆の笠木と金の曲線装飾を使った柵](images/terrace-railing-detail.png)
+
 `npm run verify:match` は実際の3Dメッシュの投影範囲とカード・装飾・投了ボタンの矩形を比較します。画面幅変更、キーボードでの確認操作、読み込み失敗も検証し、`test-results/match-*.png` を保存します。
 
 ## ブラウザの盤上表示
