@@ -75,19 +75,6 @@ def path(group, points, radius, mat):
     return register(obj, group, mat)
 
 
-def flower(group, x, y, z, radius, mat):
-    for petal in range(5):
-        angle = petal * math.tau/5
-        cy, cz = y + math.cos(angle)*radius*.52, z + math.sin(angle)*radius*.52
-        vertices = [(x*CM, cy*CM, cz*CM)]
-        vertices += [(x*CM, (cy+math.cos(t)*radius*.47)*CM, (cz+math.sin(t)*radius*.47)*CM) for t in [i*math.tau/10 for i in range(10)]]
-        mesh = bpy.data.meshes.new(group)
-        mesh.from_pydata(vertices, [], [(0,i+1,(i+1)%10+1) for i in range(10)])
-        obj = bpy.data.objects.new(group, mesh)
-        bpy.context.scene.collection.objects.link(obj)
-        register(obj, group, mat)
-
-
 def lantern(name, x, y, base, dark, gold, paper):
     box(name, (x,y,base+1.5), (21,21,3), dark)
     box(name, (x,y,base+4), (18,18,2), gold)
@@ -103,7 +90,7 @@ def lantern(name, x, y, base, dark, gold, paper):
     box(name, (x,y,base+32), (24,24,2), dark)
     for height, span in ((33.3,21),(34.4,16),(35.4,10),(36.1,4)):
         box(name, (x,y,base+height), (span,span,1.2), dark, .12)
-    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ffb66b', 'intensity': 290, 'distance': 35, 'decay': 2, 'sizeCm': [18,35]}
+    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff985f', 'intensity': 290, 'distance': 35, 'decay': 2, 'sizeCm': [18,35]}
 
 
 def railing(group, start, end, dark, gold):
@@ -151,10 +138,9 @@ def build():
     shader.inputs['Coat Roughness'].default_value=.16
     dark=wood_material('Terrace_Dark_Wood',{'color':(.20,.105,.075),'roughness':.34,'seed':91})
     gold=material('Terrace_Brushed_Gold',(.68,.40,.12),.27,.72)
-    paper=material('Terrace_Lantern_Paper',(1,.59,.24),.65,emission=3)
-    fusuma=material('Terrace_Fusuma_Paper',(.83,.63,.51),.85,emission=.18)
-    inner=material('Terrace_Interior_Glow',(1,.55,.23),.8,emission=1.2)
-    blossom=material('Terrace_Gold_Blossom',(.58,.35,.13),.7,.2)
+    paper=material('Terrace_Lantern_Paper',(1,.40,.20),.65,emission=3)
+    shoji=material('Terrace_Shoji_Paper',(.92,.86,.73),.85,emission=.45)
+    inner=material('Terrace_Interior_Glow',(1,.40,.20),.8,emission=1.2)
     for column in range(WIDTH//12):
         x=-WIDTH/2+(column+.5)*12
         joints=[-DEPTH/2, *range(-126+(column%2)*42,168,84), DEPTH/2]
@@ -163,26 +149,17 @@ def build():
     box('Terrace_Floor_Foundation',(0,0,-26.8),(WIDTH,DEPTH,2.2),dark,.1)
     for panel in range(4):
         y=-126+panel*84
-        group=f'Terrace_Fusuma_{panel+1}'
-        box(group,(-144,y,65),(3,82.8,180),fusuma,.14)
+        group=f'Terrace_Shoji_{panel+1}'
+        box(group,(-144,y,65),(3,82.8,180),shoji,.14)
         box(group,(-145.8,y,66),(1,80,174),inner,.05)
         for edge in (-41.6,41.6):
             box(group,(-141.9,y+edge,65),(4.3,2.2,183),dark,.12)
         for h in (-24,155):
             box(group,(-141.8,y,h),(4.5,84,3.3),dark,.12)
-            box(group,(-139.45,y,h),(0.3,83,0.65),gold,.02)
-        box(group,(-141.2,y,15),(1.5,81,1.5),dark,.06)
         for offset in (-30,-15,0,15,30):
-            box(group,(-141.4,y+offset,129),(1,0.65,45),dark,.03)
-        for h in (108,121,134,147):
+            box(group,(-141.4,y+offset,65),(1,0.65,176),dark,.03)
+        for h in range(-9,155,15):
             box(group,(-141.4,y,h),(1,80,.65),dark,.03)
-        box(group,(-139.8,y+30,64),(1.1,4.3,8),gold,.3)
-        box(group,(-139.1,y+30,64),(.5,2.3,5.5),dark,.15)
-        for j in range(7):
-            fy=y-32+j*9
-            fz=35+13*math.sin(j*.8+panel)
-            flower(group,-142.35,fy,fz,3.4,blossom)
-        path(group,[(-142.3,y-37+step*4,29+12*math.sin(step*.35+panel)) for step in range(20)],.16,blossom)
     for y in (-168,168):
         box('Terrace_Door_Beams',(-144,y,68),(9,9,190),dark,.2)
     for h in (-26,158):
@@ -217,7 +194,7 @@ def build():
     target=ROOT/'public/models/environment/terrace.glb'
     target.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,export_extras=True)
-    recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'floorMaterial':{'name':floor.name,'roughness':.22,'clearcoat':.6,'clearcoatRoughness':.16},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ffd0a0','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
+    recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'floorMaterial':{'name':floor.name,'roughness':.22,'clearcoat':.6,'clearcoatRoughness':.16},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ffb184','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
     (HERE/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     (target.parent/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     print(json.dumps({'blend':str(blend),'glb':str(target),'groups':len(GROUPS),'lanterns':len(lamps),'floorHeight':FLOOR}))

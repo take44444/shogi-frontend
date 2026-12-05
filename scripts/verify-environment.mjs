@@ -31,12 +31,33 @@ try {
   assert.ok(Math.abs(floor.bounds.max[1] + 25 * cm) < .002, 'Floor must meet the board feet at -25 cm');
   assert.ok(Math.abs((floor.bounds.max[0] - floor.bounds.min[0]) / cm - 288) < .2);
   assert.ok(Math.abs((floor.bounds.max[2] - floor.bounds.min[2]) / cm - 336) < .2);
-  assert.equal(environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Fusuma_')).length, 4);
+  assert.equal(environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Shoji_')).length, 4);
   for (let panel = 1; panel <= 4; panel++) {
-    const door = mesh(`Terrace_Fusuma_${panel}`);
+    const door = mesh(`Terrace_Shoji_${panel}`);
+    assert.ok(door.materials.some(material => material.name === 'Terrace_Shoji_Paper'), 'Shoji must use paper panels');
+    assert.ok(!door.materials.some(material => /Gold/.test(material.name)), 'Shoji must have wood lattice without fusuma decoration');
     assert.ok(door.bounds.max[0] < -130 * cm, 'Doors must be on the left wall');
     assert.ok(Math.abs((door.bounds.max[1] - door.bounds.min[1]) / cm - 183) < 2);
   }
+  const shojiSurfaces = await page.evaluate(async ({ asset, cm }) => {
+    const THREE = await import('/node_modules/.vite/deps/three.js');
+    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
+    const { scene } = await new GLTFLoader().loadAsync(asset);
+    scene.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    const surfaces = [];
+    for (let panel = 0; panel < 4; panel++) {
+      const door = scene.getObjectByName(`Terrace_Shoji_${panel + 1}`);
+      for (const height of [-17, 58, 148]) for (const offset of [0, 7.5]) {
+        ray.set(new THREE.Vector3(-130 * cm, height * cm, (126 - panel * 84 - offset) * cm), new THREE.Vector3(-1, 0, 0));
+        const hit = ray.intersectObject(door, true)[0];
+        const material = hit && (Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material);
+        surfaces.push({ panel: panel + 1, height, offset, material: material?.name });
+      }
+    }
+    return surfaces;
+  }, { asset: environment.asset, cm });
+  for (const surface of shojiSurfaces) assert.equal(surface.material, surface.offset === 0 ? 'Terrace_Dark_Wood' : 'Terrace_Shoji_Paper', 'Shoji must alternate wood lattice and paper across the full panel height: ' + JSON.stringify(surface));
   assert.ok(mesh('Terrace_Railing_Back').bounds.max[2] < -160 * cm);
   assert.ok(mesh('Terrace_Railing_Right').bounds.min[0] > 138 * cm);
   assert.equal(recipe.lanterns.length, 9);
