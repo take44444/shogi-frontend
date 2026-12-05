@@ -35,7 +35,7 @@ LANTERN_LAYOUT = [
 
 def railing_post(side, index):
     start, end = RAILINGS[side]
-    count = round(math.dist(start, end) / CRAFT['railing']['bay'])
+    count = round(math.dist(start, end) / CRAFT['railing']['anchorPitch'])
     return tuple(a + (b-a) * index/count for a, b in zip(start, end))
 
 
@@ -98,7 +98,7 @@ def path(group, points, radius, mat):
 
 CRAFT = {
     'lantern': {'footprint': 24, 'height': 36.7},
-    'railing': {'bay': 48, 'capTop': POST_CAP_TOP},
+    'railing': {'anchorPitch': 48, 'capTop': POST_CAP_TOP},
     'materials': {'lacquerRoughness': .24, 'goldRoughness': .28, 'paperRoughness': .72},
 }
 
@@ -132,17 +132,21 @@ def handrail(group, x, y, span, along_x, dark, gold):
     profile = [(-2.5,-2),(-3,-1.5),(-3,-.6),(-2.65,-.35),(-2.65,.3),
                (-3.25,.65),(-3.25,1.35),(-2.5,2),(2.5,2),(3.25,1.35),
                (3.25,.65),(2.65,.3),(2.65,-.35),(3,-.6),(3,-1.5),(2.5,-2)]
-    vertices = [(x + (end if along_x else across), y + (across if along_x else end), 51+height)
-                for end in (-span/2,span/2) for across,height in profile]
-    n=len(profile)
-    faces=[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
-    faces += [tuple(reversed(range(n))),tuple(range(n,2*n))]
-    if along_x:
-        faces=[tuple(reversed(face)) for face in faces]
-    mesh_part(group,vertices,faces,dark)
+    def section(points, mat):
+        vertices = []
+        for end in (-span/2,span/2):
+            for across,height in points:
+                join = end + (across if end > 0 else 0)
+                vertices.append((x + (join if along_x else across), y + (across if along_x else join), 51+height))
+        n=len(points)
+        faces=[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+        faces += [tuple(reversed(range(n))),tuple(range(n,2*n))]
+        if along_x:
+            faces=[tuple(reversed(face)) for face in faces]
+        mesh_part(group,vertices,faces,mat)
+    section(profile,dark)
     for edge in (-2.82,2.82):
-        box(group,(x,y+edge,51.45) if along_x else (x+edge,y,51.45),
-            (span,.22,.24) if along_x else (.22,span,.24),gold,.04)
+        section([(edge-.11,.33),(edge-.11,.57),(edge+.11,.57),(edge+.11,.33)],gold)
 
 
 def paper_material():
@@ -272,25 +276,20 @@ def railing(side, dark, gold):
     group = f'Terrace_Railing_{side}'
     start, end = RAILINGS[side]
     length = math.dist(start,end)
-    count = round(length/CRAFT['railing']['bay'])
-    dx,dy = (end[0]-start[0])/count,(end[1]-start[1])/count
-    along_x = abs(dx) > abs(dy)
-    for i in range(count+1):
-        if side == 'Right' and i == 0:
-            continue
-        x,y = start[0]+i*dx,start[1]+i*dy
+    along_x = start[1] == end[1]
+    posts = [railing_post(side, lamp['postIndex']) for lamp in LANTERN_LAYOUT if lamp.get('railing') == side]
+    for x,y in posts:
         box(group,(x,y,18),(6,6,86),dark,.25)
         for z,span,height in ((-23.8,8,2.4),(-21.8,7,1.2),(-17.5,7.4,1.3),(53.2,7.2,1.2),(57.8,7.3,1.5),(60.6,8.2,1),(62,8.8,2)):
             box(group,(x,y,z),(span,span,height),gold,.13)
-        if not any(lamp.get('railing') == side and lamp['postIndex'] == i for lamp in LANTERN_LAYOUT):
-            turned(group,x,y,[(63,2.5),(63.6,2.5),(64.1,1.7),(64.6,1.8),(65.4,2.6),
-                              (66.3,2.9),(67.4,2.5),(68.6,1.55),(70.4,.45),(71,0)],gold)
-    for i in range(count):
-        x,y = start[0]+(i+.5)*dx,start[1]+(i+.5)*dy
-        span = math.hypot(dx,dy)
-        handrail(group,x,y,span,along_x,dark,gold)
-        for height,thick in ((-12,4),(11,3)):
-            box(group,(x,y,height),(span if along_x else 4,4 if along_x else span,thick),dark,.16)
+    x,y = (start[0]+end[0])/2,(start[1]+end[1])/2
+    handrail(group,x,y,length,along_x,dark,gold)
+    for height,thick in ((-12,4),(11,3)):
+        box(group,(x+1,y,height) if along_x else (x,y-1,height),
+            (length+2,4,thick) if along_x else (4,length-2,thick),dark,.16)
+    for first,second in zip(posts,posts[1:]):
+        x,y = (first[0]+second[0])/2,(first[1]+second[1])/2
+        span = math.dist(first,second)
         def point(offset,height):
             return (x+offset if along_x else x,y if along_x else y+offset,height)
         for sign in (-1,1):
@@ -302,7 +301,7 @@ def railing(side, dark, gold):
         path(group,[point(-4.2,29),point(0,35.1),point(4.2,29),point(0,22.9),point(-4.2,29)],.48,gold)
         for lower,upper in ((17,22.9),(35.1,41)):
             path(group,[point(0,lower),point(0,upper)],.43,gold)
-        for offset in (-20,20):
+        for offset in (-(span/2-4),span/2-4):
             path(group,[point(offset,12.5),point(offset,29),point(offset,48.7)],.43,gold)
 
 

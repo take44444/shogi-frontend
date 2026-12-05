@@ -27,7 +27,7 @@ const rendering = createGameRendering(renderer, scene, camera, [], { theme: 'ter
 rendering.setSize(innerWidth, innerHeight, 1);
 const views = {
   lantern: { position: [13, 31, -27], target: [0, 24, -48.872727] },
-  railing: { position: [27, 20, -19], target: [9, 7, -48.872727] },
+  railing: { position: [31, 24, -9], target: [14, 7, -48.872727] },
 };
 window.detailCapture = {
   view(name) {

@@ -21,7 +21,7 @@
       "height": 36.7
     },
     "railing": {
-      "bay": 48,
+      "anchorPitch": 48,
       "capTop": 63
     },
     "materials": {

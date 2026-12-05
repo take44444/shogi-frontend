@@ -70,7 +70,7 @@ try {
   const alongRailing = [];
   for (const [index, source] of mounted.entries()) {
     const [x, y] = expectedPosts[index];
-    assert.ok(Math.abs(source.position[0] / cm - x) < .001 && Math.abs(-source.position[2] / cm - y) < .001, 'Mounted lanterns must sit on alternate real railing posts');
+    assert.ok(Math.abs(source.position[0] / cm - x) < .001 && Math.abs(-source.position[2] / cm - y) < .001, 'Mounted lanterns must retain their original railing anchors');
     assert.equal(source.mount.postIndex, 1 + (index < 3 ? index : index - 3) * 2);
     const lamp = mesh(source.name);
     assert.ok(Math.abs((lamp.bounds.min[0] + lamp.bounds.max[0]) / 2 - source.position[0]) < .001);
@@ -79,7 +79,7 @@ try {
     alongRailing.push(index < 3 ? x + 144 : 288 + 168 - y);
   }
   for (let i = 1; i < alongRailing.length; i++) assert.ok(Math.abs(alongRailing[i] - alongRailing[i - 1] - 96) < .001, 'Lantern spacing must remain 96 cm around the railing corner');
-  assert.ok(Math.abs(alongRailing.at(-1) - (recipe.roomCm.width + recipe.roomCm.depth)) < .001, 'Alternate-post lantern spacing must continue to the end of the right railing');
+  assert.ok(Math.abs(alongRailing.at(-1) - (recipe.roomCm.width + recipe.roomCm.depth)) < .001, 'The lantern sequence must continue to the end of the right railing');
   const supportSurfaces = await page.evaluate(async ({ asset, cm, mounted }) => {
     const THREE = await import('/node_modules/.vite/deps/three.js');
     const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
@@ -92,6 +92,39 @@ try {
     });
   }, { asset: environment.asset, cm, mounted });
   for (const support of supportSurfaces) assert.ok(Math.abs(support.topCm - 63) < .01, 'Actual railing geometry must have a flat cap instead of a finial beneath each lantern: ' + JSON.stringify(support));
+  const railingGeometry = await page.evaluate(async ({ asset, cm, expectedPosts }) => {
+    const THREE = await import('/node_modules/.vite/deps/three.js');
+    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
+    const { scene } = await new GLTFLoader().loadAsync(asset);
+    scene.updateMatrixWorld(true);
+    const railings = ['Back', 'Right'].map(side => scene.getObjectByName(`Terrace_Railing_${side}`));
+    const ray = new THREE.Raycaster();
+    ray.far = 20 * cm;
+    const surface = (side, x, y, height) => {
+      ray.set(new THREE.Vector3((x - (side === 'Right' ? 10 : 0)) * cm, height * cm, (-y + (side === 'Back' ? 10 : 0)) * cm),
+        new THREE.Vector3(side === 'Right' ? 1 : 0, 0, side === 'Back' ? -1 : 0));
+      const hit = ray.intersectObjects(railings, true)[0];
+      return hit && (Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material).name;
+    };
+    const posts = [];
+    for (let index = 0; index <= 6; index++) posts.push({ side: 'Back', position: [-144 + index * 48, 168] });
+    for (let index = 1; index <= 7; index++) posts.push({ side: 'Right', position: [144, 168 - index * 48] });
+    const postSurfaces = posts.map(({ side, position: [x, y] }) => ({ side, position: [x, y],
+      expected: expectedPosts.some(([px, py]) => px === x && py === y), material: surface(side, x, y, -5) ?? null }));
+    const panels = [
+      { side: 'Back', x: -48, y: 168 }, { side: 'Back', x: 48, y: 168 },
+      { side: 'Right', x: 144, y: 72 }, { side: 'Right', x: 144, y: -24 }, { side: 'Right', x: 144, y: -120 },
+    ];
+    const ornamentSurfaces = panels.flatMap(({ side, x, y }) => [-24, 24].map(offset => ({ side, center: [x, y], offset,
+      material: surface(side, x + (side === 'Back' ? offset : 0), y + (side === 'Right' ? offset : 0), 29 + 12 * Math.sin(Math.PI * (.5 + offset / 88))) ?? null })));
+    return { postSurfaces, ornamentSurfaces };
+  }, { asset: environment.asset, cm, expectedPosts });
+  assert.equal(railingGeometry.postSurfaces.filter(post => post.material).length, 7, 'Only the seven lantern anchors may have structural posts');
+  for (const post of railingGeometry.postSurfaces) assert.equal(post.material, post.expected ? 'Terrace_Lacquered_Wood' : null,
+    'At 20 cm above the floor, actual GLB posts must exist only below mounted lanterns, including no corner or wall-start post: ' + JSON.stringify(post));
+  for (const ornament of railingGeometry.ornamentSurfaces) assert.equal(ornament.material, 'Terrace_Aged_Gold',
+    'Five full-width ornaments must span the 96 cm spaces between lamp posts: ' + JSON.stringify(ornament));
+  await fs.writeFile('test-results/terrace-railing-geometry.json', JSON.stringify(railingGeometry, null, 2) + '\n');
   const entranceLamps = recipe.lanterns.filter(lamp => !lamp.mount);
   assert.equal(entranceLamps.length, 2);
   for (const [index, source] of entranceLamps.entries()) {
