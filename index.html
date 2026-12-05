@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>一字彫の盤上確認 | 将棋</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div><p class="eyebrow">清風作を基準にした一字彫</p><h1>盤上の文字を確かめる</h1></div>
+        <p class="intro">先手側から67度の対局用構図。駒を選んで、字形と向きを確認できます。</p>
+      </header>
+      <div class="toolbar" aria-label="表示設定">
+        <label>配置 <select id="layout" disabled><option value="initial">初期配置・40枚</option><option value="review">全15種・成りの比較</option></select></label>
+        <button id="reset" disabled>対局用の構図に戻す</button>
+        <span class="camera-note">平行投影 · 通常は黒・成駒は朱色</span>
+      </div>
+      <section class="details" aria-label="駒の確認">
+        <div><p class="eyebrow">選択した駒</p><p id="selection" aria-live="polite">盤上の駒を選択してください</p></div>
+        <label>駒を指定 <select id="piece" disabled><option value="">盤上から選択</option></select></label>
+        <button id="promotion" disabled>成り・元の字形を比較</button>
+      </section>
+      <div id="viewport" aria-label="将棋盤の3D表示"><canvas aria-label="駒をクリックして選択"></canvas><p id="loading" role="status">盤と15種の駒を読み込んでいます…</p></div>
+      <p id="guide">初期配置では、実際の密度で文字の見分けやすさを確認します。比較配置では、上段の後手と下段の先手に同じ字形を並べます。</p>
+      <p class="footnote">造形・文字の確認用です。駒の移動や対局操作はありません。</p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

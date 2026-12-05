@@ -1,0 +1,304 @@
+{
+  "ok": true,
+  "pieces": [
+    {
+      "id": "King",
+      "vertices": 4109,
+      "polygons": 8147,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007378203527,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "dimensions": [
+        0.8191677927970886,
+        0.9791913330554962,
+        0.21983687579631805
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Jewel",
+      "vertices": 4696,
+      "polygons": 9321,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007378203527,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 2,
+      "dimensions": [
+        0.8191677927970886,
+        0.9791913330554962,
+        0.21983687579631805
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Rook",
+      "vertices": 9372,
+      "polygons": 18673,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007444239676,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 2,
+      "dimensions": [
+        0.7791746258735657,
+        0.9391853511333466,
+        0.21183842420578003
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Bishop",
+      "vertices": 7256,
+      "polygons": 14441,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007442806073,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 2,
+      "dimensions": [
+        0.7591782808303833,
+        0.919182151556015,
+        0.20583492517471313
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Gold",
+      "vertices": 7626,
+      "polygons": 15181,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007430557177,
+      "floorProbes": 12,
+      "raisedCounters": 2,
+      "cutComponents": 1,
+      "dimensions": [
+        0.7391821146011353,
+        0.8991787433624268,
+        0.19984012842178345
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Silver",
+      "vertices": 10672,
+      "polygons": 21273,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007446516633,
+      "floorProbes": 12,
+      "raisedCounters": 4,
+      "cutComponents": 1,
+      "dimensions": [
+        0.7191860675811768,
+        0.8791752457618713,
+        0.193836510181427
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Knight",
+      "vertices": 7463,
+      "polygons": 14855,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007448097063,
+      "floorProbes": 12,
+      "raisedCounters": 4,
+      "cutComponents": 1,
+      "dimensions": [
+        0.67914879322052,
+        0.8393577635288239,
+        0.1858382374048233
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Lance",
+      "vertices": 6762,
+      "polygons": 13453,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007439677298,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 1,
+      "dimensions": [
+        0.6391790211200714,
+        0.8193143606185913,
+        0.1798342913389206
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Pawn",
+      "vertices": 6825,
+      "polygons": 13579,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007382312213,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 1,
+      "dimensions": [
+        0.5991240739822388,
+        0.7592226266860962,
+        0.16983172297477722
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Dragon",
+      "vertices": 8474,
+      "polygons": 16877,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007444239676,
+      "floorProbes": 12,
+      "raisedCounters": 5,
+      "cutComponents": 2,
+      "dimensions": [
+        0.7791746258735657,
+        0.9391853511333466,
+        0.21183842420578003
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Horse",
+      "vertices": 7325,
+      "polygons": 14579,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007442806073,
+      "floorProbes": 12,
+      "raisedCounters": 3,
+      "cutComponents": 1,
+      "dimensions": [
+        0.7591782808303833,
+        0.919182151556015,
+        0.20583492517471313
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "PromotedSilver",
+      "vertices": 4965,
+      "polygons": 9859,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007412650362,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "dimensions": [
+        0.7191860675811768,
+        0.8791752457618713,
+        0.193836510181427
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "PromotedKnight",
+      "vertices": 6884,
+      "polygons": 13697,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007439227325,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 3,
+      "dimensions": [
+        0.67914879322052,
+        0.8393577635288239,
+        0.1858382374048233
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "PromotedLance",
+      "vertices": 5188,
+      "polygons": 10305,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.00800000742150514,
+      "floorProbes": 12,
+      "raisedCounters": 1,
+      "cutComponents": 1,
+      "dimensions": [
+        0.6391790211200714,
+        0.8193143606185913,
+        0.1798342913389206
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    },
+    {
+      "id": "Tokin",
+      "vertices": 2834,
+      "polygons": 5597,
+      "watertight": true,
+      "oppositeWinding": true,
+      "euler": 2,
+      "maxDepth": 0.008000007321960045,
+      "floorProbes": 12,
+      "raisedCounters": 0,
+      "cutComponents": 1,
+      "dimensions": [
+        0.5991240739822388,
+        0.7592226266860962,
+        0.16983172297477722
+      ],
+      "flatBottom": true,
+      "letteringFitUnchanged": true
+    }
+  ],
+  "packedImages": 61,
+  "sourcePhotoImages": [],
+  "portableTexts": [
+    "generate.py",
+    "surface.py",
+    "lettering.py",
+    "pieces.json",
+    "shape-profiles.json",
+    "ink-palette.json",
+    "README.md",
+    "surface-design.md",
+    "verify_blender.py"
+  ],
+  "geometry": "single closed wedge with recessed top; no coincident lettering plane"
+}

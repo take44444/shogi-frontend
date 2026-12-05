@@ -1,0 +1,10 @@
+{
+  "normal": {
+    "source": "atlasColor"
+  },
+  "promoted": {
+    "name": "朱色",
+    "srgbHex": "#A63200",
+    "description": "Project visual approximation of orange-leaning shu lacquer; not a universal traditional RGB standard."
+  }
+}

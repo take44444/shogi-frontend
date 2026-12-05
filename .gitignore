@@ -1,9 +1,10 @@
 /node_modules/
 /dist/
-/prototypes/
 /.audit/
 /test-results/
 /playwright-report/
 /.env
 /.env.*.local
 *.tsbuildinfo
+*.blend[0-9]*
+/assets-src/blender/renders/
