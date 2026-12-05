@@ -35,7 +35,8 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  const game = await createGameScene(document.querySelector('canvas'), () => {});
+  await document.querySelector('.environment-art').decode();
+  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'sakura-terrace' });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   resign.disabled = false;
