@@ -1,4 +1,4 @@
-/node_modules/
+/node_modules
 /dist/
 /.audit/
 /test-results/
@@ -8,3 +8,5 @@
 *.tsbuildinfo
 *.blend[0-9]*
 /assets-src/blender/renders/
+
+__pycache__/
