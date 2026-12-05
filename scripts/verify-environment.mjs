@@ -101,6 +101,43 @@ try {
     assert.ok(lamp.bounds.max[0] < -96 * cm || lamp.bounds.min[0] > 96 * cm, 'Lanterns must leave the central entrance clear');
   }
   for (const source of recipe.lanterns) assert.ok(Math.hypot(source.position[0], source.position[2]) > 130 * cm, 'Lanterns must leave the board and its nearby floor clear');
+  const craftsmanship = await page.evaluate(async ({ asset, cm, mounted }) => {
+    const THREE = await import('/node_modules/.vite/deps/three.js');
+    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
+    const { scene } = await new GLTFLoader().loadAsync(asset);
+    scene.updateMatrixWorld(true);
+    const source = mounted[1];
+    const lamp = scene.getObjectByName(source.name);
+    const ray = new THREE.Raycaster();
+    const roofHeight = (x, z) => {
+      ray.set(new THREE.Vector3(source.position[0] + x * cm, 110 * cm, source.position[2] + z * cm), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObject(lamp, true)[0]?.point.y / cm - 63;
+    };
+    const materials = new Set();
+    lamp.traverse(object => { if (object.isMesh) for (const material of [object.material].flat()) materials.add(material); });
+    const paper = [...materials].find(material => material.name === 'Terrace_Lantern_Washi');
+    let paperColorRange = 0;
+    if (paper?.map) {
+      const canvas = document.createElement('canvas');
+      canvas.width = paper.map.image.width; canvas.height = paper.map.image.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(paper.map.image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let min = 255, max = 0;
+      for (let i = 0; i < pixels.length; i += 4) { min = Math.min(min, pixels[i]); max = Math.max(max, pixels[i]); }
+      paperColorRange = max - min;
+    }
+    return { roofHeights: [roofHeight(3, 0), roofHeight(7, 0), roofHeight(11, 0)], cornerHeight: roofHeight(11, 11),
+      paperMaps: !!(paper?.map && paper?.emissiveMap && paper?.roughnessMap), paperColorRange,
+      materials: [...materials].map(material => ({ name: material.name, metallic: material.metalness, roughnessMap: !!material.roughnessMap })) };
+  }, { asset: environment.asset, cm, mounted });
+  const [innerRoof, middleRoof, eaveRoof] = craftsmanship.roofHeights;
+  assert.ok(innerRoof > middleRoof && middleRoof > eaveRoof, 'A lantern roof must slope outward');
+  assert.ok(Math.abs(middleRoof - (innerRoof + eaveRoof) / 2) > .25, 'Actual exported roof must have curved slopes instead of flat hip planes or stacked blocks');
+  assert.ok(craftsmanship.cornerHeight > eaveRoof + .35, 'Roof corners must rise above the middle of the eave');
+  assert.ok(craftsmanship.paperMaps && craftsmanship.paperColorRange > 15, 'Washi grain must survive GLB export in base color, emission and roughness maps');
+  assert.ok(craftsmanship.materials.some(material => material.name === 'Terrace_Aged_Gold' && material.metallic > .7 && material.roughnessMap), 'Gold must retain its metal and roughness textures');
+  await fs.writeFile('test-results/terrace-craftsmanship.json', JSON.stringify(craftsmanship, null, 2) + '\n');
   assert.ok(floor.materials.some(material => material.textured && material.clearcoat > .5));
   assert.ok(recipe.floorMaterial.roughness < .3);
   assert.ok(environment.roughnessTextureEvidence.every(texture => texture.mean > .19 && texture.mean < .25), 'Actual loaded roughness texture must retain the polished .22 surface');

@@ -15,6 +15,21 @@
     "length": 84,
     "seam": 0.07
   },
+  "craft": {
+    "lantern": {
+      "footprint": 24,
+      "height": 36.7
+    },
+    "railing": {
+      "bay": 48,
+      "capTop": 63
+    },
+    "materials": {
+      "lacquerRoughness": 0.24,
+      "goldRoughness": 0.28,
+      "paperRoughness": 0.72
+    }
+  },
   "floorMaterial": {
     "name": "Terrace_Polished_Rosewood",
     "roughness": 0.22,
