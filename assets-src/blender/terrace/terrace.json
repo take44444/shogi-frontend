@@ -25,109 +25,133 @@
     {
       "name": "Terrace_Post_Lantern_1",
       "position": [
-        -30.545454545454543,
-        24.145454545454545,
-        -44.50909090909091
+        -27.927272727272726,
+        23.272727272727273,
+        -48.87272727272727
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Back",
+        "postIndex": 1
+      }
     },
     {
       "name": "Terrace_Post_Lantern_2",
       "position": [
-        -13.963636363636363,
-        24.145454545454545,
-        -44.50909090909091
+        0.0,
+        23.272727272727273,
+        -48.87272727272727
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Back",
+        "postIndex": 3
+      }
     },
     {
       "name": "Terrace_Post_Lantern_3",
       "position": [
-        13.963636363636363,
-        24.145454545454545,
-        -44.50909090909091
+        27.927272727272726,
+        23.272727272727273,
+        -48.87272727272727
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Back",
+        "postIndex": 5
+      }
     },
     {
       "name": "Terrace_Post_Lantern_4",
       "position": [
-        39.56363636363636,
-        24.145454545454545,
-        -44.50909090909091
+        41.89090909090909,
+        23.272727272727273,
+        -34.90909090909091
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Right",
+        "postIndex": 1
+      }
     },
     {
       "name": "Terrace_Post_Lantern_5",
       "position": [
-        39.56363636363636,
-        24.145454545454545,
-        -13.963636363636363
+        41.89090909090909,
+        23.272727272727273,
+        -6.9818181818181815
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Right",
+        "postIndex": 3
+      }
     },
     {
       "name": "Terrace_Post_Lantern_6",
       "position": [
-        39.56363636363636,
-        24.145454545454545,
+        41.89090909090909,
+        23.272727272727273,
         20.945454545454545
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
         35
-      ]
+      ],
+      "mount": {
+        "railing": "Terrace_Railing_Right",
+        "postIndex": 5
+      }
     },
     {
       "name": "Terrace_Floor_Lantern_1",
       "position": [
-        -9.89090909090909,
-        2.909090909090909,
-        -10.181818181818182
+        -34.90909090909091,
+        -2.327272727272727,
+        41.89090909090909
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
@@ -137,29 +161,13 @@
     {
       "name": "Terrace_Floor_Lantern_2",
       "position": [
-        9.89090909090909,
-        2.909090909090909,
-        -10.181818181818182
-      ],
-      "color": "#ff985f",
-      "intensity": 290,
-      "distance": 35,
-      "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ]
-    },
-    {
-      "name": "Terrace_Floor_Lantern_3",
-      "position": [
-        -32.29090909090909,
+        34.90909090909091,
         -2.327272727272727,
-        29.09090909090909
+        41.89090909090909
       ],
       "color": "#ff985f",
       "intensity": 290,
-      "distance": 35,
+      "distance": 0,
       "decay": 2,
       "sizeCm": [
         18,
@@ -212,23 +220,14 @@
     "Terrace_Door_Beams",
     "Terrace_Railing_Back",
     "Terrace_Railing_Right",
-    "Terrace_Lantern_Pedestal_1",
     "Terrace_Post_Lantern_1",
-    "Terrace_Lantern_Pedestal_2",
     "Terrace_Post_Lantern_2",
-    "Terrace_Lantern_Pedestal_3",
     "Terrace_Post_Lantern_3",
-    "Terrace_Lantern_Pedestal_4",
     "Terrace_Post_Lantern_4",
-    "Terrace_Lantern_Pedestal_5",
     "Terrace_Post_Lantern_5",
-    "Terrace_Lantern_Pedestal_6",
     "Terrace_Post_Lantern_6",
-    "Terrace_Lantern_Plinth_1",
     "Terrace_Floor_Lantern_1",
-    "Terrace_Lantern_Plinth_2",
-    "Terrace_Floor_Lantern_2",
-    "Terrace_Floor_Lantern_3"
+    "Terrace_Floor_Lantern_2"
   ],
   "roomCamera": {
     "position": [

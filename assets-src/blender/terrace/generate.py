@@ -16,6 +16,24 @@ CM = 9.6 / 33
 FLOOR = -25 * CM
 WIDTH, DEPTH = 288, 336
 GROUPS = {}
+RAILINGS = {
+    'Back': ((-144, 168), (144, 168)),
+    'Right': ((144, 168), (144, -168)),
+}
+POST_CAP_TOP = 63
+LANTERN_LAYOUT = [
+    {'name': f'Terrace_Post_Lantern_{i+1}', 'railing': side, 'postIndex': index}
+    for i, (side, index) in enumerate((('Back', 1), ('Back', 3), ('Back', 5), ('Right', 1), ('Right', 3), ('Right', 5)))
+] + [
+    {'name': f'Terrace_Floor_Lantern_{i+1}', 'positionCm': position}
+    for i, position in enumerate(((-120, -144), (120, -144)))
+]
+
+
+def railing_post(side, index):
+    start, end = RAILINGS[side]
+    count = round(math.dist(start, end) / 48)
+    return tuple(a + (b-a) * index/count for a, b in zip(start, end))
 
 
 def material(name, color, roughness=.4, metallic=0, emission=0):
@@ -90,22 +108,27 @@ def lantern(name, x, y, base, dark, gold, paper):
     box(name, (x,y,base+32), (24,24,2), dark)
     for height, span in ((33.3,21),(34.4,16),(35.4,10),(36.1,4)):
         box(name, (x,y,base+height), (span,span,1.2), dark, .12)
-    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff985f', 'intensity': 290, 'distance': 35, 'decay': 2, 'sizeCm': [18,35]}
+    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff985f', 'intensity': 290, 'distance': 0, 'decay': 2, 'sizeCm': [18,35]}
 
 
-def railing(group, start, end, dark, gold):
+def railing(side, dark, gold):
+    group = f'Terrace_Railing_{side}'
+    start, end = RAILINGS[side]
     length = math.dist(start,end)
     count = round(length/48)
     dx,dy = (end[0]-start[0])/count,(end[1]-start[1])/count
     along_x = abs(dx) > abs(dy)
     for i in range(count+1):
+        if side == 'Right' and i == 0:
+            continue
         x,y = start[0]+i*dx,start[1]+i*dy
         box(group,(x,y,-25+43),(6,6,86),dark,.25)
         for height in (8,78,87):
             box(group,(x,y,-25+height),(7.8,7.8,2),gold,.12)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=6,radius=3.7*CM,location=(x*CM,y*CM,66*CM))
-        register(bpy.context.object,group,gold)
-        bpy.context.object.select_set(False)
+        if not any(lamp.get('railing') == side and lamp['postIndex'] == i for lamp in LANTERN_LAYOUT):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=6,radius=3.7*CM,location=(x*CM,y*CM,66*CM))
+            register(bpy.context.object,group,gold)
+            bpy.context.object.select_set(False)
     for i in range(count):
         x,y = start[0]+(i+.5)*dx,start[1]+(i+.5)*dy
         span = math.hypot(dx,dy)
@@ -164,22 +187,17 @@ def build():
         box('Terrace_Door_Beams',(-144,y,68),(9,9,190),dark,.2)
     for h in (-26,158):
         box('Terrace_Door_Beams',(-144,0,h),(10,344,7),dark,.2)
-    railing('Terrace_Railing_Back',(-144,168),(144,168),dark,gold)
-    railing('Terrace_Railing_Right',(144,168),(144,-168),dark,gold)
+    for side in RAILINGS:
+        railing(side,dark,gold)
     lamps=[]
-    for i,(x,y) in enumerate(((-105,153),(-48,153),(48,153),(136,153),(136,48),(136,-72))):
-        support=f'Terrace_Lantern_Pedestal_{i+1}'
-        box(support,(x,y,20),(7,7,90),dark,.2)
-        box(support,(x,y,65.5),(12,12,1),gold,.12)
-        box(support,(x,y,-23),(12,12,4),dark,.18)
-        lamps.append(lantern(f'Terrace_Post_Lantern_{i+1}',x,y,66,dark,gold,paper))
-    for i,(x,y) in enumerate(((-34,35),(34,35),(-111,-100))):
-        base=-25
-        if i < 2:
-            base=-7
-            box(f'Terrace_Lantern_Plinth_{i+1}',(x,y,-16),(9,9,18),dark,.18)
-            box(f'Terrace_Lantern_Plinth_{i+1}',(x,y,-7.5),(10,10,1),gold,.1)
-        lamps.append(lantern(f'Terrace_Floor_Lantern_{i+1}',x,y,base,dark,gold,paper))
+    for placement in LANTERN_LAYOUT:
+        mounted = 'railing' in placement
+        x,y = railing_post(placement['railing'],placement['postIndex']) if mounted else placement['positionCm']
+        base = POST_CAP_TOP if mounted else -25
+        light = lantern(placement['name'],x,y,base,dark,gold,paper)
+        if mounted:
+            light['mount'] = {'railing': f"Terrace_Railing_{placement['railing']}", 'postIndex': placement['postIndex']}
+        lamps.append(light)
     for name, objects in GROUPS.items():
         bpy.ops.object.select_all(action='DESELECT')
         for obj in objects: obj.select_set(True)

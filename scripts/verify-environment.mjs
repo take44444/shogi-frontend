@@ -60,15 +60,47 @@ try {
   for (const surface of shojiSurfaces) assert.equal(surface.material, surface.offset === 0 ? 'Terrace_Dark_Wood' : 'Terrace_Shoji_Paper', 'Shoji must alternate wood lattice and paper across the full panel height: ' + JSON.stringify(surface));
   assert.ok(mesh('Terrace_Railing_Back').bounds.max[2] < -160 * cm);
   assert.ok(mesh('Terrace_Railing_Right').bounds.min[0] > 138 * cm);
-  assert.equal(recipe.lanterns.length, 9);
-  assert.equal(environment.pointLights.length, 12);
+  assert.equal(recipe.lanterns.length, 8);
+  assert.equal(environment.pointLights.length, 11);
   assert.ok(environment.pointLights.every(light => light.intensity > 0 && !light.castShadow));
-  for (let i = 1; i <= 6; i++) {
-    const support = mesh(`Terrace_Lantern_Pedestal_${i}`);
-    const lamp = mesh(`Terrace_Post_Lantern_${i}`);
-    assert.ok(Math.abs(support.bounds.max[1] - lamp.bounds.min[1]) < .01, 'Elevated lantern must touch its support');
-    assert.ok(Math.abs(support.bounds.min[1] - recipe.floorHeight) < .01);
+  assert.ok(!environment.meshes.some(mesh => /Lantern_(Pedestal|Plinth)_/.test(mesh.name)), 'Lanterns must use the existing railing posts or stand directly on the floor');
+  const mounted = recipe.lanterns.filter(lamp => lamp.mount);
+  assert.equal(mounted.length, 6);
+  const expectedPosts = [[-96, 168], [0, 168], [96, 168], [144, 120], [144, 24], [144, -72]];
+  const alongRailing = [];
+  for (const [index, source] of mounted.entries()) {
+    const [x, y] = expectedPosts[index];
+    assert.ok(Math.abs(source.position[0] / cm - x) < .001 && Math.abs(-source.position[2] / cm - y) < .001, 'Mounted lanterns must sit on alternate real railing posts');
+    assert.equal(source.mount.postIndex, 1 + index % 3 * 2);
+    const lamp = mesh(source.name);
+    assert.ok(Math.abs((lamp.bounds.min[0] + lamp.bounds.max[0]) / 2 - source.position[0]) < .001);
+    assert.ok(Math.abs((lamp.bounds.min[2] + lamp.bounds.max[2]) / 2 - source.position[2]) < .001);
+    assert.ok(Math.abs(lamp.bounds.min[1] / cm - 63) < .01, 'Mounted lantern bases must meet the flat post caps');
+    alongRailing.push(index < 3 ? x + 144 : 288 + 168 - y);
   }
+  for (let i = 1; i < alongRailing.length; i++) assert.ok(Math.abs(alongRailing[i] - alongRailing[i - 1] - 96) < .001, 'Lantern spacing must remain 96 cm around the railing corner');
+  const supportSurfaces = await page.evaluate(async ({ asset, cm, mounted }) => {
+    const THREE = await import('/node_modules/.vite/deps/three.js');
+    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
+    const { scene } = await new GLTFLoader().loadAsync(asset);
+    scene.updateMatrixWorld(true);
+    return mounted.map(lamp => {
+      const ray = new THREE.Raycaster(new THREE.Vector3(lamp.position[0], 100 * cm, lamp.position[2]), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(scene.getObjectByName(lamp.mount.railing), true)[0];
+      return { name: lamp.name, topCm: hit?.point.y / cm };
+    });
+  }, { asset: environment.asset, cm, mounted });
+  for (const support of supportSurfaces) assert.ok(Math.abs(support.topCm - 63) < .01, 'Actual railing geometry must have a flat cap instead of a finial beneath each lantern: ' + JSON.stringify(support));
+  const entranceLamps = recipe.lanterns.filter(lamp => !lamp.mount);
+  assert.equal(entranceLamps.length, 2);
+  for (const [index, source] of entranceLamps.entries()) {
+    assert.ok(Math.abs(source.position[0] / cm - (index ? 120 : -120)) < .001 && Math.abs(source.position[2] / cm - 144) < .001, 'Floor lanterns must form a balanced pair at the entrance corners');
+    const lamp = mesh(source.name);
+    assert.ok(Math.abs(lamp.bounds.min[1] - recipe.floorHeight) < .01, 'Entrance lanterns must sit on the real floor');
+    assert.ok(lamp.bounds.min[0] > -144 * cm && lamp.bounds.max[0] < 144 * cm && lamp.bounds.max[2] < 168 * cm, 'Lantern bases must remain on the terrace');
+    assert.ok(lamp.bounds.max[0] < -96 * cm || lamp.bounds.min[0] > 96 * cm, 'Lanterns must leave the central entrance clear');
+  }
+  for (const source of recipe.lanterns) assert.ok(Math.hypot(source.position[0], source.position[2]) > 130 * cm, 'Lanterns must leave the board and its nearby floor clear');
   assert.ok(floor.materials.some(material => material.textured && material.clearcoat > .5));
   assert.ok(recipe.floorMaterial.roughness < .3);
   assert.ok(environment.roughnessTextureEvidence.every(texture => texture.mean > .19 && texture.mean < .25), 'Actual loaded roughness texture must retain the polished .22 surface');
@@ -105,7 +137,10 @@ try {
   assert.ok(close.framedMeshes.every(mesh => mesh.name.startsWith('Board_') || mesh.name.startsWith('Stand_')));
   assert.equal(close.environment.asset, '/models/environment/terrace.glb');
   await page.screenshot({ path: 'test-results/environment-close.png', timeout: 120000 });
-  for (const name of ['Terrace_Floor_Lantern_1', 'Terrace_Floor_Lantern_2', 'Terrace_Lantern_Plinth_1', 'Terrace_Lantern_Plinth_2']) assert.ok(close.environment.meshes.find(mesh => mesh.name === name).screenBounds.min[1] > 1.03, 'Nearby lantern bodies must stay outside the fixed gameplay view');
+  for (const source of recipe.lanterns) {
+    const { min, max } = close.environment.meshes.find(mesh => mesh.name === source.name).screenBounds;
+    assert.ok(max[0] < -1 || min[0] > 1 || max[1] < -1 || min[1] > 1, 'Perimeter lanterns must remain outside the fixed gameplay view');
+  }
   const closeWarm = await page.evaluate(() => window.matchPreview.sampleFloor());
   const closeUnlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
   const closeWarmFloor = closeWarm.filter((probe, index) => { const red = probe.rgba[0] - closeUnlit[index].rgba[0]; const blue = probe.rgba[2] - closeUnlit[index].rgba[2]; return red > 3 && red > blue; });
