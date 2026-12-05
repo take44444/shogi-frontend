@@ -13,12 +13,8 @@ h1 { margin-top: 6px; font-size: 22px; font-weight: 400; letter-spacing: .4em; }
 .player-card { position: absolute; width: 232px; padding: 9px; border: 1px solid #b89b62; background: linear-gradient(145deg, #443249f5, #251e2bf5); box-shadow: 0 5px 22px #0005, inset 0 0 0 3px #372c3b; }
 .opponent { right: 30px; top: 30px; }
 .local { left: 30px; bottom: 30px; }
-.portrait { height: 130px; position: relative; display: grid; place-content: center; overflow: hidden; background: radial-gradient(ellipse at 50% 140%, #977288 0, #57425d 49%, #342b40 80%); border: 1px solid #9f865954; }
-.portrait::before, .portrait::after { content: ''; position: absolute; border: 1px solid #b99b6750; width: 140px; height: 140px; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.portrait::after { width: 112px; height: 112px; }
-.local .portrait { background: radial-gradient(ellipse at 50% 140%, #aa7987 0, #634256 49%, #362939 80%); }
-.portrait span { color: #e0c6a1; font-size: 54px; font-weight: 400; text-shadow: 0 2px 12px #0005; }
-.portrait small { position: absolute; bottom: 6px; right: 8px; font-size: 10px; color: #d4c4bb; letter-spacing: .12em; }
+.portrait { height: 130px; overflow: hidden; border: 1px solid #9f865954; }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .player-info { position: relative; padding: 12px 8px 4px; }
 .player-side { color: #c2a677; font-size: 10px; letter-spacing: .18em; }
 h2 { font-size: 20px; font-weight: 400; letter-spacing: .08em; margin-top: 4px; }

@@ -26,6 +26,17 @@ try {
   });
   assert.equal(artwork.source, '/artwork/sakura-terrace-v1.png');
   assert.ok(artwork.width > 0 && artwork.height > 0 && artwork.colors > 1, 'Background artwork must decode and contain an image');
+  const portraits = await page.locator('.portrait img').evaluateAll(async images => Promise.all(images.map(async image => {
+    await image.decode();
+    return { side: image.closest('[data-side]').dataset.side, source: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight, fit: getComputedStyle(image).objectFit, position: getComputedStyle(image).objectPosition };
+  })));
+  assert.deepEqual(portraits.map(({ side, source }) => ({ side, source })), [
+    { side: 'gote', source: '/artwork/shion-portrait-v1.png' },
+    { side: 'sente', source: '/artwork/koharu-portrait-v1.png' },
+  ]);
+  assert.ok(portraits.every(image => image.width > 0 && image.height > 0 && image.fit === 'cover' && image.position === '50% 50%'), 'Both portraits must decode and cover their slots');
+  assert.equal(await page.getByText('人物画・仮', { exact: true }).count(), 0);
+  assert.equal(await page.locator('.portrait span, .portrait small, [aria-label="人物画像の仮置き"]').count(), 0);
   await fs.mkdir('test-results', { recursive: true });
   async function checkLayout(label) {
     await page.waitForFunction(() => window.matchPreview && Math.abs(window.matchPreview.snapshot().viewport.width - document.querySelector('canvas').getBoundingClientRect().width) < 1);
@@ -33,7 +44,7 @@ try {
       const snapshot = window.matchPreview.snapshot();
       const canvas = document.querySelector('canvas').getBoundingClientRect();
       const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
-      return { snapshot, artwork: rect(document.querySelector('.environment-art')), actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
+      return { portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, artwork: rect(document.querySelector('.environment-art')), actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
     assert.equal(geometry.snapshot.rendering.theme, 'sakura-terrace');
@@ -45,6 +56,14 @@ try {
     assert.equal(geometry.snapshot.shadowReceiver.receiveShadow, true);
     assert.equal(geometry.snapshot.shadowReceiver.castShadow, false);
     assert.deepEqual(geometry.artwork, geometry.canvas, `${label}: artwork must cover the fixed stage`);
+    for (const { slot, image, card } of geometry.portraits) {
+      assert.ok(slot.left >= card.left && slot.right <= card.right && slot.top >= card.top && slot.bottom <= card.bottom, `${label}: portrait must stay inside its player card`);
+      const scale = geometry.snapshot.viewport.width / 1600;
+      assert.ok(Math.abs((card.right - card.left) / scale - 232) < .01, `${label}: player card width changed`);
+      assert.ok(Math.abs((slot.right - slot.left) / scale - 212) < .01 && Math.abs((slot.bottom - slot.top) / scale - 130) < .01, `${label}: portrait slot dimensions changed`);
+      assert.ok(Math.abs((slot.left - card.left) / scale - 10) < .01 && Math.abs((slot.top - card.top) / scale - 10) < .01, `${label}: portrait slot position changed`);
+      assert.ok(image.left >= slot.left && image.right <= slot.right && image.top >= slot.top && image.bottom <= slot.bottom, `${label}: portrait image must stay inside its slot`);
+    }
     assert.equal(geometry.snapshot.projection, 'orthographic');
     assert.ok(Math.abs(geometry.snapshot.elevation - 67) < 1e-6);
     assert.equal(geometry.snapshot.placements.length, 40);
@@ -138,12 +157,22 @@ try {
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
   await failed.unroute('**/sakura-terrace-v1.png');
+  for (const portrait of portraits) {
+    const pattern = '**' + portrait.source;
+    await failed.route(pattern, route => route.abort());
+    await failed.goto(server.resolvedUrls.local[0]);
+    await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
+    assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
+    assert.equal(await failed.locator('#resign').isDisabled(), true);
+    assert.equal(await failed.evaluate(() => Boolean(window.matchPreview)), false);
+    await failed.unroute(pattern);
+  }
   await failed.route('**/King.glb', route => route.abort());
   await failed.goto(server.resolvedUrls.local[0]);
   await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
-  const result = { ok: true, artwork, compositeEvidence, theme: desktop.snapshot.rendering.theme, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, shadowReceiver: desktop.snapshot.shadowReceiver, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, artwork, portraits, compositeEvidence, theme: desktop.snapshot.rendering.theme, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, shadowReceiver: desktop.snapshot.shadowReceiver, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

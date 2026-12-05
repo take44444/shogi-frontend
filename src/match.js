@@ -35,7 +35,7 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  await document.querySelector('.environment-art').decode();
+  await Promise.all([...document.querySelectorAll('.environment-art, .portrait img')].map(image => image.decode()));
   const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'sakura-terrace' });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
