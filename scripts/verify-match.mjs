@@ -9,10 +9,12 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   assert.equal(await page.locator('.environment-art').count(), 0);
   const portraits = await page.locator('.portrait img').evaluateAll(async images => Promise.all(images.map(async image => {

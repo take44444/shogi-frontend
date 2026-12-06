@@ -77,4 +77,4 @@ node scripts/capture-terrace-details.mjs
 ```
 
 `test-results/terrace-lantern-detail.png` と `test-results/terrace-railing-detail.png` に画像を保存します。
-対局開始時のカメラアニメーションは、空間の制作後に追加する別の段階です。
+対局開始時のカメラ移動はブラウザ側で行います。`/intro.html` で開始・途中・対局構図を確認できます。[盤上の描画と陰影](../../../docs/rendering.md)を参照してください。

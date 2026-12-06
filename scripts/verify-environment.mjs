@@ -9,6 +9,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await fs.mkdir('test-results', { recursive: true });
@@ -200,6 +201,7 @@ try {
   console.log(JSON.stringify(observations));
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   const close = await page.evaluate(() => window.matchPreview.snapshot());
   assert.ok(Math.abs((close.boardBounds.max[0] - close.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');

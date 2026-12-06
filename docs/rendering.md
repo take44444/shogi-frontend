@@ -14,6 +14,15 @@
 GTAOも透視投影の深度を使って陰影を計算します。
 空間の確認画面は、従来の垂直画角47度の透視投影です。
 
+## 開始時のカメラ移動
+
+`src/camera-intro.js` が進行度と再生状態を管理します。
+開始位置は `[8, 24, 38]`、注視点は `[8, 15, -35]`、垂直画角は47度です。
+進行度を滑らかに変化させ、位置・姿勢・画角を対局用の構図まで補間します。
+終点には、盤と駒台から計算した対局用カメラの位置と姿勢をそのまま使います。
+カメラだけが動くフレームでは既存のシャドウマップを使い、GTAOと反射を描画し直します。駒の配置を変更するとシャドウマップを更新します。
+非表示のタブでは再生を止め、戻ると続きから再生します。
+
 ## 環境光と光源
 
 以下の数値は `/review.html` の中立的な確認用照明です。
@@ -97,6 +106,7 @@ PlaywrightのChromiumを準備し、リポジトリのルートで実行しま�
 
 ```sh
 npm run verify:game
+npm run verify:intro
 npm run verify:lighting
 npm run verify:materials
 node assets-src/blender/verify_structure.mjs
@@ -110,3 +120,5 @@ node assets-src/blender/verify_structure.mjs
 `verify:lighting` は静止・持ち上げ・移動・反転した歩のGLBで、影の追従と接地部分のGTAOを確認します。
 `verify:materials` は木材の画像、UV、色空間を確認します。
 `verify_structure.mjs` は盤、駒台、床の寸法と構造を確認します。
+
+`verify:intro` は開始・途中・終点の描画、再生・停止・スキップ、対局用構図との一致、縮小表示、動きを減らす設定を確認します。

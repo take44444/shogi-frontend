@@ -49,3 +49,11 @@ npm run verify:materials
 材質と光源の分担は[盤上の描画と陰影](docs/rendering.md)を参照してください。
 
 3Dアセットの編集用ファイルと操作手順は [Blenderで制作を始める](assets-src/blender/README.md) を参照してください。
+
+## 開始演出を確認する
+
+`npm run dev` で起動し、`/intro.html` を開きます。再生、一時停止、進行度の指定で、引きの視点から盤へ寄る導入を確認できます。対局画面 `/` は導入を自動再生します。
+
+```sh
+npm run verify:intro
+```

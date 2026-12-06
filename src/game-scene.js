@@ -4,11 +4,12 @@ import { createGameRendering, RENDERING_PROFILES } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
+import { createCameraIntro } from './camera-intro.js';
 
 const GAME_CAMERA = { elevation: 67, fov: 30, padding: 1.02, aspect: 16 / 9 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
-export async function createGameScene(canvas, onSelect, { theme = 'neutral', view = 'game' } = {}) {
+export async function createGameScene(canvas, onSelect, { theme = 'neutral', view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
   const profile = RENDERING_PROFILES[theme];
   if (!profile) throw new Error(`Unknown scene theme: ${theme}`);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -59,14 +60,20 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   let selected = null;
   let baseline;
   let floorProbePoints;
+  let intro = null;
+  let shadowsDirty = true;
   const framingMeshes = [];
 
   let renderFrame = null;
+  function renderScene() {
+    rendering.render({ updateShadows: shadowsDirty });
+    shadowsDirty = false;
+  }
   function render() {
     if (renderFrame !== null) return;
     renderFrame = requestAnimationFrame(() => {
       renderFrame = null;
-      rendering.render();
+      renderScene();
     });
   }
 
@@ -113,6 +120,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   }
 
   function setPlacements(placements) {
+    shadowsDirty = true;
     pieces.clear();
     for (const placement of placements) {
       const template = cache.get(placement.id);
@@ -129,6 +137,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
 
   const raycaster = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
+    if (intro && intro.snapshot().status !== 'complete') return;
     const rect = canvas.getBoundingClientRect();
     const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     scene.updateMatrixWorld(true);
@@ -151,13 +160,15 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   if (view === 'game') fit();
   baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
   resize();
+  if (enableIntro) intro = createCameraIntro(camera, baseline, () => { floorProbePoints = null; render(); }, onIntroChange);
 
   return {
     manifest,
+    intro,
     setWarmLightsEnabled(enabled) { environment?.setWarmLightsEnabled(enabled); },
     setFloorSpecularEnabled(enabled) { environment?.setFloorSpecularEnabled(enabled); },
     sampleFloor(excludedRects = []) {
-      rendering.render({ updateShadows: false });
+      renderScene();
       const gl = renderer.getContext();
       const pixels = new Uint8Array(canvas.width * canvas.height * 4);
       gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -184,11 +195,12 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         return { ...probe, rgba: [...pixels.slice(offset, offset + 4)] };
       });
     },
-    renderNow() { rendering.render(); },
-    capture() { rendering.render(); return canvas.toDataURL('image/png'); },
+    renderNow() { renderScene(); },
+    capture() { renderScene(); return canvas.toDataURL('image/png'); },
     setPlacements,
     select,
     resetCamera() {
+      if (intro) { intro.skip(); return; }
       camera.position.copy(baseline.position);
       camera.quaternion.copy(baseline.quaternion);
       camera.fov = baseline.fov;
@@ -223,6 +235,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         sharedResources,
         rendering: rendering.snapshot(),
         view,
+        intro: intro?.snapshot() ?? null,
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov },
         boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
         environment: environment?.snapshot(camera) ?? null,
