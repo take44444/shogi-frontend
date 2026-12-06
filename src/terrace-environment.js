@@ -46,6 +46,8 @@ export function createTerraceEnvironment(asset) {
     },
     snapshot(camera) {
       root.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const bounds = object => {
         const box = new THREE.Box3().setFromObject(object);
         return { min: box.min.toArray(), max: box.max.toArray() };
@@ -57,11 +59,9 @@ export function createTerraceEnvironment(asset) {
         object.traverse(child => {
           if (child.isMesh) for (const material of Array.isArray(child.material) ? child.material : [child.material]) materials.add(material);
         });
-        const world = bounds(object);
-        const corners = [];
-        for (const x of [world.min[0], world.max[0]]) for (const y of [world.min[1], world.max[1]]) for (const z of [world.min[2], world.max[2]]) corners.push(new THREE.Vector3(x, y, z).project(camera));
-        const projected = new THREE.Box3().setFromPoints(corners);
-        return { name, bounds: world, screenBounds: { min: projected.min.toArray(), max: projected.max.toArray() }, materials: [...materials].map(material => ({ name: material.name, type: material.type, roughness: material.roughness, clearcoat: material.clearcoat, textured: Boolean(material.map && material.normalMap && material.roughnessMap) })) };
+        const box = new THREE.Box3().setFromObject(object);
+        const world = { min: box.min.toArray(), max: box.max.toArray() };
+        return { name, bounds: world, intersectsCameraFrustum: frustum.intersectsBox(box), materials: [...materials].map(material => ({ name: material.name, type: material.type, roughness: material.roughness, clearcoat: material.clearcoat, textured: Boolean(material.map && material.normalMap && material.roughnessMap) })) };
       });
       return { asset: recipe.asset, recipe, bounds: bounds(root), meshes, floorMeshes: floorMeshes.map(mesh => mesh.name), roughnessTextureEvidence, warmLightsEnabled: lights.children.every(light => light.intensity > 0), pointLights: lights.children.map(light => ({ position: light.position.toArray(), intensity: light.intensity, color: light.color.toArray(), castShadow: light.castShadow })) };
     },

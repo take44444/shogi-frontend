@@ -33,7 +33,9 @@ try {
   assert.equal(initial.placeholders, 0);
   assert.equal(initial.placements.length, 40);
   assert.ok(Math.abs(initial.elevation - 67) < 1e-6);
-  assert.equal(initial.projection, 'orthographic');
+  assert.equal(initial.projection, 'perspective');
+  assert.equal(initial.camera.fov, 30);
+  assert.equal(initial.rendering.orthographicAO, false, 'GTAO must use perspective depth reconstruction');
   assert.equal(initial.viewport.width, 1600);
   function checkPlacements(state) {
     assert.ok(state.fitCorners.length > 0);

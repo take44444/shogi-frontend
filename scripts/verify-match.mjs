@@ -77,7 +77,7 @@ try {
       assert.ok(Math.abs((slot.left - card.left) / scale - 10) < .01 && Math.abs((slot.top - card.top) / scale - 10) < .01, `${label}: portrait slot position changed`);
       assert.ok(image.left >= slot.left && image.right <= slot.right && image.top >= slot.top && image.bottom <= slot.bottom, `${label}: portrait image must stay inside its slot`);
     }
-    assert.equal(geometry.snapshot.projection, 'orthographic');
+    assert.equal(geometry.snapshot.projection, 'perspective');
     assert.ok(Math.abs(geometry.snapshot.elevation - 67) < 1e-6);
     assert.equal(geometry.snapshot.placements.length, 40);
     assert.ok(geometry.snapshot.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1));

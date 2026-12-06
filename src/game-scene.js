@@ -5,7 +5,7 @@ import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 
-const GAME_CAMERA = { elevation: 67, padding: 1.02, aspect: 16 / 9 };
+const GAME_CAMERA = { elevation: 67, fov: 30, padding: 1.02, aspect: 16 / 9 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
 export async function createGameScene(canvas, onSelect, { theme = 'neutral', view = 'game' } = {}) {
@@ -15,7 +15,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
   if (theme === 'terrace') scene.background = new THREE.Color(0x1d151b);
-  const camera = view === 'room' ? new THREE.PerspectiveCamera(47, 16 / 9, 0.1, 500) : new THREE.OrthographicCamera(-10, 10, 6, -6, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(view === 'room' ? 47 : GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, 500);
   const elevation = THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
   camera.position.set(0, 22 * Math.sin(elevation), 22 * Math.cos(elevation));
   camera.lookAt(0, 0, 0);
@@ -86,18 +86,22 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
     });
     const bounds = new THREE.Box3().setFromPoints(points);
     const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
     const horizontal = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
     const vertical = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     camera.position.addScaledVector(horizontal, center.x).addScaledVector(vertical, center.y);
-    const width = Math.max(size.x, size.y * GAME_CAMERA.aspect) * GAME_CAMERA.padding;
-    camera.left = -width / 2;
-    camera.right = width / 2;
-    camera.top = width / GAME_CAMERA.aspect / 2;
-    camera.bottom = -camera.top;
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    let extraDistance = -Infinity;
+    for (const point of points) {
+      extraDistance = Math.max(
+        extraDistance,
+        GAME_CAMERA.padding * Math.abs(point.x - center.x) / (tanHalfFov * camera.aspect) + point.z,
+        GAME_CAMERA.padding * Math.abs(point.y - center.y) / tanHalfFov + point.z,
+      );
+    }
+    const backward = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+    camera.position.addScaledVector(backward, extraDistance);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    baseline = camera.position.clone();
   }
 
   function select(index) {
@@ -145,7 +149,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   observer.observe(canvas.parentElement);
   window.addEventListener('resize', resize);
   if (view === 'game') fit();
-  else baseline = camera.position.clone();
+  baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
   resize();
 
   return {
@@ -184,7 +188,16 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
     capture() { rendering.render(); return canvas.toDataURL('image/png'); },
     setPlacements,
     select,
-    resetCamera() { camera.position.copy(baseline); camera.zoom = 1; camera.updateProjectionMatrix(); render(); },
+    resetCamera() {
+      camera.position.copy(baseline.position);
+      camera.quaternion.copy(baseline.quaternion);
+      camera.fov = baseline.fov;
+      camera.zoom = baseline.zoom;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      floorProbePoints = null;
+      render();
+    },
     snapshot() {
       scene.updateMatrixWorld(true);
       const rect = canvas.getBoundingClientRect();
@@ -210,7 +223,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         sharedResources,
         rendering: rendering.snapshot(),
         view,
-        camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray() },
+        camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov },
         boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
         environment: environment?.snapshot(camera) ?? null,
         visibleFloorMeshes: (() => { const names = []; blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_') && object.visible) names.push(object.name); }); return names; })(),
