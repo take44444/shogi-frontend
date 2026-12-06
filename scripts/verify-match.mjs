@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { initialPlacements, CELL_DEPTH } from '../src/placements.js';
 
+const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json', 'utf8'));
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  let page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -48,7 +50,13 @@ try {
   assert.equal(frame.pointerEvents, 'none', 'Player decoration must not intercept input');
   await fs.mkdir('test-results', { recursive: true });
   async function checkLayout(label) {
-    await page.waitForFunction(() => window.matchPreview && Math.abs(window.matchPreview.snapshot().viewport.width - document.querySelector('canvas').getBoundingClientRect().width) < 1);
+    console.log(`Checking match layout: ${label}`);
+    await page.waitForFunction(() => {
+      const shell = document.querySelector('.stage-shell');
+      const rect = document.querySelector('canvas').getBoundingClientRect();
+      const width = Math.min(shell.clientWidth, shell.clientHeight * 16 / 9);
+      return window.matchPreview && Math.abs(rect.width - width) < .02 && Math.abs(rect.height - width * 9 / 16) < .02;
+    }, undefined, { timeout: 120000 });
     const geometry = await page.evaluate(() => {
       const snapshot = window.matchPreview.snapshot();
       const canvas = document.querySelector('canvas').getBoundingClientRect();
@@ -64,6 +72,13 @@ try {
       });
       return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
+    const presentation = await page.locator('canvas').evaluate(canvas => {
+      const style = getComputedStyle(canvas);
+      const rect = canvas.getBoundingClientRect();
+      return { display: [rect.width, rect.height], css: [parseFloat(style.width), parseFloat(style.height)], buffer: [canvas.width, canvas.height], expectedBuffer: [Math.floor(rect.width * devicePixelRatio), Math.floor(rect.height * devicePixelRatio)] };
+    });
+    assert.ok(presentation.display.every((size, index) => Math.abs(size - presentation.css[index]) < .02), `${label}: CSS must not stretch the rendered canvas. Display ${presentation.display}, CSS ${presentation.css}`);
+    assert.deepEqual(presentation.buffer, presentation.expectedBuffer, `${label}: canvas buffer must match displayed size and DPR`);
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
     assert.equal(geometry.snapshot.rendering.transparent, false);
     assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
@@ -128,6 +143,20 @@ try {
     assert.ok(Math.abs(modal.x - .5) < .001 && Math.abs(modal.y - .5) < .001, `${label}: dialog is not centered on the stage`);
     if (label === 'desktop') referenceModal = modal;
     else for (const key of ['width', 'height']) assert.ok(Math.abs(modal[key] - referenceModal[key]) < .001, `${label}: dialog changed scale`);
+    const current = await page.evaluate(() => window.matchPreview.snapshot());
+    const pawn = current.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
+    const profile = manifest.shapeProfiles.Pawn;
+    const camera = new PerspectiveCamera(current.camera.fov, current.viewport.width / current.viewport.height, .1, 2000);
+    camera.position.fromArray(current.camera.position);
+    camera.quaternion.fromArray(current.camera.quaternion);
+    camera.updateMatrixWorld();
+    const center = new Vector3(...pawn.position);
+    center.y += (profile.baseThickness + profile.tipThickness) / 2;
+    center.project(camera);
+    await page.locator('canvas').click({ position: { x: (center.x + 1) * current.viewport.width / 2, y: (1 - center.y) * current.viewport.height / 2 } });
+    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index, `${label}: canvas must receive pointer selection through the HTML overlay`);
+    await page.locator('canvas').click({ position: { x: 5, y: 5 } });
+    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
     await page.screenshot({ path: `test-results/match-${label}.png`, fullPage: true, timeout: 120000 });
     return geometry;
   }
@@ -144,6 +173,8 @@ try {
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
   assert.ok(desktop.cards[1].left > desktop.canvas.right / 2 && desktop.cards[1].top < 100);
   assert.ok(desktop.cards[2].left < 100 && desktop.cards[2].bottom > 800);
+  await page.setViewportSize({ width: 1920, height: 912 });
+  await checkLayout('fractional');
   await page.setViewportSize({ width: 1200, height: 800 });
   await checkLayout('medium');
   await page.setViewportSize({ width: 640, height: 980 });
@@ -198,7 +229,16 @@ try {
   await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
-  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  await failed.close();
+  await page.close();
+  page = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  page.setDefaultNavigationTimeout(120000);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
+  await checkLayout('retina');
+  assert.deepEqual(errors, []);
+  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

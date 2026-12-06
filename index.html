@@ -7,8 +7,10 @@
   </head>
   <body>
     <main aria-label="対局画面のプレビュー">
-      <div class="stage-shell"><div class="match-stage">
-        <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas><p id="loading" role="status">盤と駒を読み込んでいます…</p></div>
+      <div class="stage-shell"><div class="match-surface">
+        <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
+        <div class="match-stage">
+          <p id="loading" role="status">盤と駒を読み込んでいます…</p>
         <header class="match-title"><p>花霞の間</p><h1>対局</h1></header>
         <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
           <div class="portrait"><img src="/artwork/shion-portrait-v1.png" alt="" /></div>
@@ -23,8 +25,8 @@
     <dialog aria-labelledby="resign-title" aria-describedby="resign-description">
       <form method="dialog"><p class="dialog-kicker">対局画面プレビュー</p><h2 id="resign-title">投了しますか？</h2><p id="resign-description">このプレビューを終了します。実際の対局結果は記録されません。</p><div class="dialog-actions"><button value="cancel" autofocus>戻る</button><button value="resign">投了する</button></div></form>
     </dialog>
-      </div>
-      </div>
+        </div>
+      </div></div>
       <footer><p id="match-status" role="status">対局画面プレビュー · 時計は固定表示</p><p>レイアウト確認用です。駒の移動・対局通信は未実装です。</p><a href="/intro.html">導入の確認へ</a></footer>
     </main>
     <script type="module" src="/src/match.js"></script>

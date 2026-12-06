@@ -12,6 +12,13 @@ async function verifyScene() {
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   const snapshot = () => page.evaluate(() => window.introReview.snapshot());
   const first = await snapshot();
+  const presentation = await page.locator('canvas').evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const style = getComputedStyle(canvas);
+    return { display: [rect.width, rect.height], css: [parseFloat(style.width), parseFloat(style.height)], buffer: [canvas.width, canvas.height] };
+  });
+  assert.ok(presentation.display.every((size, index) => Math.abs(size - presentation.css[index]) < .02), 'Intro canvas must be presented without CSS stretching');
+  assert.deepEqual(presentation.buffer, presentation.display.map(Math.floor));
   assert.equal(first.projection, 'perspective');
   assert.equal(first.background.source, '/artwork/sakura-skyline-v1.png');
   assert.equal(first.background.kind, 'distant-plane');
