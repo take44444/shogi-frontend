@@ -19,6 +19,7 @@ try {
   await page.screenshot({ path: 'test-results/environment-wide.png', timeout: 120000 });
   const wide = await page.evaluate(() => window.environmentReview.snapshot());
   assert.equal(wide.view, 'room');
+  assert.equal(wide.background, null, 'Room inspection keeps a plain background');
   assert.equal(wide.projection, 'perspective');
   assert.ok(Math.abs(wide.viewport.width / wide.viewport.height - 16 / 9) < .001);
   const { environment } = wide;

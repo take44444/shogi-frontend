@@ -15,8 +15,19 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
+  let skylineBackdrop = null;
   if (theme === 'terrace') scene.background = new THREE.Color(0x1d151b);
-  const camera = new THREE.PerspectiveCamera(view === 'room' ? 47 : GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, 500);
+  if (theme === 'terrace' && view === 'game') {
+    const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
+    skyline.colorSpace = THREE.SRGBColorSpace;
+    skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline }));
+    skylineBackdrop.name = 'Distant_Skyline';
+    skylineBackdrop.position.set(0, 24, -1000);
+    skylineBackdrop.castShadow = false;
+    skylineBackdrop.receiveShadow = false;
+    scene.add(skylineBackdrop);
+  }
+  const camera = new THREE.PerspectiveCamera(view === 'room' ? 47 : GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, view === 'room' ? 500 : 2000);
   const elevation = THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
   camera.position.set(0, 22 * Math.sin(elevation), 22 * Math.cos(elevation));
   camera.lookAt(0, 0, 0);
@@ -234,6 +245,15 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         loadedIds: [...cache.keys()],
         sharedResources,
         rendering: rendering.snapshot(),
+        background: skylineBackdrop ? {
+          source: new URL(skylineBackdrop.material.map.image.currentSrc || skylineBackdrop.material.map.image.src).pathname,
+          width: skylineBackdrop.material.map.image.width,
+          height: skylineBackdrop.material.map.image.height,
+          kind: 'distant-plane',
+          displayOnly: scene.environment !== skylineBackdrop.material.map,
+          position: skylineBackdrop.position.toArray(),
+          size: [skylineBackdrop.geometry.parameters.width, skylineBackdrop.geometry.parameters.height],
+        } : null,
         view,
         intro: intro?.snapshot() ?? null,
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov },
