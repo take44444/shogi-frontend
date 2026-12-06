@@ -5,8 +5,8 @@ import { createServer } from 'vite';
 
 const expectedAO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 const expectedDisks = [
-  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.973, 0.94] },
-  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.88, 0.91, 1] },
+  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54] },
+  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1] },
 ];
 const diagnosticModule = '/lighting-verification.js';
 const server = await createServer({
@@ -41,9 +41,10 @@ try {
     scene.add(board, piece);
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    const camera = new THREE.OrthographicCamera(-3.6, 3.6, 2.4, -2.4, 0.1, 50);
-    const elevation = THREE.MathUtils.degToRad(65);
-    camera.position.set(0, 15 * Math.sin(elevation), 15 * Math.cos(elevation));
+    const camera = new THREE.PerspectiveCamera(30, 640 / 426, 0.1, 50);
+    const elevation = THREE.MathUtils.degToRad(67);
+    const distance = 2.4 / Math.tan(THREE.MathUtils.degToRad(15));
+    camera.position.set(0, distance * Math.sin(elevation), distance * Math.cos(elevation));
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const rendering = createGameRendering(renderer, scene, camera, [board, piece]);
@@ -123,7 +124,7 @@ try {
   const { poses, pipeline } = evidence;
   assert.deepEqual(evidence.actualAO, expectedAO, 'Actual shader settings must match the adopted pipeline');
   assert.deepEqual(pipeline.passes, ['RenderPass', 'GTAOPass', 'OutputPass']);
-  assert.ok(pipeline.orthographicAO && pipeline.halfFloat);
+  assert.ok(pipeline.perspectiveAO && pipeline.halfFloat);
   assert.equal(pipeline.samples, 4);
   assert.deepEqual(evidence.resized, [640, 426], 'Composer and G-buffer must follow device pixel ratio');
   assert.equal(evidence.lights.length, 14);
@@ -146,6 +147,7 @@ try {
   assert.equal(evidence.environmentIntensity, 1);
   assert.deepEqual(evidence.disposal, { gtaoMaterial: true, blendMaterial: true });
   assert.equal(evidence.bakedMaps, false);
+  assert.deepEqual(pipeline.world.expectedLinear, [0.76, 0.64, 0.60].map(value => value * 0.34));
   assert.deepEqual(pipeline.world.inputSize, [512, 256]);
   for (const face of pipeline.world.diffuseFaceRadiance) face.forEach((value, channel) => assert.ok(Math.abs(value - pipeline.world.expectedLinear[channel]) < 0.002, 'PMREM diffuse radiance must preserve the constant world'));
   for (const pose of poses) {

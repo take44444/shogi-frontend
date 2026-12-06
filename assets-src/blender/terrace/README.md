@@ -64,7 +64,6 @@ python assets-src/blender/terrace/generate.py
 npm run verify:environment
 npm run verify:match
 npm run verify:lighting
-npm run verify:game
 ```
 
 `verify:environment` は実際に読み込んだ寸法、床材、灯籠の接地、静止した視点と、照明・鏡面反射を切り替えた床の描画を確認します。

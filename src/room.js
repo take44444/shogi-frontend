@@ -3,7 +3,7 @@ import { initialPlacements } from './placements.js';
 import './room.css';
 
 try {
-  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'terrace', view: 'room' });
+  const game = await createGameScene(document.querySelector('canvas'), { view: 'room' });
   game.setPlacements(initialPlacements());
   document.querySelector('#loading').hidden = true;
   window.environmentReview = game;

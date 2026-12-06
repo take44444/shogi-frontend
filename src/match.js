@@ -46,7 +46,7 @@ dialog.addEventListener('close', () => {
 
 try {
   await Promise.all([...document.querySelectorAll('.portrait img')].map(image => image.decode()));
-  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'terrace', intro: true, onIntroChange: updateIntro });
+  const game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   skipIntro.addEventListener('click', () => game.intro.skip());
