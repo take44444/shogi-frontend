@@ -269,7 +269,7 @@ def lantern(name, x, y, base, dark, gold, paper):
     box(name,(x,y,base+29.3),(18.5,18.5,.9),dark,.12)
     box(name,(x,y,base+29.95),(19,19,.35),gold,.06)
     lantern_roof(name,x,y,base,dark,gold)
-    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff985f', 'intensity': 290, 'distance': 0, 'decay': 2, 'sizeCm': [18,35]}
+    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff873f', 'intensity': 290, 'distance': 0, 'decay': 2, 'sizeCm': [18,35]}
 
 
 def railing(side, dark, gold):
@@ -315,10 +315,10 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.name='Terrace_Environment'
-    floor=wood_material('Terrace_Polished_Rosewood',{'color':(.29,.135,.093),'roughness':.22,'seed':67})
+    floor=wood_material('Terrace_Polished_Rosewood',{'color':(.235,.083,.052),'roughness':.38,'seed':67})
     shader=floor.node_tree.nodes.get('Principled BSDF') or next(n for n in floor.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
-    shader.inputs['Coat Weight'].default_value=.6
-    shader.inputs['Coat Roughness'].default_value=.16
+    shader.inputs['Coat Weight'].default_value=.28
+    shader.inputs['Coat Roughness'].default_value=.34
     dark=wood_material('Terrace_Dark_Wood',{'color':(.20,.105,.075),'roughness':.34,'seed':91})
     lacquer=wood_material('Terrace_Lacquered_Wood',{'color':(.092,.037,.026),'roughness':CRAFT['materials']['lacquerRoughness'],'seed':93})
     lacquer.node_tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value=.42
@@ -374,7 +374,7 @@ def build():
     target=ROOT/'public/models/environment/terrace.glb'
     target.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,export_extras=True)
-    recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'craft':CRAFT,'floorMaterial':{'name':floor.name,'roughness':.22,'clearcoat':.6,'clearcoatRoughness':.16},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ffb184','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
+    recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'craft':CRAFT,'floorMaterial':{'name':floor.name,'roughness':.38,'clearcoat':.28,'clearcoatRoughness':.34},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ff9d60','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
     (HERE/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     (target.parent/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     print(json.dumps({'blend':str(blend),'glb':str(target),'groups':len(GROUPS),'lanterns':len(lamps),'floorHeight':FLOOR}))
