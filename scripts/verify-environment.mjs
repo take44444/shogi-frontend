@@ -174,9 +174,9 @@ try {
   assert.ok(craftsmanship.paperMaps && craftsmanship.paperColorRange > 15, 'Washi grain must survive GLB export in base color, emission and roughness maps');
   assert.ok(craftsmanship.materials.some(material => material.name === 'Terrace_Aged_Gold' && material.metallic > .7 && material.roughnessMap), 'Gold must retain its metal and roughness textures');
   await fs.writeFile('test-results/terrace-craftsmanship.json', JSON.stringify(craftsmanship, null, 2) + '\n');
-  assert.ok(floor.materials.some(material => material.textured && material.clearcoat > .5));
-  assert.ok(recipe.floorMaterial.roughness < .3);
-  assert.ok(environment.roughnessTextureEvidence.every(texture => texture.mean > .19 && texture.mean < .25), 'Actual loaded roughness texture must retain the polished .22 surface');
+  assert.ok(floor.materials.some(material => material.textured && material.clearcoat > .25 && material.clearcoat < .3));
+  assert.equal(recipe.floorMaterial.roughness, .38);
+  assert.ok(environment.roughnessTextureEvidence.every(texture => texture.mean > .35 && texture.mean < .41), 'Actual loaded roughness texture must retain the satin .38 surface');
   assert.equal(wide.rendering.clearAlpha, 1);
   assert.equal(await page.locator('.environment-art, img').count(), 0);
   const stationary = await page.evaluate(() => window.environmentReview.snapshot());

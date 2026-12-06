@@ -10,8 +10,8 @@ import numpy as np
 
 CM = 9.6 / 33
 ENVIRONMENT_MATERIALS = {
-    'Shogi_Warm_Wood': {'color': (0.77, 0.58, 0.33), 'roughness': 0.46, 'seed': 3},
-    'Shogi_Dark_Wood': {'color': (0.34, 0.21, 0.13), 'roughness': 0.37, 'seed': 11},
+    'Shogi_Warm_Wood': {'color': (0.85, 0.61, 0.28), 'roughness': 0.46, 'seed': 3},
+    'Shogi_Dark_Wood': {'color': (0.25, 0.105, 0.065), 'roughness': 0.37, 'seed': 11},
     'Shogi_Floor_Wood': {'color': (0.29, 0.18, 0.11), 'roughness': 0.53, 'seed': 23},
 }
 TILE_WIDTH = 6 * CM

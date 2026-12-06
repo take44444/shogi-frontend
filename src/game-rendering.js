@@ -4,10 +4,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const WORLD_COLOR = [0.76, 0.64, 0.60].map(value => value * 0.34);
+const WORLD_COLOR = [0.82, 0.63, 0.45].map(value => value * 0.34);
 const DISKS = [
-  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54], shadows: true },
-  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1], shadows: false },
+  { center: [-6, 10, 4], diameter: 6, power: 1800, color: [1, 0.72, 0.40], shadows: true },
+  { center: [4, 10, 2], diameter: 7, power: 280, color: [1, 0.82, 0.61], shadows: false },
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 
