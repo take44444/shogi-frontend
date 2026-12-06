@@ -2,10 +2,10 @@ import './match.css';
 import { createGameScene } from './game-scene.js';
 import { initialPlacements } from './placements.js';
 
-const stage = document.querySelector('.match-stage');
+const surface = document.querySelector('.match-surface');
 const shell = document.querySelector('.stage-shell');
 function fitStage() {
-  stage.style.setProperty('--stage-scale', Math.min(shell.clientWidth / 1600, shell.clientHeight / 900));
+  surface.style.setProperty('--stage-scale', Math.min(shell.clientWidth / 1600, shell.clientHeight / 900));
 }
 fitStage();
 window.addEventListener('resize', fitStage);
