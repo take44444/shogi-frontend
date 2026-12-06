@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { initialPlacements, CELL_DEPTH } from '../src/placements.js';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
@@ -64,7 +65,6 @@ try {
       return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
-    assert.equal(geometry.snapshot.rendering.theme, 'terrace');
     assert.equal(geometry.snapshot.rendering.transparent, false);
     assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
     assert.deepEqual(geometry.snapshot.visibleFloorMeshes, []);
@@ -82,6 +82,27 @@ try {
     assert.equal(geometry.snapshot.projection, 'perspective');
     assert.ok(Math.abs(geometry.snapshot.elevation - 67) < 1e-6);
     assert.equal(geometry.snapshot.placements.length, 40);
+    assert.equal(new Set(geometry.snapshot.loadedIds).size, 15);
+    assert.deepEqual(geometry.snapshot.sharedResources, { commonMaterials: 2, commonTextures: 6 });
+    assert.equal(geometry.snapshot.placeholders, 0);
+    assert.equal(geometry.snapshot.camera.fov, 30);
+    assert.equal(geometry.snapshot.rendering.perspectiveAO, true);
+    assert.deepEqual(geometry.snapshot.placements.map(({ id, side, row, col }) => ({ id, side, row, col })), initialPlacements());
+    for (const piece of geometry.snapshot.placements) {
+      assert.equal(piece.rotation, piece.side === 'gote' ? Math.PI : 0);
+      assert.ok(Math.abs(piece.position[1] - 0.025) < 1e-6);
+      assert.ok(Math.abs(piece.position[2] - (piece.row - 4) * CELL_DEPTH) < 1e-6);
+      assert.equal(piece.carvedPbr, true);
+      assert.deepEqual(piece.pigmentLinearColor, [0, 0, 0]);
+    }
+    assert.equal(geometry.snapshot.framedMeshes.filter(mesh => mesh.name.startsWith('Board_Foot_Blockout')).length, 4);
+    for (const side of ['Black', 'White']) for (const member of ['Leg', 'Apron', 'Stretcher']) {
+      assert.equal(geometry.snapshot.framedMeshes.filter(mesh => mesh.name.startsWith(`Stand_${side}_${member}_`)).length, 4);
+    }
+    for (const mesh of geometry.snapshot.framedMeshes) {
+      assert.ok(mesh.corners.every(([x, y, z]) => Math.abs(x) < 0.985 && Math.abs(y) < 0.985 && Math.abs(z) < 1), `${mesh.name} must have clearance from the frame edge`);
+    }
+
     assert.ok(geometry.snapshot.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1));
     for (const card of [...geometry.cards, ...geometry.decorations]) for (const mesh of geometry.meshes) {
       assert.ok(card.right <= mesh.left || card.left >= mesh.right || card.bottom <= mesh.top || card.top >= mesh.bottom, `${label}: player card overlaps ${mesh.name}`);
@@ -112,6 +133,13 @@ try {
   }
   let reference, desktopFont, referenceModal;
   const desktop = await checkLayout('desktop');
+  const pawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
+  await page.mouse.click(pawn.screen[0], pawn.screen[1] - 5);
+  assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().selected), { id: pawn.id, side: pawn.side, row: pawn.row, col: pawn.col, index: pawn.index });
+  const oppositePawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'gote' && piece.col === 4);
+  await page.mouse.click((pawn.screen[0] + oppositePawn.screen[0]) / 2, (pawn.screen[1] + oppositePawn.screen[1]) / 2);
+  assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
+
   desktopFont = desktop.actionFont;
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
   assert.ok(desktop.cards[1].left > desktop.canvas.right / 2 && desktop.cards[1].top < 100);
@@ -170,7 +198,7 @@ try {
   await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
   assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
   assert.equal(await failed.locator('#resign').isDisabled(), true);
-  const result = { ok: true, portraits, frame, theme: desktop.snapshot.rendering.theme, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1200×800', '640×980', '390×844', '844×390'], cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

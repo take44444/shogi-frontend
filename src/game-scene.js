@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createGameRendering, RENDERING_PROFILES } from './game-rendering.js';
+import { createGameRendering } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
@@ -9,15 +9,13 @@ import { createCameraIntro } from './camera-intro.js';
 const GAME_CAMERA = { elevation: 67, fov: 30, padding: 1.02, aspect: 16 / 9 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
-export async function createGameScene(canvas, onSelect, { theme = 'neutral', view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
-  const profile = RENDERING_PROFILES[theme];
-  if (!profile) throw new Error(`Unknown scene theme: ${theme}`);
+export async function createGameScene(canvas, { view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
   let skylineBackdrop = null;
-  if (theme === 'terrace') scene.background = new THREE.Color(0x1d151b);
-  if (theme === 'terrace' && view === 'game') {
+  scene.background = new THREE.Color(0x1d151b);
+  if (view === 'game') {
     const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
     skyline.colorSpace = THREE.SRGBColorSpace;
     skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline }));
@@ -44,18 +42,15 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
-  let environment = null;
-  if (theme === 'terrace') {
-    environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
-    blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_')) object.visible = false; });
-    scene.add(environment.root);
-    if (view === 'room') {
-      camera.position.fromArray(environment.camera.position);
-      camera.lookAt(new THREE.Vector3(...environment.camera.target));
-      camera.updateMatrixWorld();
-    }
+  const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
+  blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_')) object.visible = false; });
+  scene.add(environment.root);
+  if (view === 'room') {
+    camera.position.fromArray(environment.camera.position);
+    camera.lookAt(new THREE.Vector3(...environment.camera.target));
+    camera.updateMatrixWorld();
   }
-  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], { theme });
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   const placeholders = [];
   blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
@@ -69,7 +64,6 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   outline.visible = false;
   scene.add(outline);
   let selected = null;
-  let baseline;
   let floorProbePoints;
   let intro = null;
   let shadowsDirty = true;
@@ -126,7 +120,6 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
     selected = index === null ? null : pieces.children[index];
     outline.visible = Boolean(selected);
     if (selected) outline.box.setFromObject(selected);
-    onSelect(selected ? { ...selected.userData.placement, index } : null);
     render();
   }
 
@@ -169,15 +162,14 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
   observer.observe(canvas.parentElement);
   window.addEventListener('resize', resize);
   if (view === 'game') fit();
-  baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
+  const baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
   resize();
   if (enableIntro) intro = createCameraIntro(camera, baseline, () => { floorProbePoints = null; render(); }, onIntroChange);
 
   return {
-    manifest,
     intro,
-    setWarmLightsEnabled(enabled) { environment?.setWarmLightsEnabled(enabled); },
-    setFloorSpecularEnabled(enabled) { environment?.setFloorSpecularEnabled(enabled); },
+    setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
+    setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
     sampleFloor(excludedRects = []) {
       renderScene();
       const gl = renderer.getContext();
@@ -198,7 +190,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
           if (excludedRects.some(rect => screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom)) continue;
           probeRay.setFromCamera(point, camera);
           const hit = probeRay.intersectObjects(meshes, false)[0];
-          if (environment?.floorMeshes.includes(hit?.object)) floorProbePoints.push({ x, y, world: hit.point.toArray() });
+          if (environment.floorMeshes.includes(hit?.object)) floorProbePoints.push({ x, y, world: hit.point.toArray() });
         }
       }
       return floorProbePoints.map(probe => {
@@ -206,21 +198,8 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         return { ...probe, rgba: [...pixels.slice(offset, offset + 4)] };
       });
     },
-    renderNow() { renderScene(); },
     capture() { renderScene(); return canvas.toDataURL('image/png'); },
     setPlacements,
-    select,
-    resetCamera() {
-      if (intro) { intro.skip(); return; }
-      camera.position.copy(baseline.position);
-      camera.quaternion.copy(baseline.quaternion);
-      camera.fov = baseline.fov;
-      camera.zoom = baseline.zoom;
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-      floorProbePoints = null;
-      render();
-    },
     snapshot() {
       scene.updateMatrixWorld(true);
       const rect = canvas.getBoundingClientRect();
@@ -242,6 +221,7 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
       });
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
+        selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
         loadedIds: [...cache.keys()],
         sharedResources,
         rendering: rendering.snapshot(),
@@ -258,11 +238,11 @@ export async function createGameScene(canvas, onSelect, { theme = 'neutral', vie
         intro: intro?.snapshot() ?? null,
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov },
         boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
-        environment: environment?.snapshot(camera) ?? null,
+        environment: environment.snapshot(camera),
         visibleFloorMeshes: (() => { const names = []; blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_') && object.visible) names.push(object.name); }); return names; })(),
         placeholders: (() => { let count = 0; scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) count++; }); return count; })(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
-        projection: camera.isOrthographicCamera ? 'orthographic' : 'perspective',
+        projection: 'perspective',
         fitCorners,
         framedMeshes,
         placements: pieces.children.map((piece, index) => {

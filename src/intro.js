@@ -29,7 +29,7 @@ function updateIntro(intro) {
 }
 
 try {
-  const game = await createGameScene(document.querySelector('canvas'), () => {}, { theme: 'terrace', intro: true, onIntroChange: updateIntro });
+  const game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   progress.disabled = false;

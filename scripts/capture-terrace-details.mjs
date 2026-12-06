@@ -23,7 +23,7 @@ scene.add(environment.root);
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 document.body.append(renderer.domElement);
-const rendering = createGameRendering(renderer, scene, camera, [], { theme: 'terrace' });
+const rendering = createGameRendering(renderer, scene, camera, []);
 rendering.setSize(innerWidth, innerHeight, 1);
 const views = {
   lantern: { position: [13, 31, -27], target: [0, 24, -48.872727] },

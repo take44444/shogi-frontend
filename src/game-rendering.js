@@ -4,29 +4,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const NEUTRAL_DISKS = [
-  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.973, 0.94], shadows: true },
-  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.88, 0.91, 1], shadows: false },
+const WORLD_COLOR = [0.76, 0.64, 0.60].map(value => value * 0.34);
+const DISKS = [
+  { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54], shadows: true },
+  { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1], shadows: false },
 ];
-export const RENDERING_PROFILES = {
-  neutral: {
-    world: [0.65, 0.67, 0.70].map(value => value * 0.34),
-    disks: NEUTRAL_DISKS,
-  },
-  terrace: {
-    world: [0.76, 0.64, 0.60].map(value => value * 0.34),
-    disks: [
-      { center: [-6, 10, 4], diameter: 6, power: 1900, color: [1, 0.78, 0.54], shadows: true },
-      { center: [4, 10, 2], diameter: 7, power: 350, color: [0.80, 0.86, 1], shadows: false },
-    ],
-  },
-};
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 
-export function createGameRendering(renderer, scene, camera, roots, { theme = 'neutral' } = {}) {
-  const profile = RENDERING_PROFILES[theme];
-  if (!profile) throw new Error(`Unknown rendering theme: ${theme}`);
-  const worldColor = profile.world;
+export function createGameRendering(renderer, scene, camera, roots) {
+  const worldColor = WORLD_COLOR;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1;
@@ -56,7 +42,7 @@ export function createGameRendering(renderer, scene, camera, roots, { theme = 'n
   const worldValidation = { inputSize: [512, 256], cubeUVSize: [environment.width, environment.height], expectedLinear: worldColor, diffuseFaceRadiance };
 
   const lights = new THREE.Group();
-  for (const disk of profile.disks) {
+  for (const disk of DISKS) {
     const center = new THREE.Vector3(...disk.center);
     const direction = center.clone().negate().normalize();
     const u = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
@@ -112,14 +98,13 @@ export function createGameRendering(renderer, scene, camera, roots, { theme = 'n
     },
     snapshot() {
       return {
-        theme,
         transparent: false,
         clearAlpha: renderer.getClearAlpha(),
         passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
         outputSize: [gtao.width, gtao.height],
         samples: target.samples,
         halfFloat: target.texture.type === THREE.HalfFloatType,
-        orthographicAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 0,
+        perspectiveAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 1,
         ao: { ...AO },
         world: worldValidation,
       };
