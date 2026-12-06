@@ -1,0 +1,6 @@
+.intro-review .stage-shell { height: calc(100svh - 130px); min-height: 240px; }
+.intro-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 18px; font: 13px/1.6 'Yu Gothic', sans-serif; }
+.intro-controls button { font-size: 14px; padding: 8px 18px; }
+#intro-progress { width: min(260px, 45vw); accent-color: #d2b277; }
+#intro-progress:focus-visible { outline: 2px solid #ffe2a3; outline-offset: 4px; }
+#intro-position { min-width: 120px; font-variant-numeric: tabular-nums; }

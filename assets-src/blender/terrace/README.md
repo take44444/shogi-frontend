@@ -64,7 +64,6 @@ python assets-src/blender/terrace/generate.py
 npm run verify:environment
 npm run verify:match
 npm run verify:lighting
-npm run verify:game
 ```
 
 `verify:environment` は実際に読み込んだ寸法、床材、灯籠の接地、静止した視点と、照明・鏡面反射を切り替えた床の描画を確認します。
@@ -77,4 +76,4 @@ node scripts/capture-terrace-details.mjs
 ```
 
 `test-results/terrace-lantern-detail.png` と `test-results/terrace-railing-detail.png` に画像を保存します。
-対局開始時のカメラアニメーションは、空間の制作後に追加する別の段階です。
+対局開始時のカメラ移動はブラウザ側で行います。`/intro.html` で開始・途中・対局構図を確認できます。[盤上の描画と陰影](../../../docs/rendering.md)を参照してください。

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>花霞の間 · 導入の確認</title>
+  </head>
+  <body class="intro-review">
+    <main aria-label="対局導入の確認">
+      <div class="stage-shell"><div class="match-stage">
+        <div id="viewport"><canvas aria-label="花霞の間から将棋盤への導入映像"></canvas><p id="loading" role="status">盤と駒を読み込んでいます…</p></div>
+      </div></div>
+      <div class="intro-controls" aria-label="導入の再生操作">
+        <button id="intro-play" disabled>再生</button>
+        <button id="intro-pause" disabled>一時停止</button>
+        <button id="intro-skip" disabled>導入をスキップ</button>
+        <label for="intro-progress">進行度</label>
+        <input id="intro-progress" type="range" min="0" max="1" step="0.001" value="0" disabled />
+        <output id="intro-position" for="intro-progress">0% · 一時停止</output>
+        <a href="/">対局画面へ</a>
+      </div>
+    </main>
+    <script type="module" src="/src/intro.js"></script>
+  </body>
+</html>

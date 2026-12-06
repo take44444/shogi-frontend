@@ -9,6 +9,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await fs.mkdir('test-results', { recursive: true });
@@ -18,6 +19,7 @@ try {
   await page.screenshot({ path: 'test-results/environment-wide.png', timeout: 120000 });
   const wide = await page.evaluate(() => window.environmentReview.snapshot());
   assert.equal(wide.view, 'room');
+  assert.equal(wide.background, null, 'Room inspection keeps a plain background');
   assert.equal(wide.projection, 'perspective');
   assert.ok(Math.abs(wide.viewport.width / wide.viewport.height - 16 / 9) < .001);
   const { environment } = wide;
@@ -200,22 +202,23 @@ try {
   console.log(JSON.stringify(observations));
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   const close = await page.evaluate(() => window.matchPreview.snapshot());
   assert.ok(Math.abs((close.boardBounds.max[0] - close.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');
-  assert.equal(close.projection, 'orthographic');
+  assert.equal(close.projection, 'perspective');
   assert.ok(Math.abs(close.elevation - 67) < 1e-6);
   assert.ok(close.framedMeshes.every(mesh => mesh.name.startsWith('Board_') || mesh.name.startsWith('Stand_')));
   assert.equal(close.environment.asset, '/models/environment/terrace.glb');
   await page.screenshot({ path: 'test-results/environment-close.png', timeout: 120000 });
   for (const source of recipe.lanterns) {
-    const { min, max } = close.environment.meshes.find(mesh => mesh.name === source.name).screenBounds;
-    assert.ok(max[0] < -1 || min[0] > 1 || max[1] < -1 || min[1] > 1, 'Perimeter lanterns must remain outside the fixed gameplay view');
+    const { intersectsCameraFrustum } = close.environment.meshes.find(mesh => mesh.name === source.name);
+    assert.equal(intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
   }
   const closeWarm = await page.evaluate(() => window.matchPreview.sampleFloor());
   const closeUnlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
   const closeWarmFloor = closeWarm.filter((probe, index) => { const red = probe.rgba[0] - closeUnlit[index].rgba[0]; const blue = probe.rgba[2] - closeUnlit[index].rgba[2]; return red > 3 && red > blue; });
-  const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree orthographic match'], browserErrors: errors };
+  const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree perspective match'], browserErrors: errors };
   assert.deepEqual(errors, []);
   await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length }, null, 2) + '\n');
   assert.ok(maximumControlDelta <= 1, 'Static light-off control must not produce a false floor signal');
