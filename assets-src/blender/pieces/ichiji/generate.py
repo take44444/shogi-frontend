@@ -91,8 +91,8 @@ def piece_body(scene, piece, profile, material):
     scene.collection.objects.link(body)
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
-    bevel = body.modifiers.new("Small edge bevel", "BEVEL")
-    bevel.width, bevel.segments = profile["bevel"], 2
+    bevel = body.modifiers.new("Rounded exterior edges", "BEVEL")
+    bevel.width, bevel.segments = profile["bevel"], 5
     bpy.ops.object.modifier_apply(modifier=bevel.name)
     body.select_set(False)
     body["shape_profile"] = piece["shapeProfile"]
@@ -337,7 +337,7 @@ def generate(geometry_only=False):
         if not material.users:
             bpy.data.materials.remove(material)
     for image in list(bpy.data.images):
-        if image.source in {"FILE", "GENERATED"}:
+        if image.name == "Ichiji_Glyph_Atlas" or image.name.startswith("Surface_"):
             bpy.data.images.remove(image, do_unlink=True)
     pieces = json.loads((ROOT / "pieces.json").read_text(encoding="utf-8"))
     if len(pieces) != 15 or len({p["id"] for p in pieces}) != 15:

@@ -26,7 +26,7 @@
       0.09025293766050128
     ],
     "minimumClearance": 0.09025293766050128,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 65244
   },
   "Jewel": {
@@ -56,7 +56,7 @@
       0.09148034684365068
     ],
     "minimumClearance": 0.08439076838330466,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 59503
   },
   "Rook": {
@@ -86,7 +86,7 @@
       0.09611444721795807
     ],
     "minimumClearance": 0.09240403716372816,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 51870
   },
   "Bishop": {
@@ -116,7 +116,7 @@
       0.08818145260563036
     ],
     "minimumClearance": 0.08244162822135491,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 46315
   },
   "Gold": {
@@ -146,7 +146,7 @@
       0.06194745356611457
     ],
     "minimumClearance": 0.05951095936213889,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 34831
   },
   "Silver": {
@@ -176,7 +176,7 @@
       0.07867575212836593
     ],
     "minimumClearance": 0.05818221344848796,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 52468
   },
   "Knight": {
@@ -206,7 +206,7 @@
       0.06359514145215434
     ],
     "minimumClearance": 0.045083171600068576,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 42427
   },
   "Lance": {
@@ -236,7 +236,7 @@
       0.06633499560324023
     ],
     "minimumClearance": 0.06371224883253819,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 31835
   },
   "Pawn": {
@@ -266,7 +266,7 @@
       0.058660365412337254
     ],
     "minimumClearance": 0.05368376910647685,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 35294
   },
   "Dragon": {
@@ -296,7 +296,7 @@
       0.0825459088788943
     ],
     "minimumClearance": 0.06971224419993112,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 42283
   },
   "Horse": {
@@ -326,7 +326,7 @@
       0.07719706118903416
     ],
     "minimumClearance": 0.07613943103393726,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 43395
   },
   "PromotedSilver": {
@@ -356,7 +356,7 @@
       0.06931934775586637
     ],
     "minimumClearance": 0.06931934775586637,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 27535
   },
   "PromotedKnight": {
@@ -386,7 +386,7 @@
       0.07415103812705758
     ],
     "minimumClearance": 0.07294431659453182,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 24329
   },
   "PromotedLance": {
@@ -416,7 +416,7 @@
       0.0823853046396958
     ],
     "minimumClearance": 0.07304564899720661,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 21158
   },
   "Tokin": {
@@ -446,7 +446,7 @@
       0.1364414277497869
     ],
     "minimumClearance": 0.083383933170342,
-    "bevelSafetyInset": 0.008,
+    "bevelSafetyInset": 0.044,
     "nontransparentPixels": 16584
   }
 }

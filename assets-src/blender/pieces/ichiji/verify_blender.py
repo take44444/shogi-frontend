@@ -49,7 +49,8 @@ for piece in pieces:
  dims=[max(v[a] for v in vertices)-min(v[a] for v in vertices) for a in range(3)]
  assert all(abs(a-b)<.012 for a,b in zip(dims,[p['width'],p['length'],p['baseThickness']]))
  def top(y):return p['baseThickness']+(y/p['length']+.5)*(p['tipThickness']-p['baseThickness'])
- depths=[top(y)-z for x,y,z in vertices if z>.1]
+ top_vertices={i for face in m.polygons if face.material_index==1 for i in face.vertices}
+ depths=[top(vertices[i][1])-vertices[i][2] for i in top_vertices]
  assert max(depths)>.0079,(id,'missing below-face floor')
  assert any(.001<d<.007 for d in depths),(id,'missing slope')
  evidence=manifest['surfaceEvidence'][id]
