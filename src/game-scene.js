@@ -18,7 +18,7 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
   if (view === 'game') {
     const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
     skyline.colorSpace = THREE.SRGBColorSpace;
-    skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline }));
+    skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline, color: 0x95839c }));
     skylineBackdrop.name = 'Distant_Skyline';
     skylineBackdrop.position.set(0, 24, -1000);
     skylineBackdrop.castShadow = false;
@@ -49,6 +49,19 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     camera.lookAt(new THREE.Vector3(...environment.camera.target));
     camera.updateMatrixWorld();
   }
+  const standMaterials = new Map();
+  blockout.scene.traverse(object => {
+    if (!object.isMesh || !object.name.startsWith('Stand_')) return;
+    const lacquer = material => {
+      if (!standMaterials.has(material)) {
+        const clone = material.clone();
+        if (material.map) clone.color.setRGB(0.32, 0.24, 0.95);
+        standMaterials.set(material, clone);
+      }
+      return standMaterials.get(material);
+    };
+    object.material = Array.isArray(object.material) ? object.material.map(lacquer) : lacquer(object.material);
+  });
   const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);

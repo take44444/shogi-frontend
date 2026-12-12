@@ -6,33 +6,54 @@ import { createServer } from 'vite';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { initialPlacements, CELL_DEPTH } from '../src/placements.js';
 
+const layouts = {
+  desktop: { width: 1600, height: 900, dpr: 1 },
+  fractional: { width: 1920, height: 912, dpr: 1 },
+  medium: { width: 1200, height: 800, dpr: 1 },
+  narrow: { width: 640, height: 980, dpr: 1 },
+  mobile: { width: 390, height: 844, dpr: 1 },
+  landscape: { width: 844, height: 390, dpr: 1 },
+  retina: { width: 844, height: 650, dpr: 2 },
+};
+const args = process.argv.slice(2);
+const selectedLayout = args[0]?.startsWith('--layout=') ? args[0].slice('--layout='.length) : undefined;
+assert.ok(args.length === 0 || (args.length === 1 && Object.hasOwn(layouts, selectedLayout)), `Usage: node scripts/verify-match.mjs [--layout=${Object.keys(layouts).join('|')}]`);
+const testedLayouts = selectedLayout ? [...new Set(['desktop', selectedLayout])] : Object.keys(layouts);
+const commonChecks = !selectedLayout || selectedLayout === 'desktop';
+
 const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json', 'utf8'));
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  await verifyStageLayouts(browser, server.resolvedUrls.local[0], '/');
+  if (commonChecks) await verifyStageLayouts(browser, server.resolvedUrls.local[0], '/');
   let page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  const portraitRequests = [];
+  page.on('request', request => { if (/portrait/i.test(request.url())) portraitRequests.push(request.url()); });
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   assert.equal(await page.locator('.environment-art').count(), 0);
-  const portraits = await page.locator('.portrait img').evaluateAll(async images => Promise.all(images.map(async image => {
-    await image.decode();
-    return { side: image.closest('[data-side]').dataset.side, source: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight, fit: getComputedStyle(image).objectFit, position: getComputedStyle(image).objectPosition };
-  })));
-  assert.deepEqual(portraits.map(({ side, source }) => ({ side, source })), [
-    { side: 'gote', source: '/artwork/shion-portrait-v1.png' },
-    { side: 'sente', source: '/artwork/koharu-portrait-v1.png' },
-  ]);
-  assert.ok(portraits.every(image => image.width > 0 && image.height > 0 && image.fit === 'cover' && image.position === '50% 50%'), 'Both portraits must decode and cover their slots');
-  assert.equal(await page.getByText('人物画・仮', { exact: true }).count(), 0);
-  assert.equal(await page.locator('.portrait span, .portrait small, [aria-label="人物画像の仮置き"]').count(), 0);
+  assert.equal(await page.locator('.portrait, .player-card img, [aria-label="人物画像の仮置き"]').count(), 0, 'Cards must have no portrait or empty avatar slot');
+  for (const side of ['sente', 'gote']) {
+    const card = page.locator(`[data-side="${side}"]`);
+    for (const field of ['name', 'rank', 'time']) assert.ok((await card.locator(`[data-${field}]`).textContent()).trim());
+    const overflowVisible = await card.evaluate(card => {
+      const probe = document.createElement('span');
+      Object.assign(probe.style, { position: 'absolute', left: '20px', top: '-12px', width: '8px', height: '8px', pointerEvents: 'auto' });
+      card.append(probe);
+      const rect = probe.getBoundingClientRect();
+      const visible = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === probe;
+      probe.remove();
+      return visible;
+    });
+    assert.ok(overflowVisible, 'Card edges must allow future character content to overflow');
+  }
   const frame = await page.locator('.player-card').first().evaluate(async card => {
     const style = getComputedStyle(card, '::after');
     const source = new URL(style.backgroundImage.slice(5, -2));
@@ -47,11 +68,11 @@ try {
     const visiblePixels = Array.from({ length: pixels.length / 4 }, (_, index) => pixels[index * 4 + 3]).filter(alpha => alpha > 0).length;
     return { source: source.pathname, width: image.naturalWidth, height: image.naturalHeight, visiblePixels, pointerEvents: style.pointerEvents };
   });
-  assert.equal(frame.source, '/artwork/player-frame.svg');
+  assert.equal(frame.source, '/artwork/sakura-corners.svg');
   assert.ok(frame.width > 0 && frame.height > 0 && frame.visiblePixels > 0, 'Local decorative SVG must decode and render');
   assert.equal(frame.pointerEvents, 'none', 'Player decoration must not intercept input');
   await fs.mkdir('test-results', { recursive: true });
-  async function checkLayout(label) {
+  async function checkLayout(label, { referenceOnly = false } = {}) {
     console.log(`Checking match layout: ${label}`);
     await page.waitForFunction(() => {
       const shell = document.querySelector('.stage-shell');
@@ -63,7 +84,7 @@ try {
       const snapshot = window.matchPreview.snapshot();
       const canvas = document.querySelector('canvas').getBoundingClientRect();
       const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
-      const decorations = [...document.querySelectorAll('.player-card, .portrait, .match-title')].map(node => {
+      const decorations = [...document.querySelectorAll('.player-card, .match-title')].map(node => {
         const root = node.getBoundingClientRect();
         const style = getComputedStyle(node, node.matches('.match-title') ? '::before' : '::after');
         const base = getComputedStyle(node);
@@ -72,22 +93,18 @@ try {
         const top = root.top + (parseFloat(base.borderTopWidth) + parseFloat(style.top)) * scale;
         return { left, top, right: left + parseFloat(style.width) * scale, bottom: top + parseFloat(style.height) * scale };
       });
-      return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
+      return { decorations, playerFields: [...document.querySelectorAll('.player-info [data-name], .player-info [data-rank], .player-info [data-time]')].map(field => ({ field: rect(field), card: rect(field.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
     await assertStagePresentation(page, label);
+    assert.equal(await page.locator('.portrait, .player-card img, [aria-label="人物画像の仮置き"]').count(), 0, `${label}: cards must have no portrait or empty avatar slot`);
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
     assert.equal(geometry.snapshot.rendering.transparent, false);
     assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
     assert.deepEqual(geometry.snapshot.environment.floorMeshes, ['Terrace_Floor_Planks']);
     assert.equal(geometry.snapshot.environment.asset, '/models/environment/terrace.glb');
     assert.ok(geometry.snapshot.environment.meshes.some(mesh => mesh.name === 'Terrace_Floor_Planks' && mesh.materials.some(material => material.textured && material.clearcoat > 0)));
-    for (const { slot, image, card } of geometry.portraits) {
-      assert.ok(slot.left >= card.left && slot.right <= card.right && slot.top >= card.top && slot.bottom <= card.bottom, `${label}: portrait must stay inside its player card`);
-      const scale = geometry.snapshot.viewport.width / 1600;
-      assert.ok(Math.abs((card.right - card.left) / scale - 232) < .01, `${label}: player card width changed`);
-      assert.ok(Math.abs((slot.right - slot.left) / scale - 212) < .01 && Math.abs((slot.bottom - slot.top) / scale - 130) < .01, `${label}: portrait slot dimensions changed`);
-      assert.ok(Math.abs((slot.left - card.left) / scale - 10) < .01 && Math.abs((slot.top - card.top) / scale - 10) < .01, `${label}: portrait slot position changed`);
-      assert.ok(image.left >= slot.left && image.right <= slot.right && image.top >= slot.top && image.bottom <= slot.bottom, `${label}: portrait image must stay inside its slot`);
+    for (const { field, card } of geometry.playerFields) {
+      assert.ok(field.left >= card.left && field.right <= card.right && field.top >= card.top && field.bottom <= card.bottom, `${label}: player text and clock must remain within their panel`);
     }
     assert.equal(geometry.snapshot.projection, 'perspective');
     assert.ok(Math.abs(geometry.snapshot.elevation - 67) < 1e-6);
@@ -137,46 +154,55 @@ try {
     assert.ok(modal.centerOffset.every(value => Math.abs(value) < .5 + modal.dpr / 64 + .001), `${label}: dialog must stay centered within half a physical pixel of the stage`);
     if (label === 'desktop') referenceModal = modal;
     else for (const key of ['width', 'height']) assert.ok(Math.abs(modal[key] - referenceModal[key]) < .001, `${label}: dialog changed scale`);
-    const current = await page.evaluate(() => window.matchPreview.snapshot());
-    const pawn = current.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
-    const profile = manifest.shapeProfiles.Pawn;
-    const camera = new PerspectiveCamera(current.camera.fov, current.viewport.width / current.viewport.height, .1, 2000);
-    camera.position.fromArray(current.camera.position);
-    camera.quaternion.fromArray(current.camera.quaternion);
-    camera.updateMatrixWorld();
-    const center = new Vector3(...pawn.position);
-    center.y += (profile.baseThickness + profile.tipThickness) / 2;
-    center.project(camera);
-    await page.locator('canvas').click({ position: { x: (center.x + 1) * current.viewport.width / 2, y: (1 - center.y) * current.viewport.height / 2 } });
-    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index, `${label}: canvas must receive pointer selection through the HTML overlay`);
-    await page.locator('canvas').click({ position: { x: 5, y: 5 } });
-    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
-    await page.screenshot({ path: `test-results/match-${label}.png`, fullPage: true, timeout: 120000 });
+    if (!referenceOnly) {
+      const current = await page.evaluate(() => window.matchPreview.snapshot());
+      const pawn = current.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
+      const profile = manifest.shapeProfiles.Pawn;
+      const camera = new PerspectiveCamera(current.camera.fov, current.viewport.width / current.viewport.height, .1, 2000);
+      camera.position.fromArray(current.camera.position);
+      camera.quaternion.fromArray(current.camera.quaternion);
+      camera.updateMatrixWorld();
+      const center = new Vector3(...pawn.position);
+      center.y += (profile.baseThickness + profile.tipThickness) / 2;
+      center.project(camera);
+      await page.locator('canvas').click({ position: { x: (center.x + 1) * current.viewport.width / 2, y: (1 - center.y) * current.viewport.height / 2 } });
+      assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index, `${label}: canvas must receive pointer selection through the HTML overlay`);
+      await page.locator('canvas').click({ position: { x: 5, y: 5 } });
+      assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
+      await page.screenshot({ path: `test-results/match-${label}.png`, fullPage: true, timeout: 120000 });
+    }
     return geometry;
   }
   let reference, desktopFont, referenceModal;
-  const desktop = await checkLayout('desktop');
-  const pawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
-  await page.mouse.click(pawn.screen[0], pawn.screen[1] - 5);
-  assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().selected), { id: pawn.id, side: pawn.side, row: pawn.row, col: pawn.col, index: pawn.index });
-  const oppositePawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'gote' && piece.col === 4);
-  await page.mouse.click((pawn.screen[0] + oppositePawn.screen[0]) / 2, (pawn.screen[1] + oppositePawn.screen[1]) / 2);
-  assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
-
+  const desktop = await checkLayout('desktop', { referenceOnly: !!selectedLayout && selectedLayout !== 'desktop' });
+  if (commonChecks) {
+    const pawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
+    await page.mouse.click(pawn.screen[0], pawn.screen[1] - 5);
+    assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().selected), { id: pawn.id, side: pawn.side, row: pawn.row, col: pawn.col, index: pawn.index });
+    const oppositePawn = desktop.snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'gote' && piece.col === 4);
+    await page.mouse.click((pawn.screen[0] + oppositePawn.screen[0]) / 2, (pawn.screen[1] + oppositePawn.screen[1]) / 2);
+    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
+  }
   desktopFont = desktop.actionFont;
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
   assert.ok(desktop.cards[1].left > desktop.canvas.right / 2 && desktop.cards[1].top < 100);
   assert.ok(desktop.cards[2].left < 100 && desktop.cards[2].bottom > 800);
-  await page.setViewportSize({ width: 1920, height: 912 });
-  await checkLayout('fractional');
-  await page.setViewportSize({ width: 1200, height: 800 });
-  await checkLayout('medium');
-  await page.setViewportSize({ width: 640, height: 980 });
-  await checkLayout('narrow');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await checkLayout('mobile');
-  await page.setViewportSize({ width: 844, height: 390 });
-  await checkLayout('landscape');
+  async function checkViewport(label) {
+    const { width, height, dpr } = layouts[label];
+    if (dpr === 1) {
+      await page.setViewportSize({ width, height });
+    } else {
+      await page.close();
+      page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: 'reduce' });
+      page.setDefaultNavigationTimeout(120000);
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('request', request => { if (/portrait/i.test(request.url())) portraitRequests.push(request.url()); });
+      await page.goto(server.resolvedUrls.local[0]);
+      await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
+    }
+    await checkLayout(label);
+  }
+  for (const label of testedLayouts.filter(label => label !== 'desktop' && (selectedLayout || label !== 'retina'))) await checkViewport(label);
   await page.locator('#resign').focus();
   const focusedResign = await page.locator('#resign').evaluate(button => {
     const style = getComputedStyle(button);
@@ -201,39 +227,27 @@ try {
   assert.equal(await page.locator('#resign').isDisabled(), true);
   assert.match(await page.locator('#match-status').textContent(), /プレビュー終了/);
   assert.deepEqual(errors, []);
-  const failed = await browser.newPage();
-  await failed.route('**/models/environment/terrace.glb', route => route.abort());
-  await failed.goto(server.resolvedUrls.local[0]);
-  await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
-  assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
-  assert.equal(await failed.locator('#resign').isDisabled(), true);
-  await failed.unroute('**/models/environment/terrace.glb');
-  for (const portrait of portraits) {
-    const pattern = '**' + portrait.source;
-    await failed.route(pattern, route => route.abort());
+  if (commonChecks) {
+    const failed = await browser.newPage();
+    await failed.route('**/models/environment/terrace.glb', route => route.abort());
     await failed.goto(server.resolvedUrls.local[0]);
     await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
     assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
     assert.equal(await failed.locator('#resign').isDisabled(), true);
-    assert.equal(await failed.evaluate(() => Boolean(window.matchPreview)), false);
-    await failed.unroute(pattern);
+    await failed.unroute('**/models/environment/terrace.glb');
+    await failed.route('**/King.glb', route => route.abort());
+    await failed.goto(server.resolvedUrls.local[0]);
+    await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
+    assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
+    assert.equal(await failed.locator('#resign').isDisabled(), true);
+    await failed.close();
   }
-  await failed.route('**/King.glb', route => route.abort());
-  await failed.goto(server.resolvedUrls.local[0]);
-  await failed.locator('[role="alert"]').waitFor({ timeout: 120000 });
-  assert.match(await failed.locator('[role="alert"]').textContent(), /表示できませんでした/);
-  assert.equal(await failed.locator('#resign').isDisabled(), true);
-  await failed.close();
+  if (!selectedLayout) await checkViewport('retina');
   await page.close();
-  page = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
-  page.setDefaultNavigationTimeout(120000);
-  page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
-  await checkLayout('retina');
   assert.deepEqual(errors, []);
-  const result = { ok: true, portraits, frame, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
-  await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
+  assert.deepEqual(portraitRequests, [], 'Match must not request portrait assets');
+  const result = { ok: true, portraitRequests, frame, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, cardMeshOverlap: false, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
+  await fs.writeFile(`test-results/match-verification${selectedLayout ? `-${selectedLayout}` : ''}.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
   await browser?.close();
