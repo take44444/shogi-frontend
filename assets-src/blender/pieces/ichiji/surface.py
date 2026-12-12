@@ -35,7 +35,6 @@ def native_field(alpha):
 
 
 def contours(field, level):
-    """Native center-split marching cells; shared edges weld all contour loops."""
     h,w=field.shape
     points={}; segments=[]
     for y in range(h-1):
@@ -94,7 +93,6 @@ def depth_at(distance):
 
 
 def component_probes(field,fit):
-    """One deepest native sample per 4-connected cut component, even tiny cuts."""
     remaining=set(zip(*np.nonzero(field>0)))
     probes=[]
     while remaining:
@@ -154,7 +152,6 @@ def sample_alpha(alpha,x,y):
 
 
 def bake_maps(piece,profile,fit,alpha,pigment):
-    """Opaque surface map; authored alpha is sampled without modifying source."""
     n=SPEC['textureSize'];uv=(np.arange(n)+.5)/n
     x,y=np.meshgrid((uv-.5)*profile['width'],(uv-.5)*profile['length'])
     warp=.7*np.sin(x*13+y*2.4)+.27*np.sin(x*34+y*5)+.11*np.sin(x*90+y*13)

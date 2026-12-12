@@ -43,7 +43,6 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
   const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
-  blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_')) object.visible = false; });
   scene.add(environment.root);
   if (view === 'room') {
     camera.position.fromArray(environment.camera.position);
@@ -52,10 +51,6 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
   }
   const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
-  const placeholders = [];
-  blockout.scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) placeholders.push(object); });
-  if (placeholders.length !== 40) throw new Error(`仮の駒が40枚ではありません (${placeholders.length})`);
-  placeholders.forEach(object => object.removeFromParent());
   scene.add(blockout.scene);
   const cache = new Map(templates);
   const pieces = new THREE.Group();
@@ -239,8 +234,6 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov },
         boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
         environment: environment.snapshot(camera),
-        visibleFloorMeshes: (() => { const names = []; blockout.scene.traverse(object => { if (object.isMesh && object.name.startsWith('Floor_') && object.visible) names.push(object.name); }); return names; })(),
-        placeholders: (() => { let count = 0; scene.traverse(object => { if (object.name.startsWith('Piece_Blockout_')) count++; }); return count; })(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: 'perspective',
         fitCorners,

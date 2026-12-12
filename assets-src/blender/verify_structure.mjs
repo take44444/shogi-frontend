@@ -62,23 +62,6 @@ for (const foot of feet) {
   assert.ok(Number.isFinite(lower + upper + neck), 'Foot has upper, lower and neck sections');
   assert.ok(neck < Math.min(lower, upper) * 0.75, 'Foot has two bulges separated by a narrow neck');
 }
-const floor = objects.filter(object => object.name.startsWith('Floor_Plank_Blockout_'));
-assert.equal(floor.length, 32, 'Floor covers the game camera');
-for (let i = 0; i < 32; i++) {
-  const plank = bounds(find(`Floor_Plank_Blockout_${String(i).padStart(2, '0')}`));
-  near(plank.max.y, floorY, 'Floor surface');
-  near(plank.min.y, floorY - 0.16, 'Floor plank bottom');
-  near(plank.max.x - plank.min.x, 0.78, 'Floor plank width');
-  near(plank.max.z - plank.min.z, 22, 'Floor plank length');
-  near((plank.min.x + plank.max.x) / 2, (i - 15.5) * 0.8, 'Floor plank pitch');
-}
-const underlay = bounds(find('Floor_Underlay_Blockout'));
-near(underlay.min.x, -32 * 0.8 / 2, 'Underlay left edge');
-near(underlay.max.x, 32 * 0.8 / 2, 'Underlay right edge');
-near(underlay.min.z, -11, 'Underlay front edge');
-near(underlay.max.z, 11, 'Underlay back edge');
-near(underlay.max.y, floorY - 0.16, 'Underlay meets plank bottoms');
-near(underlay.max.y - underlay.min.y, 0.08, 'Underlay thickness');
 for (const side of ['Black', 'White']) {
   const top = bounds(find(`Stand_${side}_Top_Blockout`));
   const dimensions = top.getSize(new Vector3());
@@ -143,8 +126,8 @@ for (const side of ['Black', 'White']) {
     }
   }
 }
-assert.equal(objects.filter(object => object.name.startsWith('Piece_Blockout_')).length, 40);
+assert.ok(!objects.some(object => object.name.startsWith('Piece_Blockout_') || object.name.startsWith('Floor_')), 'Authoring placeholders and floor excluded');
 assert.equal(objects.filter(object => object.name.startsWith('Board_Grid_')).length, 20);
 assert.ok(!objects.some(object => ['Camera', 'Cube', 'Light'].includes(object.name)), 'Original scene excluded');
 assert.ok(!objects.some(object => object.isLight || object.isCamera), 'Preview helpers excluded');
-console.log('PASS: GLB loaded in Three.js; board 33x36x15 cm equivalent, overall 25 cm, four shaped feet, yagura stands 12 cm square / 23.5 cm high with shaped legs and connected aprons/stretchers, shared floor, 40 pieces.');
+console.log('PASS: GLB loaded in Three.js; board 33x36x15 cm equivalent, overall 25 cm, four shaped feet, yagura stands 12 cm square / 23.5 cm high with shaped legs and connected aprons/stretchers, authoring floor and placeholder pieces excluded.');

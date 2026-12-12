@@ -1,112 +1,63 @@
-# Blenderで制作を始める
+# Blenderの編集と出力
 
-この手順では、将棋用の作業ファイルを開き、盤と駒の配置を確認してGLBを書き出します。
-制作環境はWindows版Blender 5.3.0とBlender Lab MCP v1.0.3です。
+Blender 5.3を使用します。コマンドはリポジトリのルートで実行します。
 
-駒は[清風作を基準にした一字彫のアセット](pieces/ichiji/README.md)を実装しています。
-駒の確認と編集には `pieces/ichiji/ichiji.blend` を開きます。
-以下の `shogi-assets.blend` は盤と駒台の制作ファイルです。
+| 編集ファイル | 用途 |
+| --- | --- |
+| `shogi-assets.blend` | 盤・駒台。`Shogi_Asset_Studio` シーン |
+| `pieces/ichiji/ichiji.blend` | [一字彫の駒](pieces/ichiji/README.md) |
+| `terrace/terrace.blend` | 露台。`Terrace_Environment` シーン |
 
-## 作業ファイルを開く
+ファイルを開き、テンキーの **0** でカメラ表示に切り替えます。
+盤・駒台を出力するには、**Scripting** で内蔵の `export_blockout.py` を選び、**スクリプト実行**を使います。
+出力先は `public/models/blockout/shogi-blockout.glb` です。
 
-1. Blenderの **ファイル → 開く** を選びます。
-2. 次のファイルを開きます。
+スクリプトや入力JSONを変更した場合は、対応する内蔵テキストも更新して保存します。
+画像は編集ファイルとGLBに内蔵します。外部の生成画像は入力に使いません。
 
-   ```text
-   assets-src/blender/shogi-assets.blend
-   ```
+## 再生成
 
-3. 画面上部のシーンが `Shogi_Asset_Studio` になっていることを確認します。
-4. マウスを3Dビューに置き、テンキーの **0** を押すとカメラ表示に切り替わります。
-   テンキーがない場合は **ビュー → カメラ → アクティブカメラ** を使います。
+盤・駒台の新規シーンは、空のBlenderファイルで `setup_scene.py` を実行し、`shogi-assets.blend` として保存します。
+既存シーンへ重ねて実行できません。
 
-盤、無地の駒40枚、駒台2台、床が表示されます。
-見た目の基準は[ビジュアル設計](../../docs/design.md)を参照してください。
-
-駒の実装対象は一字彫です。
-
-## 見回して保存する
-
-1. マウスの中ボタンを押しながら動かすと、視点を回転できます。
-2. **Shift** と中ボタンを押しながら動かすと、視点を平行移動できます。
-3. ホイールで拡大・縮小できます。
-4. **Ctrl+S** で `.blend` ファイルを保存します。
-
-盤や駒の編集はCodexに依頼して進められます。
-見た目を確認するだけなら、オブジェクトを動かす必要はありません。
-
-## 盤と駒台をGLBに書き出す
-
-この操作は `public/models/blockout/shogi-blockout.glb` を更新します。
-
-1. `Shogi_Asset_Studio` シーンを選びます。
-2. 画面上部の **Scripting** ワークスペースを開きます。
-3. テキストエディターで、ファイルに内蔵した `export_blockout.py` を選びます。
-4. **テキスト → スクリプト実行** を選びます。
-
-`ASSET_` で始まるコレクションの表示中のメッシュが書き出されます。
-出力にはメッシュとPBR材質を含めます。
-このGLBはThree.jsの対局画面で使用します。
-盤、駒台、床の木材には、GLBに内蔵した木目・粗さ・法線画像を使います。
-
-## 木材の材質を再生成する
-
-`shogi-assets.blend` を開き、BlenderのPythonコンソールで実行します。
-
-```python
-import bpy, runpy
-from pathlib import Path
-studio_dir = Path(bpy.data.filepath).parent
-bpy.context.window.scene = bpy.data.scenes["Shogi_Asset_Studio"]
-runpy.run_path(str(studio_dir / "environment_materials.py"))["apply_environment_materials"](bpy.context.scene)
-bpy.ops.wm.save_mainfile()
-runpy.run_path(str(studio_dir / "export_blockout.py"))["export_blockout"]()
+```sh
+blender --background --factory-startup --python-exit-code 1 --python assets-src/blender/terrace/generate.py
 ```
 
-`environment_materials.py` の `ENVIRONMENT_MATERIALS` が木材の色・粗さ・木目の種を管理します。
-木目の画像は512 × 1024px、基本の繰り返しの実寸は6 × 45cm相当です。
-盤の手前と奥の面は、厚み方向の繰り返し幅を24cm相当に広げ、幅方向に木目を配置します。
-色画像はsRGB、粗さと法線画像は非カラーとして設定し、編集ファイルにも画像を内蔵します。
-盤と脚、駒台の木部、床の64メッシュに材質とUVを設定します。
-金の縁、罫線、駒は変更しません。駒を含め、照明や接地影を画像に焼き込む処理はありません。
+露台の生成は `terrace.blend`、GLB、設定JSONを更新します。
 
-新しくスタジオを生成する `setup_scene.py` も同じ材質生成処理を呼び出します。
-再出力後はリポジトリのルートで `npm run verify:materials` と `node assets-src/blender/verify_structure.mjs` を実行します。
-照明と反転時の確認方法は[盤上の描画と陰影](../../docs/rendering.md)を参照してください。
-
-## 新しい作業シーンを作り直す
-
-1. 作業ファイルを保存して閉じます。
-2. **ファイル → 新規 → 全般** で新しいファイルを開きます。
-3. **Scripting** のテキストエディターで `setup_scene.py` を開きます。
-4. **スクリプト実行** を選びます。
-5. **名前を付けて保存** で新しい `.blend` ファイルとして保存します。
-
-`setup_scene.py` は既存のスタジオにオブジェクトがある場合は停止します。
-作成済みの作業ファイルを開くたびに実行する必要はありません。
-
-詳しい保存先、コレクション、座標の規約は [制作設定](studio-reference.md) を参照してください。
-
-## 選択済みの木材色を焼き直す
-
-盤、駒、床、駒台は、選択済みの STRONG 試作と同じ彩度を使います。
-[対局画面の確認画像](../../docs/images/strong-wood-match.png)は、標準の40枚配置を1600 × 900、DPR 1で表示しています。
-`wood_chroma.py` はsRGBの8ビット色画像をOKLabへ変換し、明度と色相を保って彩度を上げます。
-倍率は盤1.42、駒1.24、露台の床1.32、駒台1.36です。色域を超える画素は9回の二分探索で倍率を下げます。
-文字面は保存済みの粗さ画像から漆の被覆率を求め、木地だけを変換して元の黒・朱を戻します。
-被覆率0.98以上の画素は元の色を保持します。
-色画像は元の数式から作り直してから1回だけ変換します。生成済みの色画像を入力にはしません。
-
-形状を保持して材質とGLBを更新するには、リポジトリのルートで次を実行します。
+選択済みの木材色を保持して材質とGLBを焼き直すには、次を実行します。
 
 ```sh
 blender --background assets-src/blender/shogi-assets.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
 blender --background assets-src/blender/terrace/terrace.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
 blender --background assets-src/blender/pieces/ichiji/ichiji.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
-node assets-src/blender/verify_wood_chroma.mjs
 ```
 
-`verify_wood_chroma.mjs` は全15種の駒を含む実際のGLBをブラウザで復号します。
-`wood-chroma-reference.json` は選択した試作から独立に採取したRGBA8のSHA-256とPBR設定です。
-色、粗さ、法線の全画素とPBR設定を照合し、変換対象外の露台材も確認します。
-`pieces/ichiji/verify.mjs` は元アトラスの被覆率、黒・朱の画素、実際の彫りを検証します。
+`wood-chroma-reference.json` は採用した木材色とPBR設定の検証用基準です。
+
+## 座標と制作上の基準
+
+マスの横幅を1 Blender単位とします。Blenderは+Zが上、駒の先端は+Yです。
+GLBは+Yが上、駒の先端は-Zです。盤面中央を原点、駒の底面を配置原点とします。
+寸法と配色は参考写真に基づく制作上の近似です。精密な採寸や色校正は行っていません。
+
+盤の横幅33cm・奥行き36cmは[日本将棋連盟のソフト盤](https://store.shogi.or.jp/view/item/000000001713)、
+厚み15cm・全高25cmは[大石天狗堂の足付盤](https://kyoto-tengudo.jp/item/kaya-shogi/11064.html)を参考にしています。
+駒台の天板12cm角・全高23.5cmは[大石天狗堂のやぐら駒台](https://kyoto-tengudo.jp/item/piece-box-stand/664.html)、
+盤面との高低差は[三輪碁盤店](https://www.miwagobanten.com/SHOP/dk16x.html)、
+脚の輪郭は[大石天狗堂](https://go.tengudo.jp/news/2312.html)と[前川榧碁盤店](https://www.maekawa-kayagoban.co.jp/SHOP/sd00027.html)を参考にしています。
+
+BlenderのCyclesとブラウザのThree.jsでは、光源と描画方式が異なります。
+材質画像には方向を持つ照明や接地影を焼き込みません。
+
+## 検証
+
+```sh
+node assets-src/blender/verify_structure.mjs
+node assets-src/blender/verify_wood_chroma.mjs
+npm run verify:materials
+npm run verify:environment
+npm run verify:lighting
+blender --background assets-src/blender/shogi-assets.blend --python-exit-code 1 --python assets-src/blender/verify_game_camera.py
+```

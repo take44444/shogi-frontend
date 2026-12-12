@@ -13,9 +13,10 @@ try {
   const evidence = await page.evaluate(async () => {
     const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js');
     const gltf = await new GLTFLoader().loadAsync('/models/blockout/shogi-blockout.glb');
-    const names = ['Shogi_Warm_Wood', 'Shogi_Dark_Wood', 'Shogi_Floor_Wood'];
+    const names = ['Shogi_Warm_Wood', 'Shogi_Dark_Wood'];
     const meshes = [];
     gltf.scene.traverse(object => { if (object.isMesh) meshes.push(object); });
+    if (meshes.some(mesh => mesh.name.startsWith('Piece_Blockout_') || mesh.name.startsWith('Floor_'))) throw Error('Authoring meshes included in runtime asset');
     return names.map(name => {
       const objects = meshes.filter(mesh => mesh.material.name === name);
       const material = objects[0].material;
@@ -36,7 +37,7 @@ try {
     });
   });
   for (const [index, item] of evidence.entries()) {
-    assert.equal(item.meshes, [5, 26, 33][index], `${item.name} assignments`);
+    assert.equal(item.meshes, [5, 26][index], `${item.name} assignments`);
     assert.ok(item.uv, `${item.name} has UVs on every vertex`);
     assert.equal(item.metallic, 0);
     assert.equal(item.ao, false);
@@ -47,7 +48,7 @@ try {
       assert.equal(map.colorSpace, mapIndex === 0 ? 'srgb' : '');
     }
   }
-  console.log('PASS: browser Three.js decoded all nine embedded PBR maps; color is sRGB, roughness/normal are non-color; 64 wood meshes have UVs, zero metallic and no baked AO.');
+  console.log('PASS: browser Three.js decoded all six embedded PBR maps; color is sRGB, roughness/normal are non-color; 31 wood meshes have UVs, zero metallic and no baked AO.');
 } finally {
   await browser?.close();
   await server.close();

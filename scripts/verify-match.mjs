@@ -78,7 +78,6 @@ try {
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
     assert.equal(geometry.snapshot.rendering.transparent, false);
     assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
-    assert.deepEqual(geometry.snapshot.visibleFloorMeshes, []);
     assert.deepEqual(geometry.snapshot.environment.floorMeshes, ['Terrace_Floor_Planks']);
     assert.equal(geometry.snapshot.environment.asset, '/models/environment/terrace.glb');
     assert.ok(geometry.snapshot.environment.meshes.some(mesh => mesh.name === 'Terrace_Floor_Planks' && mesh.materials.some(material => material.textured && material.clearcoat > 0)));
@@ -95,7 +94,6 @@ try {
     assert.equal(geometry.snapshot.placements.length, 40);
     assert.equal(new Set(geometry.snapshot.loadedIds).size, 15);
     assert.deepEqual(geometry.snapshot.sharedResources, { commonMaterials: 2, commonTextures: 6 });
-    assert.equal(geometry.snapshot.placeholders, 0);
     assert.equal(geometry.snapshot.camera.fov, 30);
     assert.equal(geometry.snapshot.rendering.perspectiveAO, true);
     assert.deepEqual(geometry.snapshot.placements.map(({ id, side, row, col }) => ({ id, side, row, col })), initialPlacements());
@@ -234,7 +232,7 @@ try {
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
   await checkLayout('retina');
   assert.deepEqual(errors, []);
-  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, portraits, frame, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

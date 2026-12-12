@@ -1,4 +1,3 @@
-"""Inspect reopened editable artifact, including real cavity ray intersections."""
 import collections
 import hashlib
 import json
@@ -25,13 +24,13 @@ for image in images:
  if image.name.startswith('Surface_') or image.name in environment_images:
   assert image.filepath=='//'+image.name+'.png'
   assert image.colorspace_settings.name==('sRGB' if image.name.endswith('_Color') else 'Non-Color')
-texts=['generate.py','surface.py','lettering.py','pieces.json','shape-profiles.json','ink-palette.json','README.md','surface-design.md','verify_blender.py']
+texts=['generate.py','surface.py','lettering.py','pieces.json','shape-profiles.json','ink-palette.json','verify_blender.py']
 for name in texts:
  assert bpy.data.texts[name].as_string()==(root/name).read_text(),name
  assert bpy.data.texts[name].filepath=='//'+name
 for name in ('environment_materials.py','wood_chroma.py'):
  assert bpy.data.texts[name].as_string()==(root.parents[1]/name).read_text(),name
- assert bpy.data.texts[name].filepath=='//../../'+name
+ assert bpy.data.texts[name].filepath.replace('\\','/')=='//../../'+name
 scene=bpy.data.scenes['Ichiji_Export'];reports=[]
 assert len(scene.objects)==30
 for piece in pieces:
@@ -75,4 +74,6 @@ for piece in pieces:
   assert abs(area)>1e-12,(id,'collapsed side UV',face.index)
  reports.append(dict(id=id,vertices=len(vertices),polygons=len(m.polygons),watertight=True,oppositeWinding=True,euler=2,maxDepth=max(depths),floorProbes=len(evidence['floorProbes']),raisedCounters=len(evidence['counterProbes']),cutComponents=len(evidence['componentProbes']),dimensions=dims,flatBottom=True,letteringFitUnchanged=True))
 result=dict(ok=True,pieces=reports,packedImages=len(images),sourcePhotoImages=[],portableTexts=texts,geometry='single closed wedge with recessed top; no coincident lettering plane')
-(root/'blender-verification.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+output=root.parents[3]/'test-results/piece-verification'
+output.mkdir(parents=True,exist_ok=True)
+(output/'blender-verification.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
