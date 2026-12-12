@@ -1,14 +1,12 @@
 import './match.css';
 import { createGameScene } from './game-scene.js';
 import { initialPlacements } from './placements.js';
+import { fitStage } from './stage-layout.js';
 
 const surface = document.querySelector('.match-surface');
 const shell = document.querySelector('.stage-shell');
-function fitStage() {
-  surface.style.setProperty('--stage-scale', Math.min(shell.clientWidth / 1600, shell.clientHeight / 900));
-}
-fitStage();
-window.addEventListener('resize', fitStage);
+fitStage(surface, shell);
+window.addEventListener('resize', () => fitStage(surface, shell));
 
 const players = {
   sente: { name: '桜庭 こはる', rank: '初段', time: '10:00' },

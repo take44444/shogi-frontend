@@ -1,3 +1,4 @@
+import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -12,13 +13,7 @@ async function verifyScene() {
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   const snapshot = () => page.evaluate(() => window.introReview.snapshot());
   const first = await snapshot();
-  const presentation = await page.locator('canvas').evaluate(canvas => {
-    const rect = canvas.getBoundingClientRect();
-    const style = getComputedStyle(canvas);
-    return { display: [rect.width, rect.height], css: [parseFloat(style.width), parseFloat(style.height)], buffer: [canvas.width, canvas.height] };
-  });
-  assert.ok(presentation.display.every((size, index) => Math.abs(size - presentation.css[index]) < .02), 'Intro canvas must be presented without CSS stretching');
-  assert.deepEqual(presentation.buffer, presentation.display.map(Math.floor));
+  await assertStagePresentation(page, 'intro desktop');
   assert.equal(first.projection, 'perspective');
   assert.equal(first.background.source, '/artwork/sakura-skyline-v1.png');
   assert.equal(first.background.kind, 'distant-plane');
@@ -68,12 +63,24 @@ async function verifyScene() {
 
   await page.setViewportSize({ width: 844, height: 650 });
   await page.waitForFunction(() => window.introReview.snapshot().viewport.width < 900);
+  await assertStagePresentation(page, 'intro resized');
   const resized = await snapshot();
   assert.ok(Math.abs(resized.viewport.width / resized.viewport.height - 16 / 9) < 0.01);
   assert.ok(resized.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1));
 
   await page.close();
-  const result = { ok: true, poses: ['start', 'middle', 'end'], pause: true, replay: true, naturalCompletion: true, resize: true, skyline: first.background, endCamera: end.camera, browserErrors: [...errors] };
+  const retina = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2 });
+  retina.setDefaultNavigationTimeout(120000);
+  retina.on('pageerror', error => errors.push(error.message));
+  await retina.goto(new URL('/intro.html', server.resolvedUrls.local[0]).href);
+  await retina.waitForFunction(() => window.introReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  assert.equal(await retina.locator('[role="alert"]').count(), 0);
+  await assertStagePresentation(retina, 'intro retina');
+  await retina.locator('#intro-skip').click();
+  assert.equal(await retina.evaluate(() => window.introReview.snapshot().intro.status), 'complete');
+  await retina.locator('#viewport').screenshot({ path: 'test-results/intro-retina.png', timeout: 120000 });
+  await retina.close();
+  const result = { ok: true, poses: ['start', 'middle', 'end'], pause: true, replay: true, naturalCompletion: true, resize: true, viewports: ['1600×1000 DPR1', '844×650 DPR1', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', skyline: first.background, endCamera: end.camera, browserErrors: [...errors] };
   assert.deepEqual(errors, []);
   await fs.writeFile('test-results/intro-scene-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
@@ -126,6 +133,7 @@ let browser;
 const errors = [];
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  await verifyStageLayouts(browser, server.resolvedUrls.local[0], '/intro.html');
   await fs.mkdir('test-results', { recursive: true });
   let scene;
   if (!process.argv.includes('--match')) scene = await verifyScene();

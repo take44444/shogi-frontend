@@ -3,8 +3,8 @@
   "pieces": [
     {
       "id": "King",
-      "vertices": 4109,
-      "polygons": 8147,
+      "vertices": 4309,
+      "polygons": 8352,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -13,17 +13,17 @@
       "raisedCounters": 0,
       "cutComponents": 1,
       "dimensions": [
-        0.8191677927970886,
-        0.9791913330554962,
-        0.21983687579631805
+        0.815422922372818,
+        0.975386768579483,
+        0.21910278499126434
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Jewel",
-      "vertices": 4696,
-      "polygons": 9321,
+      "vertices": 4896,
+      "polygons": 9526,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -32,17 +32,17 @@
       "raisedCounters": 0,
       "cutComponents": 2,
       "dimensions": [
-        0.8191677927970886,
-        0.9791913330554962,
-        0.21983687579631805
+        0.815422922372818,
+        0.975386768579483,
+        0.21910278499126434
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Rook",
-      "vertices": 9372,
-      "polygons": 18673,
+      "vertices": 9572,
+      "polygons": 18878,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -51,17 +51,17 @@
       "raisedCounters": 1,
       "cutComponents": 2,
       "dimensions": [
-        0.7791746258735657,
-        0.9391853511333466,
-        0.21183842420578003
+        0.7754604816436768,
+        0.9353527724742889,
+        0.21111136674880981
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Bishop",
-      "vertices": 7256,
-      "polygons": 14441,
+      "vertices": 7456,
+      "polygons": 14646,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -70,17 +70,17 @@
       "raisedCounters": 3,
       "cutComponents": 2,
       "dimensions": [
-        0.7591782808303833,
-        0.919182151556015,
-        0.20583492517471313
+        0.75548055768013,
+        0.9153344929218292,
+        0.20509207248687744
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Gold",
-      "vertices": 7626,
-      "polygons": 15181,
+      "vertices": 7826,
+      "polygons": 15386,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -89,17 +89,17 @@
       "raisedCounters": 2,
       "cutComponents": 1,
       "dimensions": [
-        0.7391821146011353,
-        0.8991787433624268,
-        0.19984012842178345
+        0.7355014979839325,
+        0.8953152298927307,
+        0.19912070035934448
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Silver",
-      "vertices": 10672,
-      "polygons": 21273,
+      "vertices": 10872,
+      "polygons": 21478,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -108,17 +108,17 @@
       "raisedCounters": 4,
       "cutComponents": 1,
       "dimensions": [
-        0.7191860675811768,
-        0.8791752457618713,
-        0.193836510181427
+        0.715523362159729,
+        0.8752949833869934,
+        0.19310076534748077
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Knight",
-      "vertices": 7463,
-      "polygons": 14855,
+      "vertices": 7663,
+      "polygons": 15060,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -127,17 +127,17 @@
       "raisedCounters": 4,
       "cutComponents": 1,
       "dimensions": [
-        0.67914879322052,
-        0.8393577635288239,
-        0.1858382374048233
+        0.6753184795379639,
+        0.8362596929073334,
+        0.18511025607585907
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Lance",
-      "vertices": 6762,
-      "polygons": 13453,
+      "vertices": 6962,
+      "polygons": 13658,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -146,17 +146,17 @@
       "raisedCounters": 3,
       "cutComponents": 1,
       "dimensions": [
-        0.6391790211200714,
-        0.8193143606185913,
-        0.1798342913389206
+        0.6354845762252808,
+        0.8160200715065002,
+        0.17908859252929688
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Pawn",
-      "vertices": 6825,
-      "polygons": 13579,
+      "vertices": 7025,
+      "polygons": 13784,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -165,17 +165,17 @@
       "raisedCounters": 1,
       "cutComponents": 1,
       "dimensions": [
-        0.5991240739822388,
-        0.7592226266860962,
-        0.16983172297477722
+        0.5951821804046631,
+        0.755512923002243,
+        0.16907450556755066
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Dragon",
-      "vertices": 8474,
-      "polygons": 16877,
+      "vertices": 8674,
+      "polygons": 17082,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -184,17 +184,17 @@
       "raisedCounters": 5,
       "cutComponents": 2,
       "dimensions": [
-        0.7791746258735657,
-        0.9391853511333466,
-        0.21183842420578003
+        0.7754604816436768,
+        0.9353527724742889,
+        0.21111136674880981
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Horse",
-      "vertices": 7325,
-      "polygons": 14579,
+      "vertices": 7525,
+      "polygons": 14784,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -203,17 +203,17 @@
       "raisedCounters": 3,
       "cutComponents": 1,
       "dimensions": [
-        0.7591782808303833,
-        0.919182151556015,
-        0.20583492517471313
+        0.75548055768013,
+        0.9153344929218292,
+        0.20509207248687744
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "PromotedSilver",
-      "vertices": 4965,
-      "polygons": 9859,
+      "vertices": 5165,
+      "polygons": 10064,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -222,17 +222,17 @@
       "raisedCounters": 0,
       "cutComponents": 1,
       "dimensions": [
-        0.7191860675811768,
-        0.8791752457618713,
-        0.193836510181427
+        0.715523362159729,
+        0.8752949833869934,
+        0.19310076534748077
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "PromotedKnight",
-      "vertices": 6884,
-      "polygons": 13697,
+      "vertices": 7084,
+      "polygons": 13902,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -241,17 +241,17 @@
       "raisedCounters": 1,
       "cutComponents": 3,
       "dimensions": [
-        0.67914879322052,
-        0.8393577635288239,
-        0.1858382374048233
+        0.6753184795379639,
+        0.8362596929073334,
+        0.18511025607585907
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "PromotedLance",
-      "vertices": 5188,
-      "polygons": 10305,
+      "vertices": 5388,
+      "polygons": 10510,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -260,17 +260,17 @@
       "raisedCounters": 1,
       "cutComponents": 1,
       "dimensions": [
-        0.6391790211200714,
-        0.8193143606185913,
-        0.1798342913389206
+        0.6354845762252808,
+        0.8160200715065002,
+        0.17908859252929688
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true
     },
     {
       "id": "Tokin",
-      "vertices": 2834,
-      "polygons": 5597,
+      "vertices": 3034,
+      "polygons": 5802,
       "watertight": true,
       "oppositeWinding": true,
       "euler": 2,
@@ -279,9 +279,9 @@
       "raisedCounters": 0,
       "cutComponents": 1,
       "dimensions": [
-        0.5991240739822388,
-        0.7592226266860962,
-        0.16983172297477722
+        0.5951821804046631,
+        0.755512923002243,
+        0.16907450556755066
       ],
       "flatBottom": true,
       "letteringFitUnchanged": true

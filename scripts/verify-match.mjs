@@ -1,3 +1,4 @@
+import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -11,6 +12,7 @@ await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  await verifyStageLayouts(browser, server.resolvedUrls.local[0], '/');
   let page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   page.setDefaultNavigationTimeout(120000);
   const errors = [];
@@ -72,13 +74,7 @@ try {
       });
       return { decorations, portraits: [...document.querySelectorAll('.portrait')].map(slot => ({ slot: rect(slot), image: rect(slot.querySelector('img')), card: rect(slot.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect), meshes: snapshot.framedMeshes.map(mesh => ({ name: mesh.name, left: Math.min(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), right: Math.max(...mesh.corners.map(([x]) => canvas.left + (x + 1) * canvas.width / 2)), top: Math.min(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)), bottom: Math.max(...mesh.corners.map(([, y]) => canvas.top + (1 - y) * canvas.height / 2)) })) };
     });
-    const presentation = await page.locator('canvas').evaluate(canvas => {
-      const style = getComputedStyle(canvas);
-      const rect = canvas.getBoundingClientRect();
-      return { display: [rect.width, rect.height], css: [parseFloat(style.width), parseFloat(style.height)], buffer: [canvas.width, canvas.height], expectedBuffer: [Math.floor(rect.width * devicePixelRatio), Math.floor(rect.height * devicePixelRatio)] };
-    });
-    assert.ok(presentation.display.every((size, index) => Math.abs(size - presentation.css[index]) < .02), `${label}: CSS must not stretch the rendered canvas. Display ${presentation.display}, CSS ${presentation.css}`);
-    assert.deepEqual(presentation.buffer, presentation.expectedBuffer, `${label}: canvas buffer must match displayed size and DPR`);
+    await assertStagePresentation(page, label);
     assert.ok(Math.abs(geometry.snapshot.viewport.width / geometry.snapshot.viewport.height - 16 / 9) < .01);
     assert.equal(geometry.snapshot.rendering.transparent, false);
     assert.equal(geometry.snapshot.rendering.clearAlpha, 1);
@@ -136,11 +132,11 @@ try {
       dialog.showModal();
       const stage = document.querySelector('.match-stage').getBoundingClientRect();
       const bounds = dialog.getBoundingClientRect();
-      const result = { width: bounds.width / stage.width, height: bounds.height / stage.height, x: (bounds.left + bounds.width / 2 - stage.left) / stage.width, y: (bounds.top + bounds.height / 2 - stage.top) / stage.height };
+      const result = { width: bounds.width / stage.width, height: bounds.height / stage.height, centerOffset: [bounds.left + bounds.width / 2 - stage.left - stage.width / 2, bounds.top + bounds.height / 2 - stage.top - stage.height / 2].map(value => value * devicePixelRatio), dpr: devicePixelRatio };
       dialog.close();
       return result;
     });
-    assert.ok(Math.abs(modal.x - .5) < .001 && Math.abs(modal.y - .5) < .001, `${label}: dialog is not centered on the stage`);
+    assert.ok(modal.centerOffset.every(value => Math.abs(value) < .5 + modal.dpr / 64 + .001), `${label}: dialog must stay centered within half a physical pixel of the stage`);
     if (label === 'desktop') referenceModal = modal;
     else for (const key of ['width', 'height']) assert.ok(Math.abs(modal[key] - referenceModal[key]) < .001, `${label}: dialog changed scale`);
     const current = await page.evaluate(() => window.matchPreview.snapshot());
@@ -238,7 +234,7 @@ try {
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
   await checkLayout('retina');
   assert.deepEqual(errors, []);
-  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
