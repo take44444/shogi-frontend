@@ -59,7 +59,7 @@ try {
   assert.throws(() => verify(missing), { code: 'ERR_ASSERTION' }, 'Missing material negative control');
   await fs.mkdir('test-results', { recursive: true });
   await fs.writeFile('test-results/wood-chroma.json', JSON.stringify({ ok: true, source: reference.source, materials: actual, negativeControls: 5 }, null, 2) + '\n');
-  console.log('PASS: 29 browser-decoded materials match material reference; all basecolor, roughness, normal pixels and PBR properties match; 5 negative controls rejected.');
+  console.log('PASS: 28 browser-decoded materials match material reference; all basecolor, roughness, normal pixels and PBR properties match; 5 negative controls rejected.');
 } finally {
   await browser?.close();
   await server.close();

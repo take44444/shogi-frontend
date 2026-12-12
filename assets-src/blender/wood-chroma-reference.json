@@ -238,37 +238,6 @@
       "roughnessMap": null,
       "normalMap": null
     },
-    "Shogi_Floor_Wood": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0,
-        "envMapIntensity": 1
-      },
-      "color": [
-        1,
-        1,
-        1
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "c1aeadc41566f2537c97724c3add6d78200414586d74353defbd85fdaf06d508"
-      },
-      "roughnessMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "82691371e8317cc3a07291b3c2d4caf32f1da34054e16c47d7208e9a87b91c45"
-      },
-      "normalMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "8a4f7218bfc78576aa9f3acb247ab847216ac14c00aee7781add87bd16398ca4"
-      }
-    },
     "Shogi_Dark_Wood": {
       "properties": {
         "roughness": 1,
