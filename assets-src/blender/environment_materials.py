@@ -3,10 +3,16 @@ from pathlib import Path
 import struct
 import tempfile
 import zlib
+import runpy
 
 import bpy
 import numpy as np
 
+
+if Path(__file__).is_file():
+    transform_rgb8 = runpy.run_path(str(Path(__file__).resolve().parent / "wood_chroma.py"))["transform_rgb8"]
+else:
+    transform_rgb8 = bpy.data.texts["wood_chroma.py"].as_module().transform_rgb8
 
 CM = 9.6 / 33
 ENVIRONMENT_MATERIALS = {
@@ -73,11 +79,15 @@ def wood_material(name, recipe):
             if previous is not None:
                 bpy.data.images.remove(previous)
             path = Path(directory) / (image_name + '.png')
-            png(path, np.rint(values * 255).astype(np.uint8))
+            pixels = np.rint(values * 255).astype(np.uint8)
+            if role == "Color":
+                pixels = transform_rgb8(pixels, name)
+            png(path, pixels)
             image = bpy.data.images.load(str(path), check_existing=False)
             image.name = image_name
             image.colorspace_settings.name = 'sRGB' if role == 'Color' else 'Non-Color'
             image.pack()
+            image.filepath_raw = "//" + image_name + ".png"
             texture = nodes.new('ShaderNodeTexImage')
             texture.image = image
             texture.extension = 'REPEAT'
@@ -142,6 +152,14 @@ def apply_environment_materials(scene):
         obj.data.materials.append(materials[name])
         wood_uvs(obj)
         updated.append(obj.name)
+    if Path(__file__).is_file():
+        for filename in ("environment_materials.py", "wood_chroma.py"):
+            existing = bpy.data.texts.get(filename)
+            if existing:
+                bpy.data.texts.remove(existing)
+            text = bpy.data.texts.load(str(Path(__file__).resolve().with_name(filename)))
+            text.filepath = "//" + filename
+            text.use_fake_user = True
     return updated
 
 

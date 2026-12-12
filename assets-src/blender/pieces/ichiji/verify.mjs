@@ -55,8 +55,8 @@ try{
    const px=(wx-fit.planeBounds[0])/fit.unitsPerPixel-.5,py=(wy-fit.planeBounds[1])/fit.unitsPerPixel-.5;
    function sourceAlpha(dx,dy){const xx=Math.floor(px)+dx,yy=Math.floor(py)+dy,w=Math.round((u[2]-u[0])*atlas.w),h=Math.round((u[3]-u[1])*atlas.h);if(xx<0||yy<0||xx>=w||yy>=h)return 0;const ax=Math.round(u[0]*atlas.w)+xx,ay=atlas.h-1-Math.round(u[1]*atlas.h)-yy;return atlas.data[(ay*atlas.w+ax)*4+3]/255;}
    const tx=px-Math.floor(px),ty=py-Math.floor(py),coverage=(sourceAlpha(0,0)*(1-tx)+sourceAlpha(1,0)*tx)*(1-ty)+(sourceAlpha(0,1)*(1-tx)+sourceAlpha(1,1)*tx)*ty;
-   const blue=tex.data[(y*tex.w+x)*4+2]/255;
-   if(blue<.43*(1-coverage)-.008||blue>.50*(1-coverage)+.008)throw Error(piece.id+': composite silhouette differs from canonical native alpha');coverageProbes++;
+   const encodedCoverage=(Math.round(.46*255)-rough.data[(y*tex.w+x)*4+1])/(Math.round(.46*255)-Math.round(.18*255));
+   if(Math.abs(encodedCoverage-coverage)>1/(Math.round(.46*255)-Math.round(.18*255)))throw Error(piece.id+': composite silhouette differs from canonical native alpha');coverageProbes++;
    const ax=Math.round(u[0]*atlas.w+px),ay=atlas.h-1-Math.round(u[1]*atlas.h+py);
    if(ax<1||ay<1||ax>=atlas.w-1||ay>=atlas.h-1)continue;
    let full=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(atlas.data[((ay+dy)*atlas.w+ax+dx)*4+3]!==255)full=false;

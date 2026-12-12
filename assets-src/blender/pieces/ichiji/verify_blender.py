@@ -29,6 +29,9 @@ texts=['generate.py','surface.py','lettering.py','pieces.json','shape-profiles.j
 for name in texts:
  assert bpy.data.texts[name].as_string()==(root/name).read_text(),name
  assert bpy.data.texts[name].filepath=='//'+name
+for name in ('environment_materials.py','wood_chroma.py'):
+ assert bpy.data.texts[name].as_string()==(root.parents[1]/name).read_text(),name
+ assert bpy.data.texts[name].filepath=='//../../'+name
 scene=bpy.data.scenes['Ichiji_Export'];reports=[]
 assert len(scene.objects)==30
 for piece in pieces:
