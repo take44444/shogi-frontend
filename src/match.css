@@ -3,7 +3,7 @@
 body { margin: 0; }
 p, h1, h2 { margin: 0; }
 .stage-shell { height: 100svh; position: relative; overflow: hidden; }
-.match-surface { width: calc(1600px * var(--stage-scale, 1)); height: calc(900px * var(--stage-scale, 1)); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.match-surface { width: calc(1600px * var(--stage-scale, 1)); height: calc(900px * var(--stage-scale, 1)); position: absolute; left: 0; top: 0; }
 .match-stage { width: 1600px; height: 900px; position: absolute; left: 0; top: 0; transform-origin: top left; transform: scale(var(--stage-scale, 1)); font-size: 16px; pointer-events: none; }
 .match-stage button, .match-stage dialog, #loading { pointer-events: auto; }
 #viewport { position: absolute; inset: 0; }

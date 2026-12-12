@@ -132,11 +132,11 @@ try {
       dialog.showModal();
       const stage = document.querySelector('.match-stage').getBoundingClientRect();
       const bounds = dialog.getBoundingClientRect();
-      const result = { width: bounds.width / stage.width, height: bounds.height / stage.height, x: (bounds.left + bounds.width / 2 - stage.left) / stage.width, y: (bounds.top + bounds.height / 2 - stage.top) / stage.height };
+      const result = { width: bounds.width / stage.width, height: bounds.height / stage.height, centerOffset: [bounds.left + bounds.width / 2 - stage.left - stage.width / 2, bounds.top + bounds.height / 2 - stage.top - stage.height / 2].map(value => value * devicePixelRatio), dpr: devicePixelRatio };
       dialog.close();
       return result;
     });
-    assert.ok(Math.abs(modal.x - .5) < .001 && Math.abs(modal.y - .5) < .001, `${label}: dialog is not centered on the stage`);
+    assert.ok(modal.centerOffset.every(value => Math.abs(value) < .5 + modal.dpr / 64 + .001), `${label}: dialog must stay centered within half a physical pixel of the stage`);
     if (label === 'desktop') referenceModal = modal;
     else for (const key of ['width', 'height']) assert.ok(Math.abs(modal[key] - referenceModal[key]) < .001, `${label}: dialog changed scale`);
     const current = await page.evaluate(() => window.matchPreview.snapshot());
@@ -234,7 +234,7 @@ try {
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
   await checkLayout('retina');
   assert.deepEqual(errors, []);
-  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
+  const result = { ok: true, portraits, frame, visibleFloorMeshes: desktop.snapshot.visibleFloorMeshes, environment: desktop.snapshot.environment, viewports: ['1600×900', '1920×912', '1200×800', '640×980', '390×844', '844×390', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR, pointer selection at each size', cardMeshOverlap: false, dialog: 'keyboard cancel, Escape and confirm', clocks: 'fixed demo', failure: 'visible, action disabled', browserErrors: errors };
   await fs.writeFile('test-results/match-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

@@ -2,6 +2,7 @@ import './match.css';
 import './intro.css';
 import { createGameScene } from './game-scene.js';
 import { initialPlacements } from './placements.js';
+import { fitStage } from './stage-layout.js';
 
 const surface = document.querySelector('.match-surface');
 const shell = document.querySelector('.stage-shell');
@@ -11,11 +12,8 @@ const pause = document.querySelector('#intro-pause');
 const skip = document.querySelector('#intro-skip');
 const progress = document.querySelector('#intro-progress');
 const position = document.querySelector('#intro-position');
-function fitStage() {
-  surface.style.setProperty('--stage-scale', Math.min(shell.clientWidth / 1600, shell.clientHeight / 900));
-}
-fitStage();
-window.addEventListener('resize', fitStage);
+fitStage(surface, shell);
+window.addEventListener('resize', () => fitStage(surface, shell));
 
 function updateIntro(intro) {
   progress.value = intro.progress;

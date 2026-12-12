@@ -27,7 +27,7 @@ export async function assertStagePresentation(page, label, { rendered = true } =
   assert.ok(presentation.center.every((coordinate, index) => Math.abs(coordinate - presentation.shellCenter[index]) * presentation.dpr < .5 + tolerance), `${label}: canvas must stay centered within half a physical pixel`);
   assert.equal(presentation.transform, 'none', `${label}: surface must not transform the rendered canvas`);
   assert.ok(presentation.display.every((size, index) => Math.abs(size - presentation.css[index]) < .02), `${label}: CSS must not stretch the rendered canvas`);
-  if (rendered) assert.deepEqual(presentation.buffer, presentation.display.map(size => Math.floor(size * presentation.dpr)), `${label}: canvas buffer must match displayed size and DPR`);
+  if (rendered) assert.deepEqual(presentation.buffer, presentation.display.map(size => Math.floor(size * Math.min(presentation.dpr, 2))), `${label}: canvas buffer must match displayed size and DPR`);
   return presentation;
 }
 

@@ -37,6 +37,8 @@ npm run verify:lighting
 npm run verify:materials
 ```
 
+`node scripts/verify-stage-layout.mjs` と `node scripts/verify-stage-layout.mjs --intro` は3Dアセットを読み込まず、実際のページでcanvasの配置を確認します。DPR 1・2・1.25と小数位置の親要素で、左上の物理ピクセル境界と中央配置を確認します。
+
 既存のChromiumを使う場合は `CHROMIUM_PATH=/path/to/chromium npm run verify:match` を実行します。
 `verify:environment` は3D空間の寸法、灯籠の支柱、床の材質と実際の照明・反射、対局用と全景の静止視点を確認します。
 `verify:match` は全15種の読み込み、初期配置40枚、盤と駒台の収まり、対局プレビューの画面幅変更、盤・駒台とカード・投了ボタンの非重複、キーボードでの投了確認、読み込み失敗を確認します。

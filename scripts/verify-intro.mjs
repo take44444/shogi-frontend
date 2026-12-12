@@ -69,7 +69,18 @@ async function verifyScene() {
   assert.ok(resized.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1));
 
   await page.close();
-  const result = { ok: true, poses: ['start', 'middle', 'end'], pause: true, replay: true, naturalCompletion: true, resize: true, skyline: first.background, endCamera: end.camera, browserErrors: [...errors] };
+  const retina = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2 });
+  retina.setDefaultNavigationTimeout(120000);
+  retina.on('pageerror', error => errors.push(error.message));
+  await retina.goto(new URL('/intro.html', server.resolvedUrls.local[0]).href);
+  await retina.waitForFunction(() => window.introReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  assert.equal(await retina.locator('[role="alert"]').count(), 0);
+  await assertStagePresentation(retina, 'intro retina');
+  await retina.locator('#intro-skip').click();
+  assert.equal(await retina.evaluate(() => window.introReview.snapshot().intro.status), 'complete');
+  await retina.locator('#viewport').screenshot({ path: 'test-results/intro-retina.png', timeout: 120000 });
+  await retina.close();
+  const result = { ok: true, poses: ['start', 'middle', 'end'], pause: true, replay: true, naturalCompletion: true, resize: true, viewports: ['1600×1000 DPR1', '844×650 DPR1', '844×650 DPR2'], canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', skyline: first.background, endCamera: end.camera, browserErrors: [...errors] };
   assert.deepEqual(errors, []);
   await fs.writeFile('test-results/intro-scene-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
