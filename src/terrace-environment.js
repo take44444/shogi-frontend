@@ -12,6 +12,7 @@ export function createTerraceEnvironment(asset) {
     if (object.name === 'Terrace_Floor_Planks') floorMeshes.push(object);
   });
   const floorMaterials = [...new Set(floorMeshes.flatMap(mesh => Array.isArray(mesh.material) ? mesh.material : [mesh.material]))];
+  for (const material of floorMaterials) material.color.setRGB(0.24, 0.22, 0.85);
   const roughnessTextureEvidence = floorMaterials.map(material => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 16;
