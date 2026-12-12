@@ -18,6 +18,7 @@ surface_spec = importlib.util.spec_from_file_location("ichiji_surface", ROOT / "
 surface = importlib.util.module_from_spec(surface_spec)
 surface_spec.loader.exec_module(surface)
 import numpy as np
+wood_chroma = runpy.run_path(str(ROOT.parents[1] / "wood_chroma.py"))
 from mathutils.geometry import delaunay_2d_cdt
 from mathutils import Vector as V2
 
@@ -99,7 +100,7 @@ def piece_body(scene, piece, profile, material):
     return body
 
 
-def generated_image(name, data, color_space):
+def generated_image(name, data, color_space, material=None, roughness=None, pigment=(0, 0, 0)):
     h, w = data.shape[:2]
     rgba = np.ones((h,w,4), dtype=np.float32)
     if data.ndim == 2:
@@ -113,6 +114,12 @@ def generated_image(name, data, color_space):
     image.filepath_raw = str(ROOT / (name + ".png"))
     image.file_format = "PNG"
     image.save()
+    if material is not None:
+        path = ROOT / (name + ".png")
+        pixels = wood_chroma["read_png"](path)
+        rough = wood_chroma["read_png"](ROOT / (roughness.name + ".png")) if roughness else None
+        wood_chroma["write_png"](path, wood_chroma["transform_rgb8"](pixels, material, rough, pigment))
+        image.reload()
     image.pack()
     image.filepath_raw = "//" + name + ".png"
     return image
@@ -234,8 +241,9 @@ def bake_pair(pair,piece,profile,atlas,fit,pigment,wood_material,end_material):
     aw,ah=atlas.size;u0,v0,u1,v1=piece['atlasUVBounds']
     alpha=np.array(atlas.pixels[:],dtype=float).reshape(ah,aw,4)[round(v0*ah):round(v1*ah),round(u0*aw):round(u1*aw),3]
     color,rough,normal,material_evidence=surface.bake_maps(piece,profile,fit,alpha,pigment)
-    maps=[generated_image('Surface_'+piece['id']+suffix,data,space) for suffix,data,space in
-          (('_Color',color,'sRGB'),('_Roughness',rough,'Non-Color'),('_Normal',normal,'Non-Color'))]
+    rough_image=generated_image('Surface_'+piece['id']+'_Roughness',rough,'Non-Color')
+    maps=[generated_image('Surface_'+piece['id']+'_Color',color,'sRGB','Carved_'+piece['id'],rough_image,pigment),
+          rough_image,generated_image('Surface_'+piece['id']+'_Normal',normal,'Non-Color')]
     mat=surface_material('Carved_'+piece['id'],*maps)
     mesh=pair[1].data
     mesh.materials[0]=wood_material;mesh.materials[1]=mat;mesh.materials[2]=end_material
@@ -276,7 +284,7 @@ def preflight(pairs,profiles,pieces):
 def bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb):
     dummy_fit=dict(fits["Pawn"],planeBounds=[100,100,101,101])
     wood_color,wood_rough,wood_normal,_=surface.bake_maps(pieces[0],profiles[pieces[0]["shapeProfile"]],dummy_fit,np.zeros((2,2)),[0,0,0])
-    wood_maps=[generated_image("Surface_Wood"+suffix,data,space) for suffix,data,space in
+    wood_maps=[generated_image("Surface_Wood"+suffix,data,space,"Honey_Wood" if suffix=="_Color" else None) for suffix,data,space in
                (("_Color",wood_color,"sRGB"),("_Roughness",wood_rough,"Non-Color"),("_Normal",wood_normal,"Non-Color"))]
     wood_material=surface_material("Honey_Wood",*wood_maps)
     end_color=np.empty_like(wood_color);end_color[:]=[.855,.719,.468]
@@ -284,7 +292,7 @@ def bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb):
     ex,ez=np.meshgrid(q-.5,q*.23)
     rings=np.sin(np.sqrt((ex+.7)**2+(ez+.35)**2)*900)*.012
     end_color+=rings[:,:,None]*np.array([1,.8,.6])
-    end_maps=[generated_image("Surface_Endgrain"+suffix,data,space) for suffix,data,space in
+    end_maps=[generated_image("Surface_Endgrain"+suffix,data,space,"Honey_Endgrain" if suffix=="_Color" else None) for suffix,data,space in
               (("_Color",end_color,"sRGB"),("_Roughness",wood_rough,"Non-Color"),("_Normal",np.dstack([np.full_like(ex,.5),np.full_like(ex,.5),np.ones_like(ex)]),"Non-Color"))]
     end_material=surface_material("Honey_Endgrain",*end_maps)
     for piece in pieces:
@@ -418,6 +426,13 @@ def generate(geometry_only=False):
     lighting_text = bpy.data.texts.load(str(ROOT.parents[1] / "preview_lighting.py"))
     lighting_text.filepath = "//../../preview_lighting.py"
     lighting_text.use_fake_user = True
+    for filename in ("wood_chroma.py", "environment_materials.py"):
+        existing = bpy.data.texts.get(filename)
+        if existing:
+            bpy.data.texts.remove(existing)
+        text = bpy.data.texts.load(str(ROOT.parents[1] / filename))
+        text.filepath = "//../../" + filename
+        text.use_fake_user = True
     atlas.filepath_raw = "//glyph-atlas.png"
     bpy.context.window.scene = closeup
     for area in bpy.context.screen.areas:

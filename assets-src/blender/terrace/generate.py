@@ -369,6 +369,12 @@ def build():
     scene['centimeters_to_world']=CM
     scene['floor_height_cm']=-25
     scene['room_dimensions_cm']=[WIDTH,DEPTH,180]
+    for path in (Path(__file__), HERE.parent/'environment_materials.py', HERE.parent/'wood_chroma.py'):
+        existing=bpy.data.texts.get(path.name)
+        if existing:bpy.data.texts.remove(existing)
+        text=bpy.data.texts.load(str(path))
+        text.filepath='//'+('' if path.parent==HERE else '../')+path.name
+        text.use_fake_user=True
     blend=HERE/'terrace.blend'
     bpy.ops.wm.save_as_mainfile(filepath=str(blend),check_existing=False)
     target=ROOT/'public/models/environment/terrace.glb'
