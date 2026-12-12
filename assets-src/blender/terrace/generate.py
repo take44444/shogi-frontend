@@ -382,7 +382,6 @@ def build():
     bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,export_extras=True)
     recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'craft':CRAFT,'floorMaterial':{'name':floor.name,'roughness':.38,'clearcoat':.28,'clearcoatRoughness':.34},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ff9d60','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
     (HERE/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
-    (target.parent/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     print(json.dumps({'blend':str(blend),'glb':str(target),'groups':len(GROUPS),'lanterns':len(lamps),'floorHeight':FLOOR}))
 
 

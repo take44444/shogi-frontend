@@ -1,5 +1,5 @@
 {
-  "source": "5bec824 plus selected color-saturation/saturation.js PRESETS.strong; browser decoded RGBA8",
+  "source": "Browser-decoded RGBA8 and PBR material reference",
   "materials": {
     "Terrace_Dark_Wood": {
       "properties": {

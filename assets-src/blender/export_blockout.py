@@ -1,4 +1,3 @@
-"""Export the active studio's ASSET_ collections, excluding preview helpers."""
 
 from pathlib import Path
 
