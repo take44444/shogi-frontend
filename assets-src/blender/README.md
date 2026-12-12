@@ -86,3 +86,27 @@ runpy.run_path(str(studio_dir / "export_blockout.py"))["export_blockout"]()
 作成済みの作業ファイルを開くたびに実行する必要はありません。
 
 詳しい保存先、コレクション、座標の規約は [制作設定](studio-reference.md) を参照してください。
+
+## 選択済みの木材色を焼き直す
+
+盤、駒、床、駒台は、選択済みの STRONG 試作と同じ彩度を使います。
+[対局画面の確認画像](../../docs/images/strong-wood-match.png)は、標準の40枚配置を1600 × 900、DPR 1で表示しています。
+`wood_chroma.py` はsRGBの8ビット色画像をOKLabへ変換し、明度と色相を保って彩度を上げます。
+倍率は盤1.42、駒1.24、露台の床1.32、駒台1.36です。色域を超える画素は9回の二分探索で倍率を下げます。
+文字面は保存済みの粗さ画像から漆の被覆率を求め、木地だけを変換して元の黒・朱を戻します。
+被覆率0.98以上の画素は元の色を保持します。
+色画像は元の数式から作り直してから1回だけ変換します。生成済みの色画像を入力にはしません。
+
+形状を保持して材質とGLBを更新するには、リポジトリのルートで次を実行します。
+
+```sh
+blender --background assets-src/blender/shogi-assets.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
+blender --background assets-src/blender/terrace/terrace.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
+blender --background assets-src/blender/pieces/ichiji/ichiji.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
+node assets-src/blender/verify_wood_chroma.mjs
+```
+
+`verify_wood_chroma.mjs` は全15種の駒を含む実際のGLBをブラウザで復号します。
+`wood-chroma-reference.json` は選択した試作から独立に採取したRGBA8のSHA-256とPBR設定です。
+色、粗さ、法線の全画素とPBR設定を照合し、変換対象外の露台材も確認します。
+`pieces/ichiji/verify.mjs` は元アトラスの被覆率、黒・朱の画素、実際の彫りを検証します。
