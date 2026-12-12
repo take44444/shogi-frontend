@@ -1,5 +1,3 @@
-__pycache__/
 *.log
-*.blend[0-9]*
 /references/*
 !/references/manifest.json

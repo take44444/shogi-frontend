@@ -8,6 +8,8 @@ from mathutils import Vector
 
 ROOT = Path(bpy.path.abspath(__file__)).resolve().parent
 EXPORT = ROOT.parents[3] / "public/models/pieces/ichiji"
+OUTPUT = ROOT.parents[3] / "test-results/piece-generation"
+OUTPUT.mkdir(parents=True, exist_ok=True)
 apply_preview_lighting = runpy.run_path(str(ROOT.parents[1] / "preview_lighting.py"))["apply_preview_lighting"]
 import importlib.util
 
@@ -111,13 +113,13 @@ def generated_image(name, data, color_space, material=None, roughness=None, pigm
     image = bpy.data.images.new(name, width=w, height=h, alpha=False)
     image.colorspace_settings.name = color_space
     image.pixels.foreach_set(rgba.reshape(-1))
-    image.filepath_raw = str(ROOT / (name + ".png"))
+    image.filepath_raw = str(OUTPUT / (name + ".png"))
     image.file_format = "PNG"
     image.save()
     if material is not None:
-        path = ROOT / (name + ".png")
+        path = OUTPUT / (name + ".png")
         pixels = wood_chroma["read_png"](path)
-        rough = wood_chroma["read_png"](ROOT / (roughness.name + ".png")) if roughness else None
+        rough = wood_chroma["read_png"](OUTPUT / (roughness.name + ".png")) if roughness else None
         wood_chroma["write_png"](path, wood_chroma["transform_rgb8"](pixels, material, rough, pigment))
         image.reload()
     image.pack()
@@ -277,7 +279,7 @@ def preflight(pairs,profiles,pieces):
             assert hit is not None and top_z(profile,y)-hit.z>probe['expectedDepth']*.5,(piece['id'],'uncut native component',probe)
         assert evidence['contourMaxDeviationPx']<=surface.SPEC['contourTolerancePx']
         reports.append(dict(id=piece['id'],**evidence,watertight=True,winding=True,euler=2))
-    (ROOT/'surface-geometry.json').write_text(json.dumps(dict(ok=True,pieces=reports),indent=2)+'\n',encoding='utf-8',newline='\n')
+    (OUTPUT/'surface-geometry.json').write_text(json.dumps(dict(ok=True,pieces=reports),indent=2)+'\n',encoding='utf-8',newline='\n')
     return reports
 
 
@@ -304,7 +306,7 @@ def render_macro(source,pairs):
     clone_pair(macro,pairs["Bishop"],"Macro_Bishop",(-.49,0,0))
     clone_pair(macro,pairs["Horse"],"Macro_Horse",(.49,0,0))
     camera_at(macro,"Macro_Camera",(0,0,.12),5,math.radians(38),1.95)
-    render_settings(macro,1600,1100,ROOT / "carved-macro.png", rig_scale=.32)
+    render_settings(macro,1600,1100,OUTPUT / "carved-macro.png", rig_scale=.32)
     bpy.context.window.scene=macro
     bpy.ops.render.render(write_still=True)
 
@@ -363,7 +365,6 @@ def generate(geometry_only=False):
     atlas.use_fake_user = True
     alpha = list(atlas.pixels)[3::4]
     fits = {p["id"]: lettering.fit_lettering(p, profiles[p["shapeProfile"]], tuple(atlas.size), alpha) for p in pieces}
-    (ROOT / "lettering-evidence.json").write_text(json.dumps(fits, indent=2) + "\n", encoding="utf-8", newline="\n")
     scene = bpy.data.scenes.new("Ichiji_Export")
     bpy.context.window.scene = scene
     sample = source.objects["Piece_Blockout_Black_00"]
@@ -388,7 +389,7 @@ def generate(geometry_only=False):
     shader.inputs["Base Color"].default_value = (.33, .25, .17, 1)
     mesh_object(closeup, "Closeup_Background", [(-8, -8, -.01), (8, -8, -.01), (8, 8, -.01), (-8, 8, -.01)], material=mat)
     camera_at(closeup, "Closeup_Camera", (0, 0, 0), 12, math.radians(65), 5.6)
-    render_settings(closeup, 1800, 1350, ROOT / "all-pieces.png", rig_scale=1.25)
+    render_settings(closeup, 1800, 1350, OUTPUT / "all-pieces.png", rig_scale=1.25)
     bpy.context.window.scene = closeup
     bpy.ops.render.render(write_still=True)
     game = bpy.data.scenes.new("Ichiji_Game_Preview")
@@ -404,7 +405,7 @@ def generate(geometry_only=False):
         clone_pair(game, pairs[id], "Game_" + original.name, original.location.copy(), original.rotation_euler.z)
     for i, piece in enumerate(pieces[9:]):
         clone_pair(game, pairs[piece["id"]], "Game_" + piece["id"], (i - 2.5, 0, .025))
-    render_settings(game, 1600, 900, ROOT / "game-camera.png")
+    render_settings(game, 1600, 900, OUTPUT / "game-camera.png")
     bpy.context.window.scene = game
     bpy.ops.render.render(write_still=True)
     render_macro(source,pairs)
@@ -413,7 +414,7 @@ def generate(geometry_only=False):
                 "coordinates": {"cellWidth": 1, "up": "+Y", "tip": "-Z", "origin": "bottom", "placementHeight": .025},
                 "atlas": {"embeddedInGlb": False, "role": "immutable source mask; generated composite maps embedded", "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "shapeProfiles": profiles, "surfaceSpec": surface.SPEC, "surfaceEvidence": {id: json.loads(pair[0]["surface_evidence"]) for id,pair in pairs.items()}, "inkPalette": palette, "inkRoles": {p["id"]: "promoted" if p["id"] in promoted_ids else "normal" for p in pieces}, "letteringFits": fits, "pieces": pieces}
     (EXPORT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    for filename in ("generate.py", "surface.py", "lettering.py", "pieces.json", "shape-profiles.json", "ink-palette.json", "README.md", "surface-design.md", "verify_blender.py"):
+    for filename in ("generate.py", "surface.py", "lettering.py", "pieces.json", "shape-profiles.json", "ink-palette.json", "verify_blender.py"):
         existing = bpy.data.texts.get(filename)
         if existing:
             bpy.data.texts.remove(existing)

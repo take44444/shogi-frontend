@@ -71,7 +71,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
   scene.add(lights);
   for (const root of roots) root.traverse(object => {
     if (!object.isMesh) return;
-    object.castShadow = !object.name.startsWith('Board_Grid_') && !object.name.startsWith('Floor_');
+    object.castShadow = !object.name.startsWith('Board_Grid_');
     object.receiveShadow = true;
   });
 

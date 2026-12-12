@@ -62,7 +62,7 @@ def rebake_wood():
                                       export_cameras=False, export_lights=False, export_animations=False,
                                       export_image_format='AUTO')
         for name in ('generate.py', 'surface.py', 'lettering.py', 'pieces.json', 'shape-profiles.json',
-                     'ink-palette.json', 'README.md', 'surface-design.md', 'verify_blender.py'):
+                     'ink-palette.json', 'verify_blender.py'):
             sync_text(pieces_root / name, '//' + name)
         for name in ('environment_materials.py', 'wood_chroma.py'):
             sync_text(ROOT / name, '//../../' + name)

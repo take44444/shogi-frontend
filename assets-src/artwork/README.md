@@ -1,39 +1,12 @@
-# 対局画面の背景と人物画像
+# 画像の制作元
 
-対局画面の基準は1600 × 900、透視投影、仰角67度です。
-盤・駒・駒台と空間は3Dで描画します。現在の背景の制作は [3Dの露台](../blender/terrace/README.md) を参照してください。
+次の画像は組み込みの画像生成ツールで制作しました。人物は架空の成人です。
 
-## 導入用の遠景
+| 画像 | 生成時の指示 |
+| --- | --- |
+| `public/artwork/sakura-skyline-v1.png` | [skyline-prompt.txt](skyline-prompt.txt) |
+| `public/artwork/koharu-portrait-v1.png` | [koharu-prompt.txt](koharu-prompt.txt) |
+| `public/artwork/shion-portrait-v1.png` | [shion-prompt.txt](shion-prompt.txt) |
 
-`public/artwork/sakura-skyline-v1.png` は、夕景の和風都市、桜、山、滝を描いた2:1のパノラマ画像です。
-組み込みの画像生成ツールで新規制作しました。生成時の指示全文は [skyline-prompt.txt](skyline-prompt.txt) に保存しています。
-盤、人物、床、露台は画像に含めていません。
-Three.jsで遠方の広い面に画像を配置し、今回の導入軌道で見える範囲を覆います。全球の背景にすると画像の一部が拡大されるため、街並みの細部を残せる面への配置を採用しました。
-遠景は今回の導入軌道に合わせた配置です。全周を自由に見渡すための背景ではありません。
-露台と盤は3Dのままです。画像は光源や材質の反射用環境画像には使いません。
-`/room.html` の空間確認では、引き続き単色の背景を使います。
-
-## 人物
-
-人物は組み込みの画像生成ツールで制作した架空の成人キャラクターです。
-両画像とも1586 × 992で、人物枠内を覆うように表示します。
-着物の色、桜の髪飾り、夕方の暖色光を背景と合わせています。
-
-| 配置 | 画像 | 生成時の指示 |
-| --- | --- | --- |
-| 左下・先手 | `public/artwork/koharu-portrait-v1.png`。薄紫の髪と紫の着物 | [koharu-prompt.txt](koharu-prompt.txt) |
-| 右上・後手 | `public/artwork/shion-portrait-v1.png`。黒髪と桃色の着物 | [shion-prompt.txt](shion-prompt.txt) |
-
-名前、段位、時計はHTMLの文字として表示します。
-人物画像に文字や装飾枠は含めていません。
-
-## 金の装飾枠
-
-`public/artwork/player-frame.svg` は、金の二重線、桜の小さな花、葉と中央の飾りを持つ編集可能なSVGです。
-画像生成ツールは使っていません。
-人物カードの枠内に重ね、文字や人物画像の配置を変更しません。
-肖像の縁、時計、投了ボタン、確認ダイアログは `src/match.css` の金と紫の配色で揃えています。
-装飾はクリック判定を持ちません。
-
-人物・枠は対局画面全体と同じ倍率で拡大・縮小します。
-`npm run verify:match` は画像の読み込み、装飾の範囲、画面サイズ別の配置、キーボード操作と読み込み失敗時の表示を確認します。
+遠景は現在の導入軌道で見る範囲に合わせて制作しています。全周を見渡す背景には対応していません。
+`public/artwork/player-frame.svg` は手続き的に制作した編集可能なSVGです。

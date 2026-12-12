@@ -1,4 +1,3 @@
-"""Export the active studio's ASSET_ collections, excluding preview helpers."""
 
 from pathlib import Path
 
@@ -20,7 +19,7 @@ def export_blockout():
         for coll in scene.collection.children:
             if coll.name.startswith("ASSET_"):
                 for obj in coll.all_objects:
-                    if obj.type == "MESH" and obj.visible_get():
+                    if obj.type == "MESH" and obj.visible_get() and not obj.name.startswith(("Piece_Blockout_", "Floor_")):
                         obj.select_set(True)
         bpy.ops.export_scene.gltf(
             filepath=str(target), export_format="GLB", use_selection=True,
