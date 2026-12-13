@@ -6,7 +6,12 @@ import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 
-const GAME_CAMERA = { elevation: 67, fov: 30, padding: 1.02, aspect: 16 / 9 };
+const GAME_CAMERA = { elevation: 67, fov: 30, padding: 1.02, aspect: 16 / 9, topReserve: 240 + 16 + 16, bottomMargin: 16 };
+const PLAYER_STANDS = [
+  { side: 'gote', assetSide: 'White', playerEdge: 'min' },
+  { side: 'sente', assetSide: 'Black', playerEdge: 'max' },
+];
+const isFittedSurface = object => object.name.startsWith('Board_Grid_') || /^Stand_(White|Black)_(Top_|Apron_|Gold_)/.test(object.name);
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
 export async function createGameScene(canvas, { view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
@@ -49,8 +54,23 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     camera.lookAt(new THREE.Vector3(...environment.camera.target));
     camera.updateMatrixWorld();
   }
-  if (view === 'game') blockout.scene.traverse(object => {
-    if (object.isMesh && object.name.startsWith('Stand_White_')) object.position.z += 2.6;
+  blockout.scene.updateMatrixWorld(true);
+  const boardBounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout'));
+  const standAlignment = PLAYER_STANDS.map(binding => {
+    const top = blockout.scene.getObjectByName(`Stand_${binding.assetSide}_Top_Blockout`);
+    const before = new THREE.Box3().setFromObject(top);
+    const offsetZ = boardBounds[binding.playerEdge].z - before[binding.playerEdge].z;
+    const members = [];
+    blockout.scene.traverse(object => {
+      if (!object.isMesh || !object.name.startsWith(`Stand_${binding.assetSide}_`)) return;
+      const beforePosition = object.getWorldPosition(new THREE.Vector3());
+      const destination = beforePosition.clone().add(new THREE.Vector3(0, 0, offsetZ));
+      object.position.copy(object.parent.worldToLocal(destination));
+      members.push({ name: object.name, before: beforePosition.toArray(), after: object.getWorldPosition(new THREE.Vector3()).toArray() });
+    });
+    blockout.scene.updateMatrixWorld(true);
+    const after = new THREE.Box3().setFromObject(top);
+    return { ...binding, offsetZ, before: { min: before.min.toArray(), max: before.max.toArray() }, after: { min: after.min.toArray(), max: after.max.toArray() }, members };
   });
   const standMaterials = new Map();
   blockout.scene.traverse(object => {
@@ -103,26 +123,33 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
       for (let i = 0; i < position.count; i++) {
         const point = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld);
         vertices.push(point);
-        points.push(point.clone().applyMatrix4(camera.matrixWorldInverse));
+        if (isFittedSurface(object)) points.push(point.clone().applyMatrix4(camera.matrixWorldInverse));
       }
       framingMeshes.push({ name: object.name, vertices });
     });
     const bounds = new THREE.Box3().setFromPoints(points);
-    const center = bounds.getCenter(new THREE.Vector3());
+    const centerX = bounds.getCenter(new THREE.Vector3()).x;
     const horizontal = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
     const vertical = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-    camera.position.addScaledVector(horizontal, center.x).addScaledVector(vertical, center.y);
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    let extraDistance = -Infinity;
-    for (const point of points) {
-      extraDistance = Math.max(
-        extraDistance,
-        GAME_CAMERA.padding * Math.abs(point.x - center.x) / (tanHalfFov * camera.aspect) + point.z,
-        GAME_CAMERA.padding * Math.abs(point.y - center.y) / tanHalfFov + point.z,
-      );
+    const upper = 1 - 2 * GAME_CAMERA.topReserve / 900;
+    const lower = -1 + 2 * GAME_CAMERA.bottomMargin / 900;
+    let minimum = Math.max(...points.map(point => GAME_CAMERA.padding * Math.abs(point.x - centerX) / (tanHalfFov * camera.aspect) + point.z));
+    const verticalRange = distance => ({
+      min: Math.max(...points.map(point => point.y - upper * tanHalfFov * (distance - point.z))),
+      max: Math.min(...points.map(point => point.y - lower * tanHalfFov * (distance - point.z))),
+    });
+    let maximum = minimum + 100;
+    for (let step = 0; step < 50; step++) {
+      const distance = (minimum + maximum) / 2;
+      const range = verticalRange(distance);
+      if (range.min <= range.max) maximum = distance;
+      else minimum = distance;
     }
+    const range = verticalRange(maximum);
+    camera.position.addScaledVector(horizontal, centerX).addScaledVector(vertical, (range.min + range.max) / 2);
     const backward = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
-    camera.position.addScaledVector(backward, extraDistance);
+    camera.position.addScaledVector(backward, maximum);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -271,6 +298,11 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
         fitCorners,
         framedMeshes,
         interactionSurfaces,
+        boardFrontFace: projectSurface('board-front-face', [
+          [boardBounds.min.x, boardBounds.max.y, boardBounds.max.z], [boardBounds.max.x, boardBounds.max.y, boardBounds.max.z],
+          [boardBounds.max.x, boardBounds.min.y, boardBounds.max.z], [boardBounds.min.x, boardBounds.min.y, boardBounds.max.z],
+        ]),
+        standAlignment,
         placements: pieces.children.map((piece, index) => {
           const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
           const id = piece.userData.placement.id;

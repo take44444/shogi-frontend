@@ -1,3 +1,4 @@
+import { assertGameFraming } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -49,6 +50,7 @@ try {
   assert.ok(fonts.some(font => font.isCustomFont && font.familyName.startsWith('Noto Serif JP') && font.glyphCount >= 5), 'Japanese names must actually render with the self-hosted Mincho font');
   await fontSession.detach();
   assert.equal(await page.locator('.portrait, .player-card img, [aria-label="人物画像の仮置き"]').count(), 0, 'Cards reserve empty model mounts without character artwork');
+  const clockTextDetectionControls = [];
   for (const side of ['sente', 'gote']) {
     const card = page.locator(`[data-side="${side}"]`);
     for (const field of ['name', 'rank', 'time']) assert.ok((await card.locator(`[data-${field}]`).textContent()).trim());
@@ -64,6 +66,37 @@ try {
       return name.bottom <= clock.top || name.right <= clock.left;
     });
     assert.ok(hierarchy, 'The complete player name must have its own line or sit left of the clock');
+    const clockTextMask = await card.evaluate(async node => {
+      const clock = node.querySelector('.clock');
+      const image = new Image(); image.src = getComputedStyle(clock).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1]; await image.decode();
+      const mask = document.createElement('canvas'); mask.width = clock.offsetWidth; mask.height = clock.offsetHeight;
+      const context = mask.getContext('2d'); context.drawImage(image, 0, 0, mask.width, mask.height);
+      const alpha = context.getImageData(0, 0, mask.width, mask.height).data;
+      const detect = () => {
+        const bounds = clock.getBoundingClientRect();
+        return ['.player-side', '[data-name]', '[data-rank]'].filter(selector => {
+          const field = node.querySelector(selector).getBoundingClientRect();
+          for (let y = 0; y < mask.height; y++) for (let x = 0; x < mask.width; x++) {
+            const screenX = bounds.left + (x + .5) * bounds.width / mask.width;
+            const screenY = bounds.top + (y + .5) * bounds.height / mask.height;
+            if (alpha[(y * mask.width + x) * 4 + 3] > 64 && screenX >= field.left && screenX <= field.right && screenY >= field.top && screenY <= field.bottom) return true;
+          }
+          return false;
+        });
+      };
+      const obstructions = detect();
+      const original = clock.style.transform;
+      const rank = node.querySelector('[data-rank]').getBoundingClientRect();
+      const bounds = clock.getBoundingClientRect();
+      const scale = bounds.width / clock.offsetWidth;
+      try {
+        clock.style.transform = `translate(${((rank.left + rank.right - bounds.left - bounds.right) / 2) / scale}px, ${((rank.top + rank.bottom - bounds.top - bounds.bottom) / 2) / scale}px)`;
+        return { obstructions, detectionControl: detect().includes('[data-rank]') };
+      } finally { clock.style.transform = original; }
+    });
+    assert.deepEqual(clockTextMask.obstructions, [], `${side}: painted clock bezel must leave player text and full rank visible`);
+    assert.equal(clockTextMask.detectionControl, true, `${side}: clock-versus-rank detector must reject a known-bad painted overlap`);
+    clockTextDetectionControls.push(side);
     const overflowVisible = await mount.evaluate(card => {
       const probe = document.createElement('span');
       Object.assign(probe.style, { position: 'absolute', left: '20px', top: '-12px', width: '8px', height: '8px', pointerEvents: 'auto' });
@@ -101,7 +134,7 @@ try {
       const snapshot = window.matchPreview.snapshot();
       const canvas = document.querySelector('canvas').getBoundingClientRect();
       const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
-      return { playerFields: [...document.querySelectorAll('.player-card [data-name], .player-card [data-rank], .player-card [data-time]')].map(field => ({ field: rect(field), card: rect(field.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, .match-title, #resign')].map(rect) };
+      return { playerFrames: [...document.querySelectorAll('.player-card')].map(node => ({ side: node.dataset.side, card: rect(node), medallion: rect(node.querySelector('.character-stage')) })), playerFields: [...document.querySelectorAll('.player-card [data-name], .player-card [data-rank], .player-card [data-time]')].map(field => ({ field: rect(field), card: rect(field.closest('.player-card')) })), snapshot, actionFont: parseFloat(getComputedStyle(document.querySelector('#resign')).fontSize) / document.querySelector('.match-stage').offsetWidth, canvas: rect(document.querySelector('canvas')), cards: [...document.querySelectorAll('.player-card, .match-operation, #resign')].map(rect) };
     });
     await assertStagePresentation(page, label);
     assert.equal(await page.locator('.portrait, .player-card img, [aria-label="人物画像の仮置き"]').count(), 0, `${label}: cards must have no character artwork`);
@@ -133,11 +166,7 @@ try {
     for (const side of ['Black', 'White']) for (const member of ['Leg', 'Apron', 'Stretcher']) {
       assert.equal(geometry.snapshot.framedMeshes.filter(mesh => mesh.name.startsWith(`Stand_${side}_${member}_`)).length, 4);
     }
-    for (const mesh of geometry.snapshot.framedMeshes) {
-      assert.ok(mesh.corners.every(([x, y, z]) => Math.abs(x) < 0.985 && Math.abs(y) < 0.985 && Math.abs(z) < 1), `${mesh.name} must have clearance from the frame edge`);
-    }
-
-    assert.ok(geometry.snapshot.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1));
+    assertGameFraming(geometry.snapshot, geometry.canvas, label);
     const obstructionCheck = await page.evaluate(async checkControls => {
       const inside = (point, polygon) => {
         let result = false;
@@ -159,6 +188,7 @@ try {
           const context = mask.getContext('2d');
           if (source) {
             const image = new Image(); image.src = source; await image.decode();
+            if (getComputedStyle(node).transform.startsWith('matrix(-1,')) { context.translate(mask.width, 0); context.scale(-1, 1); }
             context.drawImage(image, 0, 0, mask.width, mask.height);
           } else { context.fillStyle = '#fff'; context.fillRect(0, 0, mask.width, mask.height); }
           const pixels = context.getImageData(0, 0, mask.width, mask.height).data;
@@ -191,6 +221,27 @@ try {
     if (label === 'desktop') detectionControls = obstructionCheck.detectionControls;
     assert.deepEqual(obstructionCheck.obstructions, [], `${label}: painted HUD must leave playing squares and stand tops visible`);
     assert.equal(geometry.snapshot.interactionSurfaces.length, 3);
+    for (const binding of geometry.snapshot.standAlignment) {
+      const edgeIndex = 2;
+      assert.ok(Math.abs(binding.after[binding.playerEdge][edgeIndex] - geometry.snapshot.boardBounds[binding.playerEdge][edgeIndex]) < 1e-7, `${label}: ${binding.side} stand seating edge must align with the board`);
+      assert.deepEqual(binding.members.map(member => member.name).sort(), geometry.snapshot.framedMeshes.filter(mesh => mesh.name.startsWith(`Stand_${binding.assetSide}_`)).map(mesh => mesh.name).sort(), 'Every stand member must move with its top');
+      for (const member of binding.members) {
+        assert.equal(member.after[0], member.before[0], 'Stand lateral placement stays unchanged');
+        assert.equal(member.after[1], member.before[1], 'Stand member height stays unchanged');
+        assert.ok(Math.abs(member.after[2] - member.before[2] - binding.offsetZ) < 1e-7, `${member.name}: full assembly receives the same seating-edge offset`);
+      }
+      const surface = geometry.snapshot.interactionSurfaces.find(surface => surface.name === `Stand_${binding.assetSide}_Top_Blockout`);
+      const frame = geometry.playerFrames.find(frame => frame.side === binding.side);
+      const scale = geometry.snapshot.viewport.width / 1600;
+      const gap = (Math.min(...surface.polygon.map(([, y]) => y)) - frame.card.bottom) / scale;
+      assert.ok(gap >= 12 && gap <= 20, `${label}: ${binding.side} frame sits just above its own stand`);
+      const centerX = (Math.min(...surface.polygon.map(([x]) => x)) + Math.max(...surface.polygon.map(([x]) => x))) / 2;
+      assert.ok(Math.abs((frame.medallion.left + frame.medallion.right) / 2 - centerX) < .05, `${label}: character frame centers over its own stand`);
+      assert.ok(frame.card.left >= geometry.canvas.left && frame.card.right <= geometry.canvas.right && frame.card.top >= geometry.canvas.top && frame.card.bottom <= geometry.canvas.bottom, `${label}: complete player frame remains inside the viewport`);
+    }
+    assert.equal(await page.locator('.match-operation > *').count(), 1, 'Upper-right menu contains only resign');
+    assert.equal(await page.locator('.match-operation > #resign').count(), 1);
+    assert.equal(await page.locator('.match-title').count(), 0, 'Upper-right is reserved for the resign control');
     for (const name of ['桜庭 こはる', '月城 しおん']) await page.getByRole('heading', { name }).waitFor({ state: 'visible' });
     assert.deepEqual(await page.locator('[data-time]').allTextContents(), ['10:00', '10:00']);
     assert.equal(await page.locator('.match-stage button:visible').count(), 1);
@@ -243,10 +294,9 @@ try {
   }
   desktopFont = desktop.actionFont;
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
-  assert.ok(desktop.cards[1].left < 30 && desktop.cards[1].top < 50, 'Opponent is upper-left');
-  assert.ok(desktop.cards[2].left < 30 && desktop.cards[2].bottom > 880, 'Local player is lower-left');
-  const baseline = JSON.parse(await fs.readFile('scripts/fixtures/match-camera.json', 'utf8'));
-  assert.deepEqual(desktop.snapshot.camera, baseline, 'HUD composition preserves the fitted board camera');
+  const priorCamera = JSON.parse(await fs.readFile('scripts/fixtures/match-camera.json', 'utf8'));
+  assert.notDeepEqual(desktop.snapshot.camera.position, priorCamera.position, 'The prior corner-HUD pose is preserved as a reference, while seating-edge HUD placement intentionally changes the fit');
+  assert.deepEqual(desktop.snapshot.camera.quaternion, priorCamera.quaternion, 'Framing preserves the 67-degree viewing direction');
   async function checkViewport(label) {
     const { width, height, dpr } = layouts[label];
     if (dpr === 1) {
@@ -306,7 +356,7 @@ try {
   await page.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(portraitRequests, [], 'Match must not request portrait assets');
-  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
+  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, clockTextObstruction: false, clockTextDetectionControls, seatingEdges: desktop.snapshot.standAlignment.map(({ side, playerEdge, offsetZ }) => ({ side, playerEdge, offsetZ })), framing: { kind: 'asymmetric playable-surface fit', top: 272, bottom: 16, intentionalCrop: 'lower board body and support bottoms may extend below viewport', previousPosePreserved: 'scripts/fixtures/match-camera.json' }, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
   await fs.writeFile(`test-results/match-verification${selectedLayout ? `-${selectedLayout}` : ''}.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

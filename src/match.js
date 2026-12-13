@@ -17,13 +17,31 @@ const resign = document.querySelector('#resign');
 const dialog = document.querySelector('dialog');
 const status = document.querySelector('#match-status');
 const skipIntro = document.querySelector('#skip-intro');
-const matchControls = [...document.querySelectorAll('.player-card, .match-title, .match-operation')];
+const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
 let state = 'preview';
+let game;
+function placePlayerFrames() {
+  if (!game || game.intro.snapshot().status !== 'complete') return;
+  const stage = document.querySelector('.match-stage').getBoundingClientRect();
+  const scale = stage.width / 1600;
+  const snapshot = game.snapshot();
+  for (const binding of snapshot.standAlignment) {
+    const stand = snapshot.interactionSurfaces.find(surface => surface.name === `Stand_${binding.assetSide}_Top_Blockout`);
+    const xs = stand.polygon.map(([x]) => (x - stage.left) / scale);
+    const top = Math.min(...stand.polygon.map(([, y]) => (y - stage.top) / scale));
+    const card = document.querySelector(`[data-side="${binding.side}"]`);
+    const medallion = card.querySelector('.character-stage');
+    card.style.left = `${(Math.min(...xs) + Math.max(...xs)) / 2 - medallion.offsetLeft - medallion.offsetWidth / 2}px`;
+    card.style.top = `${top - 16 - card.offsetHeight}px`;
+  }
+}
+window.addEventListener('resize', () => requestAnimationFrame(placePlayerFrames));
 function updateIntro(intro) {
   const active = intro.status !== 'complete';
   for (const node of matchControls) { node.hidden = active; node.inert = active; }
   skipIntro.hidden = !active;
   resign.disabled = active || state === 'resigned';
+  if (!active) placePlayerFrames();
   if (!active && document.activeElement === skipIntro) resign.focus();
 }
 updateIntro({ status: 'paused' });
@@ -43,7 +61,7 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  const game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
+  game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   skipIntro.addEventListener('click', () => game.intro.skip());

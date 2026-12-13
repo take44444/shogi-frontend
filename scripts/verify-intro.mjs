@@ -1,3 +1,4 @@
+import { assertGameFraming } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -48,7 +49,8 @@ async function verifyScene() {
   assert.equal(end.intro.progress, 1);
   assert.equal(end.camera.fov, 30);
   assert.ok(Math.abs(end.elevation - 67) < 1e-6);
-  assert.ok(end.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1));
+  const canvasOrigin = () => page.locator('canvas').evaluate(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, top: rect.top }; });
+  assertGameFraming(end, await canvasOrigin(), 'intro end');
   await page.locator('#viewport').screenshot({ path: 'test-results/intro-end.png', timeout: 120000 });
   await page.locator('#intro-play').click();
   await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'playing', undefined, { timeout: 30000 });
@@ -66,7 +68,7 @@ async function verifyScene() {
   await assertStagePresentation(page, 'intro resized');
   const resized = await snapshot();
   assert.ok(Math.abs(resized.viewport.width / resized.viewport.height - 16 / 9) < 0.01);
-  assert.ok(resized.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1));
+  assertGameFraming(resized, await canvasOrigin(), 'intro resized');
 
   await page.close();
   const retina = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2 });
