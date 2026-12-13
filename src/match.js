@@ -17,8 +17,9 @@ const resign = document.querySelector('#resign');
 const dialog = document.querySelector('dialog');
 const status = document.querySelector('#match-status');
 const skipIntro = document.querySelector('#skip-intro');
-const matchControls = [...document.querySelectorAll('.player-card, .match-title, .match-operation')];
+const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
 let state = 'preview';
+let game;
 function updateIntro(intro) {
   const active = intro.status !== 'complete';
   for (const node of matchControls) { node.hidden = active; node.inert = active; }
@@ -43,8 +44,7 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  await Promise.all([...document.querySelectorAll('.portrait img')].map(image => image.decode()));
-  const game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
+  game = await createGameScene(document.querySelector('canvas'), { intro: true, onIntroChange: updateIntro });
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   skipIntro.addEventListener('click', () => game.intro.skip());

@@ -1,3 +1,4 @@
+import { assertGameFraming, assertOriginalCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -48,7 +49,8 @@ async function verifyScene() {
   assert.equal(end.intro.progress, 1);
   assert.equal(end.camera.fov, 30);
   assert.ok(Math.abs(end.elevation - 67) < 1e-6);
-  assert.ok(end.fitCorners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1));
+  const canvasOrigin = () => page.locator('canvas').evaluate(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, top: rect.top }; });
+  assertGameFraming(end, await canvasOrigin(), 'intro end');
   await page.locator('#viewport').screenshot({ path: 'test-results/intro-end.png', timeout: 120000 });
   await page.locator('#intro-play').click();
   await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'playing', undefined, { timeout: 30000 });
@@ -59,14 +61,14 @@ async function verifyScene() {
   assert.deepEqual((await snapshot()).camera, paused.camera, 'Pause must keep the visible camera still');
   await page.locator('#intro-play').click();
   await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
-  assert.deepEqual((await snapshot()).camera, end.camera, 'Playback must reach the exact fitted pose');
+  assert.deepEqual((await snapshot()).camera, end.camera, 'Playback must reach the exact original pose');
 
   await page.setViewportSize({ width: 844, height: 650 });
   await page.waitForFunction(() => window.introReview.snapshot().viewport.width < 900);
   await assertStagePresentation(page, 'intro resized');
   const resized = await snapshot();
   assert.ok(Math.abs(resized.viewport.width / resized.viewport.height - 16 / 9) < 0.01);
-  assert.ok(resized.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1));
+  assertGameFraming(resized, await canvasOrigin(), 'intro resized');
 
   await page.close();
   const retina = await browser.newPage({ viewport: { width: 844, height: 650 }, deviceScaleFactor: 2 });
@@ -95,6 +97,7 @@ async function verifyMatch(endCamera) {
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   await page.waitForFunction(() => window.matchPreview.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   const match = await page.evaluate(() => window.matchPreview.snapshot());
+  assertOriginalCamera(match, 'match natural completion');
   assert.deepEqual(match.camera, endCamera);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   await page.evaluate(() => window.matchPreview.intro.seek(0.35));
@@ -113,6 +116,7 @@ async function verifyMatch(endCamera) {
   await reduced.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
   assert.equal(reducedState.intro.status, 'complete');
+  assertOriginalCamera(reducedState, 'match reduced motion');
   assert.deepEqual(reducedState.camera, endCamera);
   assert.equal(await reduced.locator('#skip-intro').isVisible(), false);
   await reduced.route('**/sakura-skyline-v1.png', route => route.abort());
