@@ -366,13 +366,11 @@ def create_studio():
     bpy.context.window.scene = scene
     scene.unit_settings.system = "NONE"
     scene.unit_settings.scale_length = 1
-    scene["asset_stage"] = "BLOCKOUT: layout and pipeline setup, not final artwork"
     scene["coordinates"] = "Cell width=1, depth=(9.6*36/33-0.6)/9; board top Z=0; piece forward +Y; glTF Y-up"
     scene["cell_width"] = CELL_WIDTH
     scene["cell_depth"] = CELL_DEPTH
     scene["board_width"] = BOARD_WIDTH
     scene["board_depth"] = BOARD_DEPTH
-    scene["art_direction"] = "Warm wood, dark lacquer, gold, sakura, sunset; 2D distant scenery and characters"
 
     board = collection(scene, "ASSET_Board")
     pieces = collection(scene, "ASSET_Pieces")
@@ -407,7 +405,6 @@ def create_studio():
     faces = [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9)]
     faces += [(i, (i + 1) % 5, (i + 1) % 5 + 5, i + 5) for i in range(5)]
     sample = mesh_object("Piece_Blockout_Black_00", vertices, faces, pieces, piece_mat)
-    sample["asset_stage"] = "Unlettered placeholder; not a finished shogi piece"
     modifier = sample.modifiers.new("Edge_Softening", "BEVEL")
     modifier.width = 0.018
     modifier.segments = 2

@@ -232,7 +232,6 @@ def piece_pair(scene, piece, profile, wood_material, atlas, fit):
     root = bpy.data.objects.new(piece["id"], None)
     scene.collection.objects.link(root)
     root["piece_id"],root["glyph"] = piece["id"],piece["glyph"]
-    root["source_photo"],root["source_crop_pixels"] = piece["sourcePhoto"],piece["crop"]
     root["surface_evidence"] = json.dumps(dict(evidence,vertices=len(raw),topTriangles=len(triangles)))
     root["placement"] = "Bottom origin; Blender tip +Y; glTF tip -Z; board placement height .025"
     body.parent=root
@@ -357,7 +356,7 @@ def generate(geometry_only=False):
     srgb = [int(palette["promoted"]["srgbHex"][i:i+2], 16) / 255 for i in (1, 3, 5)]
 
     profiles = json.loads((ROOT / "shape-profiles.json").read_text(encoding="utf-8"))
-    provenance = json.loads((ROOT / "references/manifest.json").read_text(encoding="utf-8"))
+    license_notice = (ROOT / "LICENSE.txt").read_text(encoding="utf-8").strip()
     atlas = bpy.data.images.load(str(ROOT / "glyph-atlas.png"), check_existing=False)
     atlas.name = "Ichiji_Glyph_Atlas"
     atlas.alpha_mode = "STRAIGHT"
@@ -410,9 +409,9 @@ def generate(geometry_only=False):
     bpy.ops.render.render(write_still=True)
     render_macro(source,pairs)
     apply_preview_lighting(source)
-    manifest = {"set": "ichiji", "source": provenance["page"], "license": provenance["license"],
+    manifest = {"set": "ichiji", "license": license_notice,
                 "coordinates": {"cellWidth": 1, "up": "+Y", "tip": "-Z", "origin": "bottom", "placementHeight": .025},
-                "atlas": {"embeddedInGlb": False, "role": "immutable source mask; generated composite maps embedded", "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "shapeProfiles": profiles, "surfaceSpec": surface.SPEC, "surfaceEvidence": {id: json.loads(pair[0]["surface_evidence"]) for id,pair in pairs.items()}, "inkPalette": palette, "inkRoles": {p["id"]: "promoted" if p["id"] in promoted_ids else "normal" for p in pieces}, "letteringFits": fits, "pieces": pieces}
+                "atlas": {"embeddedInGlb": False, "sourceFile": "assets-src/blender/pieces/ichiji/glyph-atlas.png"}, "shapeProfiles": profiles, "surfaceSpec": surface.SPEC, "surfaceEvidence": {id: json.loads(pair[0]["surface_evidence"]) for id,pair in pairs.items()}, "inkPalette": palette, "inkRoles": {p["id"]: "promoted" if p["id"] in promoted_ids else "normal" for p in pieces}, "letteringFits": fits, "pieces": pieces}
     (EXPORT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     for filename in ("generate.py", "surface.py", "lettering.py", "pieces.json", "shape-profiles.json", "ink-palette.json", "verify_blender.py"):
         existing = bpy.data.texts.get(filename)
