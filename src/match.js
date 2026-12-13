@@ -2,16 +2,14 @@ import './match.css';
 import { createGameScene } from './game-scene.js';
 import { initialPlacements } from './placements.js';
 import { fitStage } from './stage-layout.js';
+import { createMatchClock } from './match-clock.js';
 
 const surface = document.querySelector('.match-surface');
 const shell = document.querySelector('.stage-shell');
 fitStage(surface, shell);
 window.addEventListener('resize', () => fitStage(surface, shell));
 
-const players = {
-  sente: { name: '桜庭 こはる', rank: '初段', time: '10:00' },
-  gote: { name: '月城 しおん', rank: '二段', time: '10:00' },
-};
+const clock = createMatchClock(document.querySelector('.match-stage'));
 const loading = document.querySelector('#loading');
 const resign = document.querySelector('#resign');
 const dialog = document.querySelector('dialog');
@@ -25,17 +23,15 @@ function updateIntro(intro) {
   for (const node of matchControls) { node.hidden = active; node.inert = active; }
   skipIntro.hidden = !active;
   resign.disabled = active || state === 'resigned';
+  if (!active && state === 'preview') clock.start();
+  else clock.pause();
   if (!active && document.activeElement === skipIntro) resign.focus();
 }
 updateIntro({ status: 'paused' });
 
-for (const [side, player] of Object.entries(players)) {
-  const card = document.querySelector(`[data-side="${side}"]`);
-  for (const field of ['name', 'rank', 'time']) card.querySelector(`[data-${field}]`).textContent = player[field];
-}
-resign.addEventListener('click', () => dialog.showModal());
+resign.addEventListener('click', () => { clock.pause(); dialog.showModal(); });
 dialog.addEventListener('close', () => {
-  if (dialog.returnValue !== 'resign') return;
+  if (dialog.returnValue !== 'resign') { clock.start(); return; }
   state = 'resigned';
   status.textContent = '投了しました · プレビュー終了';
   resign.disabled = true;
