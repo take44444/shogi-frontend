@@ -230,20 +230,29 @@ try {
         assert.equal(member.after[1], member.before[1], 'Stand member height stays unchanged');
         assert.ok(Math.abs(member.after[2] - member.before[2] - binding.offsetZ) < 1e-7, `${member.name}: full assembly receives the same seating-edge offset`);
       }
-      const surface = geometry.snapshot.interactionSurfaces.find(surface => surface.name === `Stand_${binding.assetSide}_Top_Blockout`);
-      const frame = geometry.playerFrames.find(frame => frame.side === binding.side);
-      const scale = geometry.snapshot.viewport.width / 1600;
-      const gap = (binding.side === 'gote'
-        ? frame.card.top - Math.max(...surface.polygon.map(([, y]) => y))
-        : Math.min(...surface.polygon.map(([, y]) => y)) - frame.card.bottom) / scale;
-      assert.ok(Math.abs(gap - (binding.side === 'gote' ? 16 : 24)) < .05, `${label}: ${binding.side} frame sits ${binding.side === 'gote' ? 'below' : 'above'} its own stand in viewer coordinates`);
-      const outerMargin = (binding.side === 'gote' ? frame.card.left - geometry.canvas.left : geometry.canvas.right - frame.card.right) / scale;
-      assert.ok(Math.abs(outerMargin - 8) < .05, `${label}: full player card uses the outer side space`);
-      assert.ok(frame.card.left >= geometry.canvas.left && frame.card.right <= geometry.canvas.right && frame.card.top >= geometry.canvas.top && frame.card.bottom <= geometry.canvas.bottom, `${label}: complete player frame remains inside the viewport`);
     }
-    assert.equal(await page.locator('.match-operation > *').count(), 1, 'Upper-right menu contains only resign');
+    const stageScale = geometry.snapshot.viewport.width / 1600;
+    for (const frame of geometry.playerFrames) {
+      const horizontalMargin = (frame.side === 'sente' ? frame.card.left - geometry.canvas.left : geometry.canvas.right - frame.card.right) / stageScale;
+      const verticalMargin = (frame.side === 'sente' ? geometry.canvas.bottom - frame.card.bottom : frame.card.top - geometry.canvas.top) / stageScale;
+      assert.ok(Math.abs(horizontalMargin - 8) < .05 && Math.abs(verticalMargin - 8) < .05, `${label}: ${frame.side} card stays 8px inside its stage corner`);
+      assert.ok(Math.abs((frame.card.right - frame.card.left) / stageScale - 412 * .95) < .05 && Math.abs((frame.card.bottom - frame.card.top) / stageScale - 240 * .95) < .05, `${label}: complete player card uses the approved equal 95% scale`);
+    }
+    const resignStyle = await page.locator('#resign').evaluate(button => {
+      const style = getComputedStyle(button);
+      const rect = button.getBoundingClientRect();
+      const icon = button.querySelector('svg').getBoundingClientRect();
+      const text = button.querySelector('span').getBoundingClientRect();
+      return { direction: style.flexDirection, background: style.backgroundImage, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }, horizontal: icon.right < text.left && Math.abs(icon.top + icon.height / 2 - text.top - text.height / 2) < 1 };
+    });
+    assert.equal(resignStyle.direction, 'row');
+    assert.ok(resignStyle.horizontal, `${label}: resign icon and text share a horizontal row`);
+    assert.ok(resignStyle.background.includes('98, 31, 48'), `${label}: resign uses red lacquer`);
+    assert.ok(Math.abs((geometry.canvas.right - resignStyle.rect.right) / stageScale - 28) < .05 && Math.abs((resignStyle.rect.top + resignStyle.rect.bottom - geometry.canvas.top - geometry.canvas.bottom) / stageScale) < .05, `${label}: resign stays at right center`);
+
+    assert.equal(await page.locator('.match-operation > *').count(), 1, 'Right-center operation contains only resign');
     assert.equal(await page.locator('.match-operation > #resign').count(), 1);
-    assert.equal(await page.locator('.match-title').count(), 0, 'Upper-right is reserved for the resign control');
+    assert.equal(await page.locator('.match-title').count(), 0, 'Match has no title overlay');
     for (const name of ['桜庭 こはる', '月城 しおん']) await page.getByRole('heading', { name }).waitFor({ state: 'visible' });
     assert.deepEqual(await page.locator('[data-time]').allTextContents(), ['10:00', '10:00']);
     assert.equal(await page.locator('.match-stage button:visible').count(), 1);
@@ -356,7 +365,7 @@ try {
   await page.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(portraitRequests, [], 'Match must not request portrait assets');
-  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, clockTextObstruction: false, clockTextDetectionControls, seatingEdges: desktop.snapshot.standAlignment.map(({ side, playerEdge, offsetZ }) => ({ side, playerEdge, offsetZ })), framing: { kind: 'fixed original camera', exactPose: 'scripts/fixtures/match-camera.json', playerFrames: { gote: 'viewer-below', sente: 'viewer-above' } }, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
+  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, clockTextObstruction: false, clockTextDetectionControls, seatingEdges: desktop.snapshot.standAlignment.map(({ side, playerEdge, offsetZ }) => ({ side, playerEdge, offsetZ })), framing: { kind: 'fixed original camera', exactPose: 'scripts/fixtures/match-camera.json', playerFrames: { gote: 'top-right', sente: 'bottom-left' } }, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
   await fs.writeFile(`test-results/match-verification${selectedLayout ? `-${selectedLayout}` : ''}.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
