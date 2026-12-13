@@ -14,6 +14,8 @@ npm run dev
 
 `/` は対局画面、`/room.html` は空間全体、`/intro.html` は導入の確認画面です。
 
+`/artwork/player-hud/` はプレイヤー情報用アセットの一覧です。
+
 ## ビルド
 
 ```sh
