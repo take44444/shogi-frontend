@@ -12,6 +12,10 @@ const players = {
   sente: { name: '桜庭 こはる', rank: '初段', time: '10:00' },
   gote: { name: '月城 しおん', rank: '二段', time: '10:00' },
 };
+const playerFramePlacement = {
+  sente: { vertical: 'above', horizontal: 'right', gap: 24 },
+  gote: { vertical: 'below', horizontal: 'left', gap: 16 },
+};
 const loading = document.querySelector('#loading');
 const resign = document.querySelector('#resign');
 const dialog = document.querySelector('dialog');
@@ -27,12 +31,11 @@ function placePlayerFrames() {
   const snapshot = game.snapshot();
   for (const binding of snapshot.standAlignment) {
     const stand = snapshot.interactionSurfaces.find(surface => surface.name === `Stand_${binding.assetSide}_Top_Blockout`);
-    const xs = stand.polygon.map(([x]) => (x - stage.left) / scale);
-    const top = Math.min(...stand.polygon.map(([, y]) => (y - stage.top) / scale));
+    const ys = stand.polygon.map(([, y]) => (y - stage.top) / scale);
     const card = document.querySelector(`[data-side="${binding.side}"]`);
-    const medallion = card.querySelector('.character-stage');
-    card.style.left = `${(Math.min(...xs) + Math.max(...xs)) / 2 - medallion.offsetLeft - medallion.offsetWidth / 2}px`;
-    card.style.top = `${top - 16 - card.offsetHeight}px`;
+    const placement = playerFramePlacement[binding.side];
+    card.style.left = `${placement.horizontal === 'left' ? 8 : stage.width / scale - card.offsetWidth - 8}px`;
+    card.style.top = `${placement.vertical === 'below' ? Math.max(...ys) + placement.gap : Math.min(...ys) - placement.gap - card.offsetHeight}px`;
   }
 }
 window.addEventListener('resize', () => requestAnimationFrame(placePlayerFrames));

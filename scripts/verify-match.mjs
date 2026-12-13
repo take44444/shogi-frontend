@@ -1,4 +1,4 @@
-import { assertGameFraming } from './verify-game-framing.mjs';
+import { assertGameFraming, assertOriginalCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -233,10 +233,12 @@ try {
       const surface = geometry.snapshot.interactionSurfaces.find(surface => surface.name === `Stand_${binding.assetSide}_Top_Blockout`);
       const frame = geometry.playerFrames.find(frame => frame.side === binding.side);
       const scale = geometry.snapshot.viewport.width / 1600;
-      const gap = (Math.min(...surface.polygon.map(([, y]) => y)) - frame.card.bottom) / scale;
-      assert.ok(gap >= 12 && gap <= 20, `${label}: ${binding.side} frame sits just above its own stand`);
-      const centerX = (Math.min(...surface.polygon.map(([x]) => x)) + Math.max(...surface.polygon.map(([x]) => x))) / 2;
-      assert.ok(Math.abs((frame.medallion.left + frame.medallion.right) / 2 - centerX) < .05, `${label}: character frame centers over its own stand`);
+      const gap = (binding.side === 'gote'
+        ? frame.card.top - Math.max(...surface.polygon.map(([, y]) => y))
+        : Math.min(...surface.polygon.map(([, y]) => y)) - frame.card.bottom) / scale;
+      assert.ok(Math.abs(gap - (binding.side === 'gote' ? 16 : 24)) < .05, `${label}: ${binding.side} frame sits ${binding.side === 'gote' ? 'below' : 'above'} its own stand in viewer coordinates`);
+      const outerMargin = (binding.side === 'gote' ? frame.card.left - geometry.canvas.left : geometry.canvas.right - frame.card.right) / scale;
+      assert.ok(Math.abs(outerMargin - 8) < .05, `${label}: full player card uses the outer side space`);
       assert.ok(frame.card.left >= geometry.canvas.left && frame.card.right <= geometry.canvas.right && frame.card.top >= geometry.canvas.top && frame.card.bottom <= geometry.canvas.bottom, `${label}: complete player frame remains inside the viewport`);
     }
     assert.equal(await page.locator('.match-operation > *').count(), 1, 'Upper-right menu contains only resign');
@@ -275,6 +277,7 @@ try {
       center.y += (profile.baseThickness + profile.tipThickness) / 2;
       center.project(camera);
       await page.locator('canvas').click({ position: { x: (center.x + 1) * current.viewport.width / 2, y: (1 - center.y) * current.viewport.height / 2 } });
+      assertOriginalCamera(await page.evaluate(() => window.matchPreview.snapshot()), `${label}: after selection`);
       assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index, `${label}: canvas must receive pointer selection through the HTML overlay`);
       await page.locator('canvas').click({ position: { x: 5, y: 5 } });
       assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
@@ -294,9 +297,6 @@ try {
   }
   desktopFont = desktop.actionFont;
   reference = desktop.cards.map(card => Object.fromEntries(Object.entries(card).map(([key, value]) => [key, (value - (key === 'left' || key === 'right' ? desktop.canvas.left : desktop.canvas.top)) / (key === 'left' || key === 'right' ? desktop.snapshot.viewport.width : desktop.snapshot.viewport.height)])));
-  const priorCamera = JSON.parse(await fs.readFile('scripts/fixtures/match-camera.json', 'utf8'));
-  assert.notDeepEqual(desktop.snapshot.camera.position, priorCamera.position, 'The prior corner-HUD pose is preserved as a reference, while seating-edge HUD placement intentionally changes the fit');
-  assert.deepEqual(desktop.snapshot.camera.quaternion, priorCamera.quaternion, 'Framing preserves the 67-degree viewing direction');
   async function checkViewport(label) {
     const { width, height, dpr } = layouts[label];
     if (dpr === 1) {
@@ -356,7 +356,7 @@ try {
   await page.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(portraitRequests, [], 'Match must not request portrait assets');
-  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, clockTextObstruction: false, clockTextDetectionControls, seatingEdges: desktop.snapshot.standAlignment.map(({ side, playerEdge, offsetZ }) => ({ side, playerEdge, offsetZ })), framing: { kind: 'asymmetric playable-surface fit', top: 272, bottom: 16, intentionalCrop: 'lower board body and support bottoms may extend below viewport', previousPosePreserved: 'scripts/fixtures/match-camera.json' }, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
+  const result = { ok: true, portraitRequests, frame, fonts, environment: desktop.snapshot.environment, scope: selectedLayout ? `layout:${selectedLayout}` : 'full', testedLayouts, baselineOnly: selectedLayout && selectedLayout !== 'desktop' ? ['desktop'] : [], commonChecks, viewports: testedLayouts.map(label => { const { width, height, dpr } = layouts[label]; return `${width}×${height} DPR${dpr}`; }), canvasPresentation: 'pixel-aligned origin, unscaled, buffer matches display and DPR', pointerSelection: selectedLayout ? [selectedLayout] : testedLayouts, interactionSurfaceObstruction: false, clockTextObstruction: false, clockTextDetectionControls, seatingEdges: desktop.snapshot.standAlignment.map(({ side, playerEdge, offsetZ }) => ({ side, playerEdge, offsetZ })), framing: { kind: 'fixed original camera', exactPose: 'scripts/fixtures/match-camera.json', playerFrames: { gote: 'viewer-below', sente: 'viewer-above' } }, detectionControls, dialog: { geometry: testedLayouts, keyboard: selectedLayout || 'landscape', checks: 'keyboard cancel, Escape and confirm' }, clocks: 'fixed demo', failure: commonChecks ? 'visible, action disabled' : 'skipped; run desktop/full for coverage', browserErrors: errors };
   await fs.writeFile(`test-results/match-verification${selectedLayout ? `-${selectedLayout}` : ''}.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

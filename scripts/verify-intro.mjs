@@ -1,4 +1,4 @@
-import { assertGameFraming } from './verify-game-framing.mjs';
+import { assertGameFraming, assertOriginalCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -61,7 +61,7 @@ async function verifyScene() {
   assert.deepEqual((await snapshot()).camera, paused.camera, 'Pause must keep the visible camera still');
   await page.locator('#intro-play').click();
   await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
-  assert.deepEqual((await snapshot()).camera, end.camera, 'Playback must reach the exact fitted pose');
+  assert.deepEqual((await snapshot()).camera, end.camera, 'Playback must reach the exact original pose');
 
   await page.setViewportSize({ width: 844, height: 650 });
   await page.waitForFunction(() => window.introReview.snapshot().viewport.width < 900);
@@ -97,6 +97,7 @@ async function verifyMatch(endCamera) {
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   await page.waitForFunction(() => window.matchPreview.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
   const match = await page.evaluate(() => window.matchPreview.snapshot());
+  assertOriginalCamera(match, 'match natural completion');
   assert.deepEqual(match.camera, endCamera);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   await page.evaluate(() => window.matchPreview.intro.seek(0.35));
@@ -115,6 +116,7 @@ async function verifyMatch(endCamera) {
   await reduced.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
   assert.equal(reducedState.intro.status, 'complete');
+  assertOriginalCamera(reducedState, 'match reduced motion');
   assert.deepEqual(reducedState.camera, endCamera);
   assert.equal(await reduced.locator('#skip-intro').isVisible(), false);
   await reduced.route('**/sakura-skyline-v1.png', route => route.abort());
