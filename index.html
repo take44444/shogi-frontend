@@ -2,43 +2,25 @@
 <html lang="ja">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>将棋</title></head>
 <body>
-<svg class="svg-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-  <linearGradient id="gold" x1="0" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff0bd"/><stop offset=".19" stop-color="#b18a45"/><stop offset=".36" stop-color="#f4d48e"/><stop offset=".55" stop-color="#9d7136"/><stop offset=".78" stop-color="#ead29a"/><stop offset="1" stop-color="#76572e"/></linearGradient>
-  <linearGradient id="gold-light"><stop stop-color="#b1945e"/><stop offset=".5" stop-color="#fff2cb"/><stop offset="1" stop-color="#b1945e"/></linearGradient>
-  <radialGradient id="stone"><stop stop-color="#b7fff0"/><stop offset=".25" stop-color="#62bdb4"/><stop offset=".7" stop-color="#184c54"/><stop offset="1" stop-color="#0c2837"/></radialGradient>
-  <symbol id="crest-back" viewBox="0 0 240 260">
-    <path d="M33 139 A88 88 0 1 1 207 139 L202 186 Q120 247 38 186Z" fill="#111e2a" fill-opacity=".88"/>
-    <path d="M33 139 A88 88 0 1 1 207 139" fill="none" stroke="url(#gold)" stroke-width="3"/>
-    <path d="M40 139 A81 81 0 1 1 200 139" fill="none" stroke="#e6cb8c" stroke-opacity=".35"/>
-    <path d="M30 132 Q15 135 23 151 L34 168 M210 132 Q225 135 217 151 L206 168" fill="none" stroke="url(#gold)" stroke-width="2"/>
-  </symbol>
-  <symbol id="crest-front" viewBox="0 0 240 260">
-    <path d="M21 152 Q27 207 120 231 Q213 207 219 152 L205 163 Q196 192 120 216 Q44 192 35 163Z" fill="#23363d" stroke="url(#gold)" stroke-width="2"/>
-    <path d="M32 162 Q51 197 120 217 Q189 197 208 162 M28 168 Q48 211 120 232 Q192 211 212 168" fill="none" stroke="url(#gold-light)" stroke-width="1"/>
-    <path d="M49 183 C22 151 44 143 49 158 C54 177 26 178 35 155 M191 183 C218 151 196 143 191 158 C186 177 214 178 205 155 M54 187 C71 180 83 211 99 204 C108 198 98 191 92 198 M186 187 C169 180 157 211 141 204 C132 198 142 191 148 198" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
-    <path d="M74 212 Q83 225 107 224 L120 246 L133 224 Q157 225 166 212 Q145 220 120 211 Q95 220 74 212Z" fill="#172b32" stroke="url(#gold)" stroke-width="1.5"/>
-    <path d="M120 212L129 224L120 237L111 224Z" fill="url(#stone)" stroke="#e8d09b" stroke-width="1"/>
-    <path d="M120 216V234 M114 224H126" stroke="#aeebdb" stroke-opacity=".45" stroke-width=".7"/>
-    <path d="M24 140L28 151L24 159L20 151Z M216 140L220 151L216 159L212 151Z" fill="url(#gold)"/>
-  </symbol>
-</defs></svg>
 <main aria-label="対局画面">
   <div class="stage-shell"><div class="match-surface">
     <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
     <div class="match-stage">
-<section class="player-card local" data-side="sente" aria-label="先手の対局者">
-      <div class="character" aria-hidden="true"><svg class="frame back"><use href="#crest-back"/></svg><div class="character-body" data-character-slot="sente"></div><svg class="frame front"><use href="#crest-front"/></svg></div>
-      <div class="identity"><p class="identity-side sente"><span class="side-stone" aria-hidden="true"></span>先手</p><h3 data-name>桜庭 こはる</h3></div>
-      <img class="rank-emblem" data-rank src="/artwork/rank-shodan.svg" alt="初段" title="初段">
+<section class="player-card local" data-side="sente" data-tier="gold" aria-label="先手の対局者">
+      <img class="player-frame" src="/artwork/player-hud/frames/gold.png" alt="">
+      <div class="character" data-character-slot="sente" aria-hidden="true"></div>
+      <div class="identity"><p class="identity-side">先手 <span lang="en">SENTE</span></p><h3 data-name title="桜庭 こはる">桜庭 こはる</h3></div>
+      <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/gold-1.png" alt="ゴールド 1">
       <div class="time-dial" role="timer" aria-label="持ち時間">
         <svg viewBox="0 0 1600 56" preserveAspectRatio="none" aria-hidden="true"><path class="dial-track" d="M0 53H1600"/><path class="dial-progress" pathLength="100" d="M0 53H1600"/><circle class="dial-tip" r="3" cx="80" cy="8"/></svg>
         <div class="time-number" data-time>10:00</div><div class="period"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1h10M3 17h10M4 2c0 5 1 5 4 7-3 2-4 2-4 7M12 2c0 5-1 5-4 7 3 2 4 2 4 7"/></svg><span>30″</span></div>
       </div>
     </section>
-<section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
-      <div class="character" aria-hidden="true"><svg class="frame back"><use href="#crest-back"/></svg><div class="character-body" data-character-slot="gote"></div><svg class="frame front"><use href="#crest-front"/></svg></div>
-      <div class="identity"><p class="identity-side gote"><span class="side-stone" aria-hidden="true"></span>後手</p><h3 data-name>月城 しおん</h3></div>
-      <img class="rank-emblem" data-rank src="/artwork/rank-nidan.svg" alt="二段" title="二段">
+<section class="player-card opponent" data-side="gote" data-tier="diamond" aria-label="後手の対局者">
+      <img class="player-frame" src="/artwork/player-hud/frames/diamond.png" alt="">
+      <div class="character" data-character-slot="gote" aria-hidden="true"></div>
+      <div class="identity"><p class="identity-side">後手 <span lang="en">GOTE</span></p><h3 data-name title="月城 しおん">月城 しおん</h3></div>
+      <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/diamond-2.png" alt="ダイヤモンド 2">
       <div class="time-dial" role="timer" aria-label="持ち時間">
         <svg viewBox="0 0 1600 56" preserveAspectRatio="none" aria-hidden="true"><path class="dial-track" d="M0 3H1600"/><path class="dial-progress" pathLength="100" d="M0 3H1600"/><circle class="dial-tip" r="3" cx="80" cy="8"/></svg>
         <div class="time-number" data-time>10:00</div><div class="period"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1h10M3 17h10M4 2c0 5 1 5 4 7-3 2-4 2-4 7M12 2c0 5-1 5-4 7 3 2 4 2 4 7"/></svg><span>30″</span></div>

@@ -7,38 +7,23 @@ button { font: inherit; cursor: pointer; color: #e7ddc7; background: #20333c; bo
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, a:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 4px; }
 [hidden] { display: none !important; }
-.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
 .stage-shell { height: 100svh; position: relative; overflow: hidden; }
 .match-surface { width: calc(1600px * var(--stage-scale, 1)); height: calc(900px * var(--stage-scale, 1)); position: absolute; left: 0; top: 0; }
 .match-stage { width: 1600px; height: 900px; position: absolute; left: 0; top: 0; transform-origin: top left; transform: scale(var(--stage-scale, 1)); pointer-events: none; }
 .match-stage button, #loading { pointer-events: auto; }
 #viewport { position: absolute; inset: 0; }
 canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
-.player-card { position: absolute; width: 370px; height: 330px; }
+.player-card { position: absolute; width: 370px; height: 123.333px; --tier-color: #ffe270; }
+.player-card[data-tier=diamond] { --tier-color: #d4baff; }
 .local { left: 10px; bottom: 70px; }
 .opponent { right: 10px; top: 67px; }
-.character { position: absolute; width: 240px; height: 282px; isolation: isolate; }
-.local .character { left: -2px; bottom: 0; }
-.opponent .character { right: -2px; top: 0; }
-.frame { position: absolute; inset: 22px 0 0; width: 240px; height: 260px; overflow: visible; }
-.back { z-index: 1; filter: drop-shadow(0 3px 5px #0007); }
-.front { z-index: 4; filter: drop-shadow(0 2px 1px #0a101c); }
-.character-body { position: absolute; left: 15px; top: 0; width: 210px; height: 240px; z-index: 3; overflow: visible; }
-.identity { position: absolute; height: 69px; width: 210px; border-left: 1px solid #dec48b99; background: linear-gradient(90deg,#152630f5,#142631ea 85%,#14263100); clip-path: polygon(0 0,100% 0,100% 72%,94% 100%,0 100%); }
-.identity::before { content: ''; position: absolute; top: 0; left: 0; width: 62px; height: 1px; background: linear-gradient(90deg,#d7c088,transparent); }
-.identity h3 { margin: 0; padding: 27px 12px 10px 25px; font-weight: 400; font-size: 23px; line-height: 28px; letter-spacing: .04em; white-space: nowrap; }
-.local .identity { left: 156px; bottom: 48px; }
-.opponent .identity { right: 156px; top: 151px; }
-.opponent .identity h3 { padding-left: 15px; }
-.identity-side { position: absolute; top: 10px; left: 25px; display: flex; align-items: center; gap: 7px; margin: 0; font: 10px/12px sans-serif; color: #b8b69e; letter-spacing: .14em; }
-.opponent .identity-side { left: 15px; }
-.side-stone { position: relative; width: 8px; height: 11px; clip-path: polygon(50% 0,88% 20%,100% 100%,0 100%,12% 20%); background: #c1b292; }
-.side-stone::after { content: ''; position: absolute; inset: 1px; clip-path: polygon(50% 0,88% 20%,100% 100%,0 100%,12% 20%); }
-.sente .side-stone::after { background: #e8e0cb; }
-.gote .side-stone::after { background: #11212b; }
-.rank-emblem { position: absolute; z-index: 6; width: 60px; height: 72px; object-fit: contain; filter: drop-shadow(0 3px 4px #0007); }
-.local .rank-emblem { left: 88px; bottom: 0; }
-.opponent .rank-emblem { right: 88px; top: 210px; }
+.player-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.character { position: absolute; left: 25px; top: 40px; width: 130px; height: 45px; }
+.identity { position: absolute; left: 174px; top: 37px; width: 113px; text-align: center; }
+.identity-side { display: flex; justify-content: center; align-items: baseline; gap: 5px; margin: 0 0 2px; color: var(--tier-color); font: 10px/10px sans-serif; letter-spacing: .08em; }
+.identity-side span { font-size: 8px; letter-spacing: .1em; }
+.identity h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff7e8; font-weight: 400; font-size: 19px; line-height: 22px; text-shadow: 0 2px 4px #000; }
+.rank-emblem { position: absolute; left: 289px; top: 31px; width: 65px; height: 65px; object-fit: contain; }
 .time-dial { position: absolute; width: 1600px; height: 56px; isolation: isolate; background: linear-gradient(#101c2459,transparent); }
 .local .time-dial { left: -10px; bottom: -70px; background: linear-gradient(transparent,#101c2459); }
 .opponent .time-dial { left: -1220px; top: -67px; }
