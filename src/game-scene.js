@@ -49,6 +49,9 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     camera.lookAt(new THREE.Vector3(...environment.camera.target));
     camera.updateMatrixWorld();
   }
+  if (view === 'game') blockout.scene.traverse(object => {
+    if (object.isMesh && object.name.startsWith('Stand_White_')) object.position.z += 2.6;
+  });
   const standMaterials = new Map();
   blockout.scene.traverse(object => {
     if (!object.isMesh || !object.name.startsWith('Stand_')) return;
@@ -227,6 +230,22 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
           fitCorners.push(new THREE.Vector3(x, y, z).project(camera).toArray());
         }
       });
+      const projectSurface = (name, corners) => ({ name, polygon: corners.map(([x, y, z]) => {
+        const point = new THREE.Vector3(x, y, z).project(camera);
+        return [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2];
+      }) });
+      const interactionSurfaces = [projectSurface('board-playing-plane', [
+        [-4.5, 0, -4.5 * CELL_DEPTH], [4.5, 0, -4.5 * CELL_DEPTH],
+        [4.5, 0, 4.5 * CELL_DEPTH], [-4.5, 0, 4.5 * CELL_DEPTH],
+      ])];
+      for (const side of ['White', 'Black']) {
+        const name = `Stand_${side}_Top_Blockout`;
+        const bounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName(name));
+        interactionSurfaces.push(projectSurface(name, [
+          [bounds.min.x, bounds.max.y, bounds.min.z], [bounds.max.x, bounds.max.y, bounds.min.z],
+          [bounds.max.x, bounds.max.y, bounds.max.z], [bounds.min.x, bounds.max.y, bounds.max.z],
+        ]));
+      }
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
         selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
@@ -251,6 +270,7 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
         projection: 'perspective',
         fitCorners,
         framedMeshes,
+        interactionSurfaces,
         placements: pieces.children.map((piece, index) => {
           const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
           const id = piece.userData.placement.id;

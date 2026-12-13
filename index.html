@@ -13,12 +13,20 @@
           <p id="loading" role="status">盤と駒を読み込んでいます…</p>
         <header class="match-title"><p>花霞の間</p><h1>対局</h1></header>
         <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
-          <div class="player-info"><p class="player-side">後手</p><h2 data-name></h2><p data-rank></p><p class="clock" data-time aria-label="後手の持ち時間"></p></div>
+          <div class="nameplate"><p class="player-side">後手</p><h2 data-name></h2><p class="player-rank"><span aria-hidden="true">◆</span><span data-rank></span><span aria-hidden="true">◆</span></p></div>
+          <div class="character-stage" aria-hidden="true"><div class="character-model" data-character-slot="gote"></div></div>
+          <div class="clock" aria-label="後手の持ち時間"><span class="clock-label">持ち時間</span><span data-time></span></div>
         </section>
         <section class="player-card local" data-side="sente" aria-label="先手の対局者">
-          <div class="player-info"><p class="player-side">先手・あなた</p><h2 data-name></h2><p data-rank></p><p class="clock" data-time aria-label="先手の持ち時間"></p></div>
+          <div class="nameplate"><p class="player-side">先手・あなた</p><h2 data-name></h2><p class="player-rank"><span aria-hidden="true">◆</span><span data-rank></span><span aria-hidden="true">◆</span></p></div>
+          <div class="character-stage" aria-hidden="true"><div class="character-model" data-character-slot="sente"></div></div>
+          <div class="clock" aria-label="先手の持ち時間"><span class="clock-label">持ち時間</span><span data-time></span></div>
         </section>
-        <div class="match-operation"><button id="resign" disabled>投了</button></div>
+        <nav class="match-operation" aria-label="対局メニュー">
+          <a class="menu-tile" href="/room.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14 16 5 27 14M8 12V27H24V12M13 27V18H19V27"/></svg><span>対局室</span></a>
+          <a class="menu-tile" href="/intro.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6H26V26H6ZM13 10 23 16 13 22Z"/></svg><span>導入</span></a>
+          <button class="menu-tile" id="resign" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 28V4M9 6Q17 1 24 7V19Q17 13 9 18"/></svg><span>投了</span></button>
+        </nav>
         <button id="skip-intro" hidden>導入をスキップ</button>
     <dialog aria-labelledby="resign-title" aria-describedby="resign-description">
       <form method="dialog"><p class="dialog-kicker">対局画面プレビュー</p><h2 id="resign-title">投了しますか？</h2><p id="resign-description">このプレビューを終了します。実際の対局結果は記録されません。</p><div class="dialog-actions"><button value="cancel" autofocus>戻る</button><button value="resign">投了する</button></div></form>
