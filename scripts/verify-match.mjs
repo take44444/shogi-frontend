@@ -50,66 +50,63 @@ try {
     const hud = await page.evaluate(() => {
       const stage = document.querySelector('.match-stage').getBoundingClientRect();
       const scale = stage.width / 1600;
-      const button = document.querySelector('#resign').getBoundingClientRect();
-      const surfaces = window.matchPreview.snapshot().interactionSurfaces;
-      const standsClear = surfaces.filter(surface => surface.name.startsWith('Stand_')).every(({ polygon }) => {
-        const left = Math.min(...polygon.map(([x]) => x));
-        const right = Math.max(...polygon.map(([x]) => x));
-        const top = Math.min(...polygon.map(([, y]) => y));
-        const bottom = Math.max(...polygon.map(([, y]) => y));
-        return button.right <= left || button.left >= right || button.bottom <= top || button.top >= bottom;
-      });
-      const inside = (inner, outer) => inner.left >= outer.left - .1 && inner.right <= outer.right + .1 && inner.top >= outer.top - .1 && inner.bottom <= outer.bottom + .1;
+      const surfaces = window.matchPreview.snapshot().interactionSurfaces.map(({ polygon }) => ({
+        left: Math.min(...polygon.map(([x]) => x)),
+        right: Math.max(...polygon.map(([x]) => x)),
+        top: Math.min(...polygon.map(([, y]) => y)),
+        bottom: Math.max(...polygon.map(([, y]) => y)),
+      }));
+      const boundsOf = node => node.getBoundingClientRect();
       const separate = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+      const inside = (inner, outer) => inner.left >= outer.left - .1 && inner.right <= outer.right + .1 && inner.top >= outer.top - .1 && inner.bottom <= outer.bottom + .1;
+      const button = boundsOf(document.querySelector('#resign'));
       const players = [...document.querySelectorAll('.player-card')].map(card => {
-        const bounds = card.getBoundingClientRect();
-        const identity = card.querySelector('.identity').getBoundingClientRect();
-        const side = card.querySelector('.identity-side').getBoundingClientRect();
-        const nameElement = card.querySelector('[data-name]');
-        const name = nameElement.getBoundingClientRect();
-        const rank = card.querySelector('[data-rank]').getBoundingClientRect();
-        const character = card.querySelector('[data-character-slot]').getBoundingClientRect();
-        const timer = card.querySelector('[role=timer]').getBoundingClientRect();
-        const mount = card.querySelector('[data-character-slot]');
+        const cardBounds = boundsOf(card);
+        const name = card.querySelector('[data-name]');
+        const side = card.querySelector('.identity-side');
         const frame = card.querySelector('.player-frame');
         const emblem = card.querySelector('[data-rank]');
-        const tier = card.dataset.side === 'sente' ? 'gold' : 'diamond';
-        const division = card.dataset.side === 'sente' ? '1' : '2';
-        const textArea = { left: bounds.left + 170 * scale, right: rank.left, top: bounds.top + 39 * scale, bottom: bounds.top + 71 * scale };
-        const sideText = document.createRange();
-        sideText.selectNodeContents(card.querySelector('.identity-side').firstChild);
-        const nameText = document.createRange();
-        nameText.selectNodeContents(nameElement);
-        const upperOverlap = (bounds.top + 36 * scale - rank.top - rank.height * .08) / scale;
+        const rating = card.querySelector('.rating-value');
+        const mount = card.querySelector('[data-character-slot]');
+        const timer = card.querySelector('[role=timer]');
+        const identityBounds = boundsOf(card.querySelector('.identity'));
+        const emblemBounds = boundsOf(emblem);
+        const ratingBounds = boundsOf(rating);
+        const mountBounds = boundsOf(mount);
+        const timerBounds = boundsOf(timer);
+        const expected = card.dataset.side === 'sente'
+          ? { tier: 'gold', division: 1, rank: 'ゴールド 1' }
+          : { tier: 'diamond', division: 2, rank: 'ダイヤモンド 2' };
         return {
-          contained: [identity, side, name, rank, character].every(rect => inside(rect, bounds)) && inside(bounds, stage),
-          separated: side.bottom <= name.top && separate(identity, rank) && separate(character, identity) && separate(character, rank),
-          textClearsArtwork: inside(side, textArea) && inside(name, textArea),
-          nameFits: nameElement.scrollWidth <= nameElement.clientWidth && nameText.getBoundingClientRect().right <= name.right,
-          leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
-          emblemProtrudes: upperOverlap > 0 && upperOverlap <= 18,
-          emblemFootprint: rank.width >= 55 * scale && rank.width <= 70 * scale && rank.height >= 55 * scale && rank.height <= 70 * scale,
-          emblemClearsLowerFrame: rank.bottom <= bounds.top + 84 * scale,
-          rightWhitespace: bounds.right - rank.right >= 20 * scale - .1,
-          clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
-          tierPairing: card.dataset.tier === tier && frame.getAttribute('src') === `/artwork/player-hud/frames/${tier}.png` && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${tier}-${division}.png`,
+          contained: [identityBounds, emblemBounds, ratingBounds, timerBounds].every(rect => inside(rect, cardBounds))
+            && [cardBounds, mountBounds].every(rect => inside(rect, stage)),
+          grouped: mountBounds.right <= identityBounds.left && mountBounds.bottom <= emblemBounds.top
+            && identityBounds.bottom < emblemBounds.top && emblemBounds.right < ratingBounds.left
+            && Math.abs((emblemBounds.top + emblemBounds.bottom - ratingBounds.top - ratingBounds.bottom) / 2) < 12 * scale,
+          clear: [cardBounds, mountBounds].every(rect => [...surfaces, button].every(area => separate(rect, area))),
+          nameFits: name.scrollWidth <= name.clientWidth,
+          tierPairing: card.dataset.tier === expected.tier
+            && frame.getAttribute('src') === `/artwork/player-hud/frames/${expected.tier}.png`
+            && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${expected.tier}-${expected.division}.png`,
           loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
-          accessible: frame.alt === '' && emblem.alt.length > 0 && card.querySelector('[data-name]').title === card.querySelector('[data-name]').textContent,
-          sideLabel: card.querySelector('.identity-side').textContent,
-          fullWidth: Math.abs(timer.width - stage.width) < 1,
-          emptyMount: mount.childNodes.length === 0 && character.width > 0 && character.height > 0,
-          timerLabel: card.querySelector('[role=timer]').getAttribute('aria-label'),
-          timerEdge: Math.min(Math.abs(timer.top - stage.top), Math.abs(timer.bottom - stage.bottom)) / scale };
+          accessible: frame.alt === '' && emblem.alt === expected.rank && name.title === name.textContent
+            && !card.innerText.includes(expected.rank),
+          sideLabel: side.textContent,
+          emptyMount: mount.childNodes.length === 0 && mountBounds.width > 0 && mountBounds.height > 0,
+          unavailableRating: rating.querySelector('[aria-hidden=true]')?.textContent === '—'
+            && rating.querySelector('.visually-hidden')?.textContent === '未取得',
+          independentTimer: timerBounds.top > Math.max(emblemBounds.bottom, ratingBounds.bottom)
+            && boundsOf(timer.querySelector('.clock-track')).width > 0 && !!timer.getAttribute('aria-label'),
+          shadowlessText: [side, name, rating, timer.querySelector('[data-time]'), timer.querySelector('.period')].every(node => getComputedStyle(node).textShadow === 'none'),
+        };
       });
-      return { standsClear, players };
+      return { buttonClear: surfaces.every(area => separate(button, area)), players };
     });
-    assert.ok(hud.standsClear, 'Resign button must clear both projected piece stands');
+    assert.ok(hud.buttonClear, 'Resign button must clear the board and both piece stands');
     assert.equal(hud.players.length, 2);
-    for (const [index, player] of hud.players.entries()) {
-      for (const property of ['contained', 'separated', 'textClearsArtwork', 'nameFits', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
-      assert.equal(player.timerEdge, 0);
-      assert.ok(player.timerLabel);
-      assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
+    for (const [index, { sideLabel, ...checks }] of hud.players.entries()) {
+      for (const [property, passed] of Object.entries(checks)) assert.ok(passed, `${label}: player ${index} ${property}`);
+      assert.equal(sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
     }
     for (const node of await page.locator('[data-name]').all()) {
       const longName = await node.evaluate(node => {
@@ -147,12 +144,19 @@ try {
   for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), true);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   const localClock = page.locator('.local [data-time]');
+  const gaugeRatio = side => page.locator(`[data-side=${side}] .clock-progress`).evaluate(gauge =>
+    gauge.getBoundingClientRect().width / gauge.parentElement.getBoundingClientRect().width);
   const before = await localClock.textContent();
   await page.waitForFunction(previous => document.querySelector('.local [data-time]').textContent !== previous, before);
+  const runningRatio = await gaugeRatio('sente');
+  assert.ok(runningRatio > 0 && runningRatio < 1, 'The active timer bar must shorten as time elapses');
+  assert.equal(await gaugeRatio('gote'), 1, 'The inactive timer bar must remain full');
   await page.locator('#resign').click();
   const paused = await localClock.textContent();
+  const pausedRatio = await gaugeRatio('sente');
   await page.waitForTimeout(1200);
   assert.equal(await localClock.textContent(), paused);
+  assert.equal(await gaugeRatio('sente'), pausedRatio);
   await page.getByRole('button', { name: '戻る', exact: true }).click();
   await page.locator('#resign').click();
   await page.keyboard.press('Escape');

@@ -1,6 +1,6 @@
 @import './typography.css';
 
-:root { color-scheme: dark; color: #ebe5d7; background: #111719; --blue: #68dbff; }
+:root { color-scheme: dark; color: #ebe5d7; background: #111719; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 p, h1, h2 { margin: 0; }
@@ -14,38 +14,88 @@ button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 4px; }
 .match-stage button, #loading { pointer-events: auto; }
 #viewport { position: absolute; inset: 0; }
 canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
-.player-card { position: absolute; width: 370px; height: 123.333px; --tier-color: #ffe270; }
-.player-card[data-tier=diamond] { --tier-color: #d4baff; }
-.local { left: 10px; bottom: 70px; }
-.opponent { right: 10px; top: 67px; }
-.player-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.character { position: absolute; left: 25px; top: 40px; width: 130px; height: 45px; }
-.identity { position: absolute; left: 174px; top: 42px; right: 92px; text-align: left; }
-.identity-side { display: flex; align-items: baseline; gap: 8px; color: var(--tier-color); font: italic 400 10px/10px var(--font-display); font-synthesis: style; letter-spacing: .17em; }
-.identity-side span { font-size: 9px; }
-.identity h3 { margin: 0; padding-inline-end: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff7e8; font: italic 750 17px/18px var(--font-display); font-synthesis: style; text-shadow: 0 2px 4px #000; }
-.rank-emblem { position: absolute; right: 20px; top: 18px; width: 64px; height: 64px; object-fit: contain; }
-.time-dial { position: absolute; width: 1600px; height: 56px; isolation: isolate; background: linear-gradient(#101c2459,transparent); }
-.local .time-dial { left: -10px; bottom: -70px; background: linear-gradient(transparent,#101c2459); }
-.opponent .time-dial { left: -1220px; top: -67px; }
-.time-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.dial-track { fill: none; stroke: #97aab842; stroke-width: 3; }
-.dial-progress { fill: none; stroke: #9badb56b; stroke-width: 3; stroke-dasharray: 100 100; stroke-linecap: round; }
-.dial-tip { fill: #b6eafa; opacity: 0; }
-.time-number { position: absolute; top: 9px; width: 145px; padding: 4px 12px; font: 650 31px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #e9e3d3; background: linear-gradient(90deg,#11232dd9,transparent); }
-.local .time-number { left: 22px; }
-.opponent .time-number { left: 1433px; }
-.period { position: absolute; top: 24px; display: flex; align-items: center; gap: 6px; color: #96a7aa; font: 600 10px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .05em; }
-.local .period { left: 125px; }
-.opponent .period { left: 1536px; }
-.period svg { width: 9px; height: 11px; stroke: currentColor; stroke-width: 1.1; fill: none; }
-.player-card[data-active=true] .dial-progress { stroke: var(--blue); stroke-width: 4; filter: drop-shadow(0 0 3px #41c5ff) drop-shadow(0 0 9px #2cb8ff88); }
-.player-card[data-active=true] .dial-tip { opacity: 1; filter: drop-shadow(0 0 4px #87e9ff) drop-shadow(0 0 9px #37baff); }
-.player-card[data-active=true] .time-number { color: #f4fbff; text-shadow: 0 0 15px #6cd2fa45; }
+.player-card { position: absolute; width: 348px; height: 267px; color: #fff7ea; }
+.player-card[data-tier=bronze] { --tier-light: #ffd3b2; --tier-metal: #a55f47; --tier-glow: #f0925b; }
+.player-card[data-tier=silver] { --tier-light: #f2f3ef; --tier-metal: #78878b; --tier-glow: #c9e0e5; }
+.player-card[data-tier=gold] { --tier-light: #fff6ad; --tier-metal: #b17b17; --tier-glow: #ffd04e; }
+.player-card[data-tier=platinum] { --tier-light: #d3fff3; --tier-metal: #399a86; --tier-glow: #76f3d6; }
+.player-card[data-tier=diamond] { --tier-light: #f5e3ff; --tier-metal: #8761b1; --tier-glow: #cb9aff; }
+.player-card[data-tier=champion] { --tier-light: #fff0c1; --tier-metal: #c1585a; --tier-glow: #ff9a82; }
+.player-card[data-side=gote] { left: 34px; top: 351px; }
+.player-card[data-side=sente] { right: 21px; top: 273px; }
+.player-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.character { position: absolute; left: 18px; top: -36px; width: 142px; height: 142px; overflow: hidden; }
+.identity { position: absolute; top: 30px; left: 172px; width: 151px; display: grid; gap: 6px; }
+.identity-side {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: var(--tier-light);
+  font: italic 720 19px/1 var(--font-display);
+  font-synthesis: style;
+  letter-spacing: .07em;
+  white-space: nowrap;
+}
+.identity-side span { font-size: 11px; font-weight: 550; letter-spacing: .12em; }
+.identity h3 {
+  margin: 0;
+  padding-right: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fffaf2;
+  font: italic 750 24px/1.25 var(--font-display);
+  font-synthesis: style;
+}
+.status-row {
+  position: absolute;
+  top: 113px;
+  left: 23px;
+  right: 24px;
+  height: 51px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+.rank-emblem { width: 53px; height: 53px; object-fit: contain; }
+.rating-line { display: flex; align-items: baseline; gap: 9px; margin: 0; white-space: nowrap; }
+.rating-line dt { color: #f0ddc9; font-size: 12px; font-weight: 650; line-height: 1.1; }
+.rating-value { margin: 0; font: 650 27px/.98 var(--font-display); font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.time-dial { position: absolute; inset: 188px 0 auto; height: 77px; }
+.time-number {
+  position: absolute;
+  top: 12px;
+  left: 34px;
+  color: #f2e6d6;
+  font: 650 41px/.94 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+}
+.period { position: absolute; top: 26px; right: 34px; color: #ffedd6; font: 600 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.hourglass { width: 10px; height: 14px; margin-right: 4px; stroke: var(--tier-light); stroke-width: 1.2; fill: none; vertical-align: -1px; }
+.clock-track { position: absolute; inset: 59px 34px auto; height: 3px; background: #f0d1ac52; }
+.clock-progress { width: var(--remaining, 100%); height: 100%; background: color-mix(in srgb, var(--tier-light) 59%, transparent); }
+.player-card[data-active=true] .clock-progress {
+  background: linear-gradient(90deg, var(--tier-metal), var(--tier-light));
+  box-shadow: 0 0 8px var(--tier-glow);
+}
+.player-card[data-active=true] .clock-progress::after {
+  content: '';
+  float: right;
+  margin-top: -1px;
+  width: 5px;
+  height: 5px;
+  background: #fff6e1;
+  box-shadow: 0 0 8px var(--tier-light);
+}
+.player-card[data-active=true] .time-number { color: #fffdfa; }
+.player-card[data-phase=byoyomi] .hourglass { stroke: currentColor; }
 .player-card[data-phase=byoyomi] .period { color: #a0ddf3; }
 .player-card[data-urgent=true] .time-number { color: #ffe5bf; }
 .player-card[data-expired=true] .time-number { color: #d5a185; }
-.resign { position: absolute; right: 38px; top: 46%; transform: translateY(-50%); width: 126px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 15px; letter-spacing: .18em; font-size: 15px; font-weight: 600; color: #efd6c5; background: linear-gradient(120deg,#60303cef,#3d202bf5); border: 1px solid #ce8b8590; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.resign { position: absolute; right: 38px; top: 174px; width: 126px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 15px; letter-spacing: .18em; font-size: 15px; font-weight: 600; color: #efd6c5; background: linear-gradient(120deg,#60303cef,#3d202bf5); border: 1px solid #ce8b8590; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
 .resign::before { content: ''; position: absolute; inset: 4px; border: 1px solid #d7a39b33; pointer-events: none; }
 .resign svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.2; fill: none; }
 .resign:hover:enabled { color: #fff0df; background: linear-gradient(120deg,#82404d,#542635); border-color: #e7aaa0; }
