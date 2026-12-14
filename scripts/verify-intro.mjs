@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { assertGameFraming, assertOriginalCamera } from './verify-game-framing.mjs';
+import { assertGameFraming, assertMatchCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 
 async function openMatch(options) {
@@ -23,7 +23,7 @@ async function verifyIntro() {
   });
   await page.waitForFunction(() => window.matchPreview.intro.snapshot().status === 'complete');
   const naturalEnd = await snapshot();
-  assertOriginalCamera(naturalEnd, 'match natural completion');
+  assertMatchCamera(naturalEnd, 'match natural completion');
   assert.equal(await page.locator('#resign').isEnabled(), true);
 
   await page.evaluate(() => window.matchPreview.intro.seek(0));
@@ -62,7 +62,6 @@ async function verifyIntro() {
   const end = await snapshot();
   assert.equal(end.intro.status, 'complete');
   assert.equal(end.intro.progress, 1);
-  assert.ok(Math.abs(end.elevation - 67) < 1e-6);
   assert.deepEqual(end.camera, naturalEnd.camera);
   assert.equal(await page.locator('#skip-intro').isVisible(), false);
   assert.equal(await page.locator('#resign').isEnabled(), true);
@@ -86,7 +85,7 @@ async function verifyIntro() {
   await assertStagePresentation(reduced, 'reduced motion retina');
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
   assert.equal(reducedState.intro.status, 'complete');
-  assertOriginalCamera(reducedState, 'match reduced motion');
+  assertMatchCamera(reducedState, 'match reduced motion');
   assert.deepEqual(reducedState.camera, end.camera);
   assert.equal(await reduced.locator('#skip-intro').isVisible(), false);
   await reduced.route('**/sakura-skyline-v1.png', route => route.abort());
