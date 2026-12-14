@@ -27,6 +27,9 @@ try {
   const page = await browser.newPage({ viewport: layouts[requested || 'desktop'], deviceScaleFactor: layouts[requested || 'desktop'].dpr || 1, reducedMotion: 'reduce' });
   page.setDefaultTimeout(180000);
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('THREE.WebGLProgram')) errors.push(message.text());
+  });
   await page.addInitScript(() => {
     const useProgram = WebGL2RenderingContext.prototype.useProgram;
     const programs = new WeakMap();

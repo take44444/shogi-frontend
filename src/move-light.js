@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CELL_DEPTH } from './placements.js';
 
 export const MOVE_LIGHT_LAYER = 2;
@@ -8,26 +7,58 @@ const GOLD = new THREE.Color(0xffb350);
 const VERMILION = new THREE.Color(0xff6849);
 const HEIGHT = 2.55;
 const RADIUS = 0.50;
+const PROJECTOR_HEIGHT = 11;
+const PROJECTOR_RESOLUTION = 1024;
+const PROJECTOR_SCALE = PROJECTOR_HEIGHT / HEIGHT;
+const REFERENCE_INTENSITY = 125;
 const PARTICLES = 16;
 const ROTATION_SPEED = -0.42;
 const OPENING_DURATION = 1.2;
 const MAX_OPENING_FRAME_STEP = 0.12;
 
 export function createMoveLights(renderer, scene) {
-  const goboMaterial = new THREE.ShaderMaterial({
-    uniforms: { rotation: { value: 0 }, reveal: { value: 0.07 } },
+  const gobo = new THREE.WebGLRenderTarget(PROJECTOR_RESOLUTION, PROJECTOR_RESOLUTION, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  });
+  const goboScene = new THREE.Scene();
+  goboScene.background = new THREE.Color(0);
+  const goboCamera = new THREE.OrthographicCamera();
+  const footprint = new THREE.Box2();
+  const goboPoint = new THREE.Vector2();
+
+  const light = new THREE.SpotLight(0xffffff, 0, 4.5 * PROJECTOR_SCALE, Math.PI / 4, 0.06);
+  light.visible = false;
+  light.map = gobo.texture;
+  light.shadow.autoUpdate = false;
+  light.shadow.mapSize.set(PROJECTOR_RESOLUTION, PROJECTOR_RESOLUTION);
+  light.shadow.camera.up.set(0, 0, -1);
+  light.shadow.bias = -0.0003;
+  light.shadow.normalBias = 0.004;
+  scene.add(light, light.target);
+
+  const patternGeometry = new THREE.PlaneGeometry(2 * RADIUS, 2 * RADIUS);
+  const patternMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      color: { value: GOLD },
+      rotation: { value: 0 },
+      reveal: { value: 0.07 },
+      strength: { value: 0 },
+    },
     depthTest: false,
     depthWrite: false,
     vertexShader: `
       varying vec2 vUv;
       void main() {
         vUv = uv;
-        gl_Position = vec4(position, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
+      uniform vec3 color;
       uniform float rotation;
       uniform float reveal;
+      uniform float strength;
       varying vec2 vUv;
 
       float line(float value, float at, float width) {
@@ -54,12 +85,10 @@ export function createMoveLights(renderer, scene) {
         float softSpot = 1.0 - smoothstep(.1, .92, radius);
         float mask = (prism + center + corona * .28 + softSpot * .21)
           * (1.0 - smoothstep(.95, 1.02, radius)) * opening;
-        gl_FragColor = vec4(vec3(mask), 1.0);
+        gl_FragColor = vec4(color * (strength * mask), 1.0);
       }
     `,
   });
-  const goboQuad = new FullScreenQuad(goboMaterial);
-
   const beamGeometry = new THREE.CylinderGeometry(0.045, RADIUS, HEIGHT, 32, 1, true);
   beamGeometry.translate(0, HEIGHT / 2, 0);
   const beamMaterial = new THREE.ShaderMaterial({
@@ -114,13 +143,8 @@ export function createMoveLights(renderer, scene) {
 
   function addSlot() {
     const root = new THREE.Group();
-    const light = new THREE.SpotLight(GOLD, 0, 4.5, Math.atan(RADIUS / HEIGHT), 0.06);
-    light.position.set(0.0001, HEIGHT, 0.0001);
-    light.shadow.autoUpdate = false;
-    light.shadow.mapSize.set(256, 256);
-    light.shadow.camera.near = 1.8;
-    light.shadow.bias = -0.0003;
-    light.shadow.normalBias = 0.004;
+    const pattern = new THREE.Mesh(patternGeometry, patternMaterial.clone());
+    goboScene.add(pattern);
 
     const beam = new THREE.Mesh(beamGeometry, beamMaterial.clone());
     beam.position.y = 0.035;
@@ -131,9 +155,9 @@ export function createMoveLights(renderer, scene) {
     dust.frustumCulled = false;
     dust.layers.set(MOVE_LIGHT_LAYER);
 
-    root.add(light, light.target, beam, dust);
+    root.add(beam, dust);
     scene.add(root);
-    const slot = { root, light, beamUniforms: beam.material.uniforms, dustMaterial: dust.material, gobo: null, delay: 0 };
+    const slot = { root, pattern, beamUniforms: beam.material.uniforms, dustMaterial: dust.material, delay: 0 };
     slots.push(slot);
     return slot;
   }
@@ -149,26 +173,47 @@ export function createMoveLights(renderer, scene) {
       elapsed = 0;
       previousFrame = null;
       bloomStrength = 0;
+      light.visible = activeSlots > 0;
+      light.intensity = 0;
+      light.castShadow = squares.some(square => square.capture);
+      light.shadow.needsUpdate = light.castShadow;
+      footprint.makeEmpty();
       for (const [index, square] of squares.entries()) {
         const slot = slots[index] ?? addSlot();
-        const { root, light, beamUniforms, dustMaterial } = slot;
+        const { root, pattern, beamUniforms, dustMaterial } = slot;
         const color = square.capture ? VERMILION : GOLD;
         root.position.set(square.col - 4, 0, (square.row - 4) * CELL_DEPTH);
         root.visible = true;
-        light.color.copy(color);
-        light.intensity = 0;
-        light.castShadow = square.capture;
-        light.shadow.needsUpdate = square.capture;
+        pattern.position.set(root.position.x, -root.position.z, 0);
+        pattern.visible = true;
+        pattern.material.uniforms.color.value.copy(color);
+        footprint.expandByPoint(goboPoint.set(pattern.position.x, pattern.position.y));
         beamUniforms.color.value.copy(color);
         beamUniforms.strength.value = 0;
         dustMaterial.color.copy(color).multiplyScalar(2.35);
         dustMaterial.opacity = 0;
         slot.delay = 0.09 + Math.hypot(square.row - selection.row, square.col - selection.col) * 0.034;
       }
-      for (let index = activeSlots; index < slots.length; index++) slots[index].root.visible = false;
+      for (let index = activeSlots; index < slots.length; index++) {
+        slots[index].root.visible = false;
+        slots[index].pattern.visible = false;
+      }
+      if (light.visible) {
+        const center = footprint.getCenter(goboPoint);
+        light.position.set(center.x, PROJECTOR_HEIGHT, -center.y);
+        light.target.position.set(center.x, 0, -center.y);
+        goboCamera.position.set(center.x, center.y, 1);
+
+        const radius = footprint.getSize(goboPoint).length() / 2 + RADIUS;
+        light.angle = Math.atan(radius / PROJECTOR_HEIGHT) / (1 - light.penumbra);
+        const halfWidth = PROJECTOR_HEIGHT * Math.tan(light.angle);
+        goboCamera.left = goboCamera.bottom = -halfWidth;
+        goboCamera.right = goboCamera.top = halfWidth;
+        goboCamera.updateProjectionMatrix();
+      }
     },
     get bloomStrength() { return bloomStrength; },
-    get needsShadowUpdate() { return slots.some(({ root, light }) => root.visible && light.shadow.needsUpdate); },
+    get needsShadowUpdate() { return light.visible && light.shadow.needsUpdate; },
     animate(now, reducedMotion) {
       if (reducedMotion) previousFrame = null;
       else {
@@ -181,33 +226,28 @@ export function createMoveLights(renderer, scene) {
 
       const moment = reducedMotion ? 0.8 : elapsed;
       const breath = reducedMotion ? 1 : 0.95 + 0.07 * Math.sin(moment * 1.8);
-      goboMaterial.uniforms.rotation.value = (moment * ROTATION_SPEED) % (2 * Math.PI);
+      const rotation = (moment * ROTATION_SPEED) % (2 * Math.PI);
 
       bloomStrength = 0;
-      const previousTarget = renderer.getRenderTarget();
-      const maps = new Map();
       for (let index = 0; index < activeSlots; index++) {
         const slot = slots[index];
         const age = reducedMotion ? 1.25 : Math.max(0, elapsed - slot.delay);
         const appearing = THREE.MathUtils.smoothstep(age, 0.015, 0.34);
         const burst = THREE.MathUtils.smoothstep(age, 0.025, 0.18) * (1 - THREE.MathUtils.smoothstep(age, 0.20, 0.88));
-        slot.light.intensity = 125 * appearing * breath + 65 * burst;
+        const patternUniforms = slot.pattern.material.uniforms;
+        patternUniforms.rotation.value = rotation;
+        patternUniforms.reveal.value = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
+        patternUniforms.strength.value = appearing * breath + 65 / REFERENCE_INTENSITY * burst;
         slot.beamUniforms.moment.value = moment;
         slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.61);
         slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.60);
         bloomStrength = Math.max(bloomStrength, 0.84 * appearing);
-
-        const reveal = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
-        if (!maps.has(reveal)) {
-          slot.gobo ??= new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, depthBuffer: false });
-          goboMaterial.uniforms.reveal.value = reveal;
-          renderer.setRenderTarget(slot.gobo);
-          goboQuad.render(renderer);
-          maps.set(reveal, slot.gobo.texture);
-        }
-        slot.light.map = maps.get(reveal);
       }
+      const previousTarget = renderer.getRenderTarget();
+      renderer.setRenderTarget(gobo);
+      renderer.render(goboScene, goboCamera);
       renderer.setRenderTarget(previousTarget);
+      light.intensity = REFERENCE_INTENSITY * PROJECTOR_SCALE ** 2;
 
       for (let i = 0; i < PARTICLES; i++) {
         const phase = i * 2.39996;
