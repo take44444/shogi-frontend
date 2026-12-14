@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import recipe from '../assets-src/blender/terrace/terrace.json';
 
-export function createTerraceEnvironment(asset) {
+const AMBER_FLOOR_FINISH = { tint: [1.13, 1.88, 1.78], roughnessScale: 0.87, clearcoat: 0.42, clearcoatRoughness: 0.30 };
+const TERRACE_SPOTLIGHTS = [
+  { position: [-17.5, 9, -3.7], aim: [-10.7, 1.2], intensity: 110 },
+  { position: [19.3, 9, -13.7], aim: [11.8, -4.9], intensity: 140 },
+];
+
+export function createTerraceEnvironment(asset, { amberFinish = false } = {}) {
   const root = asset.scene;
   root.name = 'Terrace_Environment';
   const floorMeshes = [];
@@ -12,7 +18,16 @@ export function createTerraceEnvironment(asset) {
     if (object.name === 'Terrace_Floor_Planks') floorMeshes.push(object);
   });
   const floorMaterials = [...new Set(floorMeshes.flatMap(mesh => Array.isArray(mesh.material) ? mesh.material : [mesh.material]))];
-  for (const material of floorMaterials) material.color.setRGB(0.24, 0.22, 0.85);
+  for (const material of floorMaterials) {
+    if (amberFinish) {
+      material.color.setRGB(...AMBER_FLOOR_FINISH.tint);
+      material.roughness *= AMBER_FLOOR_FINISH.roughnessScale;
+      material.clearcoat = AMBER_FLOOR_FINISH.clearcoat;
+      material.clearcoatRoughness = AMBER_FLOOR_FINISH.clearcoatRoughness;
+    } else {
+      material.color.setRGB(0.24, 0.22, 0.85);
+    }
+  }
   const roughnessTextureEvidence = floorMaterials.map(material => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 16;
@@ -25,19 +40,30 @@ export function createTerraceEnvironment(asset) {
   const floorReflection = floorMaterials.map(material => ({ material, clearcoat: material.clearcoat, specularIntensity: material.specularIntensity }));
   const lights = new THREE.Group();
   lights.name = 'Terrace_Warm_Lights';
-  for (const source of [...recipe.lanterns, ...recipe.doorLights]) {
+  const pointLights = [...recipe.lanterns, ...recipe.doorLights].map(source => {
     const light = new THREE.PointLight(source.color, source.intensity, source.distance, source.decay);
     light.position.fromArray(source.position);
-    lights.add(light);
+    return light;
+  });
+  lights.add(...pointLights);
+  const warmLights = [...pointLights];
+  if (amberFinish) {
+    for (const source of TERRACE_SPOTLIGHTS) {
+      const light = new THREE.SpotLight(new THREE.Color().setRGB(1, 0.57, 0.20), source.intensity, 0, 0.145, 0.75);
+      light.position.fromArray(source.position);
+      light.target.position.set(source.aim[0], recipe.floorHeight, source.aim[1]);
+      lights.add(light, light.target);
+      warmLights.push(light);
+    }
   }
   root.add(lights);
-  const lightIntensities = lights.children.map(light => light.intensity);
+  const lightIntensities = warmLights.map(light => light.intensity);
   return {
     root,
     floorMeshes,
     lanterns: recipe.lanterns,
     camera: recipe.roomCamera,
-    setWarmLightsEnabled(enabled) { lights.children.forEach((light, index) => { light.intensity = enabled ? lightIntensities[index] : 0; }); },
+    setWarmLightsEnabled(enabled) { warmLights.forEach((light, index) => { light.intensity = enabled ? lightIntensities[index] : 0; }); },
     setFloorSpecularEnabled(enabled) {
       for (const source of floorReflection) {
         source.material.clearcoat = enabled ? source.clearcoat : 0;
@@ -64,7 +90,7 @@ export function createTerraceEnvironment(asset) {
         const world = { min: box.min.toArray(), max: box.max.toArray() };
         return { name, bounds: world, intersectsCameraFrustum: frustum.intersectsBox(box), materials: [...materials].map(material => ({ name: material.name, type: material.type, roughness: material.roughness, clearcoat: material.clearcoat, textured: Boolean(material.map && material.normalMap && material.roughnessMap) })) };
       });
-      return { asset: recipe.asset, recipe, bounds: bounds(root), meshes, floorMeshes: floorMeshes.map(mesh => mesh.name), roughnessTextureEvidence, warmLightsEnabled: lights.children.every(light => light.intensity > 0), pointLights: lights.children.map(light => ({ position: light.position.toArray(), intensity: light.intensity, color: light.color.toArray(), castShadow: light.castShadow })) };
+      return { asset: recipe.asset, recipe, bounds: bounds(root), meshes, floorMeshes: floorMeshes.map(mesh => mesh.name), roughnessTextureEvidence, warmLightsEnabled: warmLights.every(light => light.intensity > 0), pointLights: pointLights.map(light => ({ position: light.position.toArray(), intensity: light.intensity, color: light.color.toArray(), castShadow: light.castShadow })) };
     },
   };
 }

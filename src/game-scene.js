@@ -11,12 +11,18 @@ const PLAYER_STANDS = [
   { side: 'gote', assetSide: 'White', playerEdge: 'min' },
   { side: 'sente', assetSide: 'Black', playerEdge: 'max' },
 ];
+const STAND_FINISHES = {
+  top: { tint: [2.05, 3.75, 2.12], roughnessScale: 0.75 },
+  frame: { tint: [1.17, 2.13, 1.35], roughnessScale: 0.75 },
+  room: { tint: [0.32, 0.24, 0.95], roughnessScale: 1 },
+};
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
 export async function createGameScene(canvas, { view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
+  const amberFinish = view === 'game';
   let skylineBackdrop = null;
   scene.background = new THREE.Color(0x1d151b);
   if (view === 'game') {
@@ -45,7 +51,7 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
   ]);
-  const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
+  const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'), { amberFinish });
   scene.add(environment.root);
   if (view === 'room') {
     camera.position.fromArray(environment.camera.position);
@@ -70,18 +76,23 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     const after = new THREE.Box3().setFromObject(top);
     return { ...binding, offsetZ, before: { min: before.min.toArray(), max: before.max.toArray() }, after: { min: after.min.toArray(), max: after.max.toArray() }, members };
   });
-  const standMaterials = new Map();
+  const standMaterials = new Map(Object.keys(STAND_FINISHES).map(finish => [finish, new Map()]));
   blockout.scene.traverse(object => {
     if (!object.isMesh || !object.name.startsWith('Stand_')) return;
-    const lacquer = material => {
-      if (!standMaterials.has(material)) {
+    const finish = amberFinish ? (object.name.includes('_Top_') ? 'top' : 'frame') : 'room';
+    const { tint, roughnessScale } = STAND_FINISHES[finish];
+    const materials = standMaterials.get(finish);
+    const applyFinish = material => {
+      if (!material.map) return material;
+      if (!materials.has(material)) {
         const clone = material.clone();
-        if (material.map) clone.color.setRGB(0.32, 0.24, 0.95);
-        standMaterials.set(material, clone);
+        clone.color.setRGB(...tint);
+        clone.roughness *= roughnessScale;
+        materials.set(material, clone);
       }
-      return standMaterials.get(material);
+      return materials.get(material);
     };
-    object.material = Array.isArray(object.material) ? object.material.map(lacquer) : lacquer(object.material);
+    object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
   const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));

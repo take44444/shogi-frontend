@@ -3,6 +3,11 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+function warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse) {
+  return warm.map((probe, index) => probe.rgba.slice(0, 3).map((value, channel) =>
+    value - unlit[index].rgba[channel] - diffuseOnly[index].rgba[channel] + unlitDiffuse[index].rgba[channel]));
+}
+
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
@@ -195,9 +200,9 @@ try {
   await page.screenshot({ path: 'test-results/environment-lights-and-specular-off.png', timeout: 120000 });
   const control = await page.evaluate(() => window.environmentReview.sampleFloor());
   const maximumControlDelta = Math.max(...control.flatMap((probe, index) => probe.rgba.slice(0, 3).map((value, channel) => Math.abs(value - unlitDiffuse[index].rgba[channel]))));
-  const interactions = warm.map((probe, index) => ({ world: probe.world, delta: probe.rgba.slice(0, 3).map((value, channel) => value - unlit[index].rgba[channel] - diffuseOnly[index].rgba[channel] + unlitDiffuse[index].rgba[channel]) }));
-  const warmSpecular = interactions.filter(probe => probe.delta[0] > 2 && probe.delta[0] > probe.delta[2]);
-  const observations = { maximumControlDelta, maximumWarmSpecularDelta: Math.max(...interactions.map(probe => probe.delta[0])), floorProbes: warm.length, warmFloorProbes: warmFloor.length, specularFloorProbes: specularFloor.length, warmSpecularProbes: warmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), maximumSpecularDelta: Math.max(...warm.map((probe, index) => probe.rgba[0] - diffuseOnly[index].rgba[0])) };
+  const interactions = warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse);
+  const warmSpecular = interactions.filter(([red, , blue]) => red > 2 && red > blue);
+  const observations = { maximumControlDelta, maximumWarmSpecularDelta: Math.max(...interactions.map(([red]) => red)), floorProbes: warm.length, warmFloorProbes: warmFloor.length, specularFloorProbes: specularFloor.length, warmSpecularProbes: warmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), maximumSpecularDelta: Math.max(...warm.map((probe, index) => probe.rgba[0] - diffuseOnly[index].rgba[0])) };
   await fs.writeFile('test-results/environment-observations.json', JSON.stringify(observations, null, 2) + '\n');
   console.log(JSON.stringify(observations));
   await page.goto(server.resolvedUrls.local[0]);
@@ -218,14 +223,23 @@ try {
   const closeWarm = await page.evaluate(() => window.matchPreview.sampleFloor());
   const closeUnlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
   const closeWarmFloor = closeWarm.filter((probe, index) => { const red = probe.rgba[0] - closeUnlit[index].rgba[0]; const blue = probe.rgba[2] - closeUnlit[index].rgba[2]; return red > 3 && red > blue; });
-  const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree perspective match'], browserErrors: errors };
+  const closeUnlitDiffuse = await page.evaluate(() => { window.matchPreview.setFloorSpecularEnabled(false); return window.matchPreview.sampleFloor(); });
+  const closeDiffuseOnly = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(true); return window.matchPreview.sampleFloor(); });
+  const closeInteractions = warmSpecularDeltas(closeWarm, closeUnlit, closeDiffuseOnly, closeUnlitDiffuse);
+  const closeWarmSpecular = closeWarm.map(({ world }, index) => ({ world, delta: closeInteractions[index] }))
+    .filter(({ delta: [red, , blue] }) => red > 2 && red > blue);
+  const leftWarmSpecular = closeWarmSpecular.filter(({ world: [x, , z] }) => x < -9 && z > -1 && z < 4);
+  const rightWarmSpecular = closeWarmSpecular.filter(({ world: [x, , z] }) => x > 10 && z > -7 && z < -3);
+  const closeWarmSpecularPeaks = [leftWarmSpecular, rightWarmSpecular].map(probes => Math.max(0, ...probes.map(({ delta: [red] }) => red)));
+  const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, closeWarmSpecularInteractionPixels: closeWarmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree perspective match'], browserErrors: errors };
   assert.deepEqual(errors, []);
-  await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length }, null, 2) + '\n');
+  await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length, closeWarmSpecularProbes: closeWarmSpecular.length, closeWarmSpecularPeaks }, null, 2) + '\n');
   assert.ok(maximumControlDelta <= 1, 'Static light-off control must not produce a false floor signal');
   assert.ok(warmFloor.length / warm.length >= .03 && observations.maximumWarmDelta > 10, 'Real warm point lights must visibly change at least 3% of sampled floor');
   assert.ok(specularFloor.length / warm.length >= .01 && observations.maximumSpecularDelta > 10, 'Polished floor must show a clear rendered specular reflection');
   assert.ok(warmSpecular.length > 0 && observations.maximumWarmSpecularDelta > 5, 'Warm point lights must contribute a clear visible floor specular highlight');
   assert.ok(closeWarmFloor.length > 2, 'Warm room lights must remain visible on the close gameplay floor');
+  assert.ok(closeWarmSpecularPeaks.every(peak => peak > 20), 'Warm room lights must produce visible specular highlights on both sides of the close gameplay floor');
   await fs.writeFile('test-results/environment-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
