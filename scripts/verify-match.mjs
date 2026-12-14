@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -22,7 +20,6 @@ const requested = process.argv[2]?.replace('--layout=', '');
 assert.ok(!requested || Object.hasOwn(layouts, requested));
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
-const output = await fs.mkdtemp(path.join(os.tmpdir(), 'shogi-match-'));
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -142,7 +139,6 @@ try {
     assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index);
     await page.locator('canvas').click({ position: { x: 5, y: 5 } });
     assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
-    await page.screenshot({ path: path.join(output, `${label}.png`), fullPage: true });
   }
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
   for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), false);
@@ -165,11 +161,12 @@ try {
   await page.getByRole('button', { name: '投了する', exact: true }).click();
   await page.waitForFunction(() => window.matchPreview.snapshot().state === 'resigned');
   assert.equal(await page.locator('#resign').isDisabled(), true);
-  assert.equal(await page.evaluate(() => window.matchPreview.snapshot().state), 'resigned');
+  assert.equal(await page.locator('#match-status').textContent(), '投了しました');
+  assert.equal(await page.locator('#match-status').evaluate(node => node === document.activeElement), true);
   assert.deepEqual(errors, []);
   await page.route('**/terrace.glb', route => route.abort());
   await page.reload();
   await page.locator('[role=alert]').waitFor();
   assert.equal(await page.locator('#resign').isEnabled(), false);
-  console.log(JSON.stringify({ ok: true, screenshots: output, layouts: requested || 'all', selection: true, framing: true, hud: true, clocks: true, resignation: true, loadFailure: true }));
+  console.log(JSON.stringify({ ok: true, layouts: requested || 'all', selection: true, framing: true, hud: true, clocks: true, resignation: true, loadFailure: true }));
 } finally { await browser?.close(); await server.close(); }
