@@ -17,6 +17,7 @@ const status = document.querySelector('#match-status');
 const skipIntro = document.querySelector('#skip-intro');
 const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
 let state = 'active';
+let game;
 function updateIntro(intro) {
   const active = intro.status !== 'complete';
   for (const node of matchControls) { node.hidden = active; node.inert = active; }
@@ -32,6 +33,7 @@ resign.addEventListener('click', () => { clock.pause(); dialog.showModal(); });
 dialog.addEventListener('close', () => {
   if (dialog.returnValue !== 'resign') { clock.start(); return; }
   state = 'resigned';
+  game.disableMoveLight();
   status.textContent = '投了しました';
   resign.disabled = true;
   status.tabIndex = -1;
@@ -39,7 +41,7 @@ dialog.addEventListener('close', () => {
 });
 
 try {
-  const game = await createGameScene(document.querySelector('canvas'), updateIntro);
+  game = await createGameScene(document.querySelector('canvas'), updateIntro);
   game.setPlacements(initialPlacements());
   loading.hidden = true;
   skipIntro.addEventListener('click', () => game.intro.skip());
