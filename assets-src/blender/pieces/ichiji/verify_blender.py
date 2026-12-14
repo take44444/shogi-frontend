@@ -31,7 +31,7 @@ for name in texts:
 for name in ('environment_materials.py','wood_chroma.py'):
  assert bpy.data.texts[name].as_string()==(root.parents[1]/name).read_text(),name
  assert bpy.data.texts[name].filepath.replace('\\','/')=='//../../'+name
-scene=bpy.data.scenes['Ichiji_Export'];reports=[]
+scene=bpy.data.scenes['Ichiji_Export']
 assert len(scene.objects)==30
 for piece in pieces:
  id=piece['id'];obj=scene.objects[id];assert obj.type=='EMPTY' and obj['glyph']==piece['glyph']
@@ -72,8 +72,4 @@ for piece in pieces:
   uv=[m.uv_layers.active.data[i].uv for i in face.loop_indices]
   area=sum(uv[i].x*uv[(i+1)%len(uv)].y-uv[(i+1)%len(uv)].x*uv[i].y for i in range(len(uv)))
   assert abs(area)>1e-12,(id,'collapsed side UV',face.index)
- reports.append(dict(id=id,vertices=len(vertices),polygons=len(m.polygons),watertight=True,oppositeWinding=True,euler=2,maxDepth=max(depths),floorProbes=len(evidence['floorProbes']),raisedCounters=len(evidence['counterProbes']),cutComponents=len(evidence['componentProbes']),dimensions=dims,flatBottom=True,letteringFitUnchanged=True))
-result=dict(ok=True,pieces=reports,packedImages=len(images),sourcePhotoImages=[],portableTexts=texts,geometry='single closed wedge with recessed top; no coincident lettering plane')
-output=root.parents[3]/'test-results/piece-verification'
-output.mkdir(parents=True,exist_ok=True)
-(output/'blender-verification.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+print(json.dumps(dict(ok=True,pieces=len(pieces))))
