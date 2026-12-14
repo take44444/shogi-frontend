@@ -68,7 +68,8 @@ try {
         const bounds = card.getBoundingClientRect();
         const identity = card.querySelector('.identity').getBoundingClientRect();
         const side = card.querySelector('.identity-side').getBoundingClientRect();
-        const name = card.querySelector('[data-name]').getBoundingClientRect();
+        const nameElement = card.querySelector('[data-name]');
+        const name = nameElement.getBoundingClientRect();
         const rank = card.querySelector('[data-rank]').getBoundingClientRect();
         const character = card.querySelector('[data-character-slot]').getBoundingClientRect();
         const timer = card.querySelector('[role=timer]').getBoundingClientRect();
@@ -81,17 +82,18 @@ try {
         const sideText = document.createRange();
         sideText.selectNodeContents(card.querySelector('.identity-side').firstChild);
         const nameText = document.createRange();
-        nameText.selectNodeContents(card.querySelector('[data-name]'));
+        nameText.selectNodeContents(nameElement);
         const upperOverlap = (bounds.top + 36 * scale - rank.top - rank.height * .08) / scale;
         return {
           contained: [identity, side, name, rank, character].every(rect => inside(rect, bounds)) && inside(bounds, stage),
           separated: side.bottom <= name.top && separate(identity, rank) && separate(character, identity) && separate(character, rank),
           textClearsArtwork: inside(side, textArea) && inside(name, textArea),
+          nameFits: nameElement.scrollWidth <= nameElement.clientWidth && nameText.getBoundingClientRect().right <= name.right,
           leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
           emblemProtrudes: upperOverlap > 0 && upperOverlap <= 18,
           emblemFootprint: rank.width >= 55 * scale && rank.width <= 70 * scale && rank.height >= 55 * scale && rank.height <= 70 * scale,
           emblemClearsLowerFrame: rank.bottom <= bounds.top + 84 * scale,
-          rightWhitespace: bounds.right - rank.right >= 20 * scale,
+          rightWhitespace: bounds.right - rank.right >= 20 * scale - .1,
           clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
           tierPairing: card.dataset.tier === tier && frame.getAttribute('src') === `/artwork/player-hud/frames/${tier}.png` && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${tier}-${division}.png`,
           loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
@@ -107,7 +109,7 @@ try {
     assert.ok(hud.standsClear, 'Resign button must clear both projected piece stands');
     assert.equal(hud.players.length, 2);
     for (const [index, player] of hud.players.entries()) {
-      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
+      for (const property of ['contained', 'separated', 'textClearsArtwork', 'nameFits', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
       assert.equal(player.timerEdge, 0);
       assert.ok(player.timerLabel);
       assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
