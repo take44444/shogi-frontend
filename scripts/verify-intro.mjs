@@ -52,19 +52,40 @@ async function verifyScene() {
   const canvasOrigin = () => page.locator('canvas').evaluate(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, top: rect.top }; });
   assertGameFraming(end, await canvasOrigin(), 'intro end');
   await page.locator('#viewport').screenshot({ path: 'test-results/intro-end.png', timeout: 120000 });
+
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const frameStep = 20;
+  const { duration } = first.intro;
   await page.locator('#intro-play').click();
-  await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'playing', undefined, { timeout: 30000 });
+  await page.clock.fastForward(frameStep);
+  await page.clock.fastForward(duration / 2);
+  const playing = await page.evaluate(() => window.introReview.intro.snapshot());
+  assert.equal(playing.status, 'playing');
+  assert.ok(playing.progress > 0 && playing.progress < 1);
   await page.locator('#intro-pause').click();
   const paused = await snapshot();
   assert.equal(paused.intro.status, 'paused');
+  assert.equal(paused.intro.progress, playing.progress);
+  await page.clock.fastForward(duration);
   await page.locator('#viewport').screenshot({ path: 'test-results/intro-paused.png', timeout: 120000 });
   assert.deepEqual((await snapshot()).camera, paused.camera, 'Pause must keep the visible camera still');
   await page.locator('#intro-play').click();
-  await page.waitForFunction(() => window.introReview.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
-  assert.deepEqual((await snapshot()).camera, end.camera, 'Playback must reach the exact original pose');
+  await page.clock.fastForward(frameStep);
+  await page.clock.fastForward(duration);
+  const completed = await snapshot();
+  assert.equal(completed.intro.status, 'complete');
+  assert.deepEqual(completed.camera, end.camera, 'Playback must reach the exact original pose');
 
-  await page.setViewportSize({ width: 844, height: 650 });
-  await page.waitForFunction(() => window.introReview.snapshot().viewport.width < 900);
+  const resizedViewport = { width: 844, height: 650 };
+  await page.setViewportSize(resizedViewport);
+  await page.waitForFunction(expectedWidth => {
+    const canvas = document.querySelector('canvas');
+    const { width, height } = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio, 2);
+    return width === expectedWidth && canvas.width === Math.floor(width * dpr) && canvas.height === Math.floor(height * dpr);
+  }, resizedViewport.width, { polling: 100 });
+  await page.clock.fastForward(frameStep);
   await assertStagePresentation(page, 'intro resized');
   const resized = await snapshot();
   assert.ok(Math.abs(resized.viewport.width / resized.viewport.height - 16 / 9) < 0.01);
