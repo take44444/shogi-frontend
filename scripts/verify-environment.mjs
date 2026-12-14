@@ -200,6 +200,7 @@ try {
   const observations = { maximumControlDelta, maximumWarmSpecularDelta: Math.max(...interactions.map(probe => probe.delta[0])), floorProbes: warm.length, warmFloorProbes: warmFloor.length, specularFloorProbes: specularFloor.length, warmSpecularProbes: warmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), maximumSpecularDelta: Math.max(...warm.map((probe, index) => probe.rgba[0] - diffuseOnly[index].rgba[0])) };
   await fs.writeFile('test-results/environment-observations.json', JSON.stringify(observations, null, 2) + '\n');
   console.log(JSON.stringify(observations));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
