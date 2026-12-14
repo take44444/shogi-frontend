@@ -140,11 +140,16 @@ try {
     await page.locator('canvas').click({ position: { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 } });
     const picked = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(picked.selected?.index, pawn.index);
-    assert.deepEqual(picked.moveLight, { row: 5, col: 4 }, `${label}: choosing the central pawn lights the destination`);
+    assert.deepEqual(picked.moveLights, [
+      { row: 5, col: 4, capture: false },
+      { row: 4, col: 4, capture: false },
+      { row: 3, col: 4, capture: false },
+      { row: 2, col: 4, capture: true },
+    ], `${label}: the demo lance path ends at the first enemy piece`);
     await page.locator('canvas').click({ position: { x: 5, y: 5 } });
     const cleared = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(cleared.selected, null);
-    assert.equal(cleared.moveLight, null, `${label}: clearing selection removes the destination light`);
+    assert.deepEqual(cleared.moveLights, [], `${label}: clearing selection removes the destination lights`);
   }
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
   for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), false);

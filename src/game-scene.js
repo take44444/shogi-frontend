@@ -5,7 +5,7 @@ import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
-import { createMoveLight } from './move-light.js';
+import { createMoveLights } from './move-light.js';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
@@ -85,8 +85,8 @@ export async function createGameScene(canvas, onIntroChange) {
   const pieces = new THREE.Group();
   scene.add(pieces);
   let selected = null;
-  let moveLight;
-  let moveLightTarget = null;
+  let moveLightEffect;
+  let moveLights = [];
   let moveLightEnabled = true;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let floorProbePoints;
@@ -95,8 +95,12 @@ export async function createGameScene(canvas, onIntroChange) {
 
   let renderFrame = null;
   function renderScene(now) {
-    if (moveLightTarget && now !== undefined) moveLight.animate(now, reducedMotion.matches);
-    rendering.render({ updateShadows: shadowsDirty, bloomStrength: moveLightTarget ? moveLight.bloomStrength : 0 });
+    if (moveLights.length && now !== undefined) moveLightEffect.animate(now, reducedMotion.matches);
+    rendering.render({
+      updateShadows: shadowsDirty,
+      updateMoveLightShadow: moveLightEffect?.needsShadowUpdate,
+      bloomStrength: moveLightEffect?.bloomStrength,
+    });
     shadowsDirty = false;
   }
   function render() {
@@ -104,10 +108,10 @@ export async function createGameScene(canvas, onIntroChange) {
     renderFrame = requestAnimationFrame(now => {
       renderFrame = null;
       renderScene(now);
-      if (moveLightTarget && !reducedMotion.matches) render();
+      if (moveLights.length && !reducedMotion.matches) render();
     });
   }
-  reducedMotion.addEventListener('change', () => { if (moveLightTarget) render(); });
+  reducedMotion.addEventListener('change', () => { if (moveLights.length) render(); });
 
   scene.updateMatrixWorld(true);
   blockout.scene.traverse(object => {
@@ -120,12 +124,10 @@ export async function createGameScene(canvas, onIntroChange) {
     framingMeshes.push({ name: object.name, vertices });
   });
 
-  function setMoveLightTarget(target, placement) {
-    moveLightTarget = target;
-    if (target) {
-      moveLight ??= createMoveLight(renderer, scene);
-      moveLight.aim(target, placement);
-    } else moveLight?.clear();
+  function setMoveLights(destinations, placement) {
+    moveLights = destinations;
+    if (destinations.length) moveLightEffect ??= createMoveLights(renderer, scene);
+    moveLightEffect?.aim(destinations, placement);
     render();
   }
 
@@ -133,7 +135,19 @@ export async function createGameScene(canvas, onIntroChange) {
     selected = index === null ? null : pieces.children[index];
     const placement = selected?.userData.placement;
     const demoPawn = placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
-    setMoveLightTarget(moveLightEnabled && demoPawn ? { row: 5, col: 4 } : null, placement);
+    const destinations = [];
+    if (moveLightEnabled && demoPawn) {
+      const { col, side } = placement;
+      const file = new Map(pieces.children.map(piece => piece.userData.placement)
+        .filter(piece => piece.col === col).map(piece => [piece.row, piece]));
+      for (let row = placement.row - 1; row >= 0; row--) {
+        const occupant = file.get(row);
+        if (occupant?.side === side) break;
+        destinations.push({ row, col, capture: Boolean(occupant) });
+        if (occupant) break;
+      }
+    }
+    setMoveLights(destinations, placement);
   }
 
   function setPlacements(placements) {
@@ -182,7 +196,7 @@ export async function createGameScene(canvas, onIntroChange) {
     intro,
     disableMoveLight() {
       moveLightEnabled = false;
-      setMoveLightTarget(null);
+      setMoveLights([]);
     },
     setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
     setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
@@ -254,7 +268,7 @@ export async function createGameScene(canvas, onIntroChange) {
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
         selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
-        moveLight: moveLightTarget ? { ...moveLightTarget } : null,
+        moveLights: moveLights.map(destination => ({ ...destination })),
         loadedIds: [...cache.keys()],
         sharedResources,
         clearAlpha: renderer.getClearAlpha(),

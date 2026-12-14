@@ -66,6 +66,7 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
       }
       light.target.position.copy(light.position).add(direction);
       light.castShadow = disk.shadows;
+      light.shadow.autoUpdate = false;
       light.shadow.mapSize.set(2048, 2048);
       light.shadow.camera.near = 0.5;
       light.shadow.camera.far = 50;
@@ -95,7 +96,7 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
   let bloom;
 
   return {
-    render({ updateShadows = true, bloomStrength = 0 } = {}) {
+    render({ updateShadows = true, updateMoveLightShadow = false, bloomStrength = 0 } = {}) {
       if (bloomStrength && !bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
         composer.insertPass(bloom, composer.passes.length - 1);
@@ -105,7 +106,12 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
         bloom.strength = bloomStrength;
       }
       scene.updateMatrixWorld(true);
-      renderer.shadowMap.needsUpdate = updateShadows;
+      if (updateShadows) {
+        for (const light of lights.children) {
+          if (light.castShadow) light.shadow.needsUpdate = true;
+        }
+      }
+      renderer.shadowMap.needsUpdate = updateShadows || updateMoveLightShadow;
       floorReflection?.render(renderer, scene, camera);
       composer.render();
     },
