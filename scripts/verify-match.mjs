@@ -82,12 +82,14 @@ try {
         sideText.selectNodeContents(card.querySelector('.identity-side').firstChild);
         const nameText = document.createRange();
         nameText.selectNodeContents(card.querySelector('[data-name]'));
+        const upperOverlap = (bounds.top + 36 * scale - rank.top - rank.height * .08) / scale;
         return {
           contained: [identity, side, name, rank, character].every(rect => inside(rect, bounds)) && inside(bounds, stage),
           separated: side.bottom <= name.top && separate(identity, rank) && separate(character, identity) && separate(character, rank),
           textClearsArtwork: inside(side, textArea) && inside(name, textArea),
           leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
-          emblemProtrudes: rank.top + rank.height * .08 < bounds.top + 36 * scale && rank.height >= 76 * scale,
+          emblemProtrudes: upperOverlap > 0 && upperOverlap <= 18,
+          emblemFootprint: rank.width >= 55 * scale && rank.width <= 70 * scale && rank.height >= 55 * scale && rank.height <= 70 * scale,
           emblemClearsLowerFrame: rank.bottom <= bounds.top + 84 * scale,
           rightWhitespace: bounds.right - rank.right >= 20 * scale,
           clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
@@ -108,7 +110,7 @@ try {
     assert.equal(hud.legacyAssets, 0);
     assert.equal(hud.players.length, 2);
     for (const [index, player] of hud.players.entries()) {
-      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
+      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
       assert.equal(player.timerEdge, 0);
       assert.ok(player.timerLabel);
       assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
