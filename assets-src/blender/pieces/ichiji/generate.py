@@ -149,6 +149,7 @@ def surface_material(name, color, normal, roughness=None):
     material, shader = material_nodes(name, "ShaderNodeBsdfPrincipled")
     shader.inputs["Metallic"].default_value = 0
     shader.inputs["Roughness"].default_value = surface.SPEC["woodRoughness"]
+    shader.inputs["Specular IOR Level"].default_value = .075
     nodes, links = material.node_tree.nodes, material.node_tree.links
     for image, socket in ((color, "Base Color"), (roughness, "Roughness")):
         if image:
