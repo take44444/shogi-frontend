@@ -6,7 +6,7 @@ body { margin: 0; }
 p, h1, h2 { margin: 0; }
 button { font: inherit; cursor: pointer; color: #e7ddc7; background: #20333c; border: 1px solid #9b987e70; padding: 11px 20px; }
 button:disabled { opacity: .5; cursor: default; }
-button:focus-visible, a:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 4px; }
+button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 4px; }
 [hidden] { display: none !important; }
 .stage-shell { height: 100svh; position: relative; overflow: hidden; }
 .match-surface { width: calc(1600px * var(--stage-scale, 1)); height: calc(900px * var(--stage-scale, 1)); position: absolute; left: 0; top: 0; }
@@ -53,9 +53,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .resign:focus-visible { clip-path: none; }
 #loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 25px; background: #14252ef5; font-size: 14px; line-height: 2; text-align: center; z-index: 10; }
 #skip-intro { position: absolute; right: 30px; bottom: 30px; }
-a { color: #b9b59e; text-underline-offset: 4px; }
-footer { max-width: 1600px; padding: 13px 30px; margin: auto; display: flex; justify-content: flex-end; gap: 20px; font-size: 11px; line-height: 1.8; color: #82968f; }
-#match-status { margin-right: auto; }
+#match-status:not(:empty) { max-width: 1600px; padding: 13px 30px; margin: auto; font-size: 11px; line-height: 1.8; color: #82968f; }
 dialog { width: min(440px,90vw); padding: 30px; color: #e8dfcb; background: #14252e; border: 1px solid #c3ab7a; box-shadow: 0 15px 80px #0008; }
 dialog::backdrop { background: #071216b8; }
 dialog h2 { font-size: 24px; font-weight: 700; }

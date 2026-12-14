@@ -254,7 +254,6 @@ def bake_pair(pair,piece,profile,atlas,fit,pigment,wood_material,end_material):
 def preflight(pairs,profiles,pieces):
     import collections
     from mathutils.bvhtree import BVHTree
-    reports=[]
     for piece in pieces:
         root,body=pairs[piece['id']];mesh=body.data
         edges=collections.Counter();directed=collections.Counter()
@@ -277,9 +276,6 @@ def preflight(pairs,profiles,pieces):
             x,y=probe['point'];hit=bvh.ray_cast(Vector((x,y,1)),Vector((0,0,-1)))[0]
             assert hit is not None and top_z(profile,y)-hit.z>probe['expectedDepth']*.5,(piece['id'],'uncut native component',probe)
         assert evidence['contourMaxDeviationPx']<=surface.SPEC['contourTolerancePx']
-        reports.append(dict(id=piece['id'],**evidence,watertight=True,winding=True,euler=2))
-    (OUTPUT/'surface-geometry.json').write_text(json.dumps(dict(ok=True,pieces=reports),indent=2)+'\n',encoding='utf-8',newline='\n')
-    return reports
 
 
 def bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb):
@@ -300,14 +296,12 @@ def bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb):
         bake_pair(pairs[piece['id']],piece,profiles[piece['shapeProfile']],atlas,fits[piece['id']],srgb if piece['id'] in promoted_ids else [0,0,0],wood_material,end_material)
 
 
-def render_macro(source,pairs):
+def setup_macro_preview(pairs):
     macro=bpy.data.scenes.new("Ichiji_Macro")
     clone_pair(macro,pairs["Bishop"],"Macro_Bishop",(-.49,0,0))
     clone_pair(macro,pairs["Horse"],"Macro_Horse",(.49,0,0))
     camera_at(macro,"Macro_Camera",(0,0,.12),5,math.radians(38),1.95)
     render_settings(macro,1600,1100,OUTPUT / "carved-macro.png", rig_scale=.32)
-    bpy.context.window.scene=macro
-    bpy.ops.render.render(write_still=True)
 
 
 def clone_pair(scene, pair, name, location, rotation=0):
@@ -368,7 +362,7 @@ def generate(geometry_only=False):
     bpy.context.window.scene = scene
     sample = source.objects["Piece_Blockout_Black_00"]
     pairs={p['id']:piece_pair(scene,p,profiles[p['shapeProfile']],sample.data.materials[0],atlas,fits[p['id']]) for p in pieces}
-    geometry=preflight(pairs,profiles,pieces)
+    preflight(pairs,profiles,pieces)
     if geometry_only:return dict(ok=True,phase="all15 geometry preflight",geometry=geometry)
     bake_materials(pieces,pairs,profiles,fits,atlas,promoted_ids,srgb)
     EXPORT.mkdir(parents=True, exist_ok=True)
@@ -389,8 +383,6 @@ def generate(geometry_only=False):
     mesh_object(closeup, "Closeup_Background", [(-8, -8, -.01), (8, -8, -.01), (8, 8, -.01), (-8, 8, -.01)], material=mat)
     camera_at(closeup, "Closeup_Camera", (0, 0, 0), 12, math.radians(65), 5.6)
     render_settings(closeup, 1800, 1350, OUTPUT / "all-pieces.png", rig_scale=1.25)
-    bpy.context.window.scene = closeup
-    bpy.ops.render.render(write_still=True)
     game = bpy.data.scenes.new("Ichiji_Game_Preview")
     for obj in source.objects:
         if not obj.name.startswith("Piece_") and obj.type != "LIGHT":
@@ -405,9 +397,7 @@ def generate(geometry_only=False):
     for i, piece in enumerate(pieces[9:]):
         clone_pair(game, pairs[piece["id"]], "Game_" + piece["id"], (i - 2.5, 0, .025))
     render_settings(game, 1600, 900, OUTPUT / "game-camera.png")
-    bpy.context.window.scene = game
-    bpy.ops.render.render(write_still=True)
-    render_macro(source,pairs)
+    setup_macro_preview(pairs)
     apply_preview_lighting(source)
     manifest = {"set": "ichiji", "license": license_notice,
                 "coordinates": {"cellWidth": 1, "up": "+Y", "tip": "-Z", "origin": "bottom", "placementHeight": .025},

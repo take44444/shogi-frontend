@@ -33,14 +33,6 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
   scene.environment = environment.texture;
   scene.environmentIntensity = 1;
 
-  const cubeSize = environment.height / 4;
-  const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
-    const pixel = new Uint16Array(4);
-    renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
-    return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
-  });
-  const worldValidation = { inputSize: [512, 256], cubeUVSize: [environment.width, environment.height], expectedLinear: worldColor, diffuseFaceRadiance };
-
   const lights = new THREE.Group();
   for (const disk of DISKS) {
     const center = new THREE.Vector3(...disk.center);
@@ -99,16 +91,19 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
       composer.setSize(width, height);
     },
     snapshot() {
+      const cubeSize = environment.height / 4;
+      const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
+        const pixel = new Uint16Array(4);
+        renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
+        return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
+      });
       return {
-        transparent: false,
-        clearAlpha: renderer.getClearAlpha(),
         passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
         outputSize: [gtao.width, gtao.height],
         samples: target.samples,
         halfFloat: target.texture.type === THREE.HalfFloatType,
         perspectiveAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 1,
-        ao: { ...AO },
-        world: worldValidation,
+        world: { inputSize: [world.image.width, world.image.height], expectedLinear: worldColor, diffuseFaceRadiance },
       };
     },
     dispose() {

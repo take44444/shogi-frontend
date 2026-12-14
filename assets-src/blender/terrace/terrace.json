@@ -1,40 +1,10 @@
 {
-  "version": 1,
   "asset": "/models/environment/terrace.glb",
   "centimetersToWorld": 0.2909090909090909,
-  "boardWidthCm": 33,
   "floorHeight": -7.2727272727272725,
   "roomCm": {
     "width": 288,
-    "depth": 336,
-    "doorHeight": 180,
-    "railingHeight": 90
-  },
-  "plankCm": {
-    "width": 12,
-    "length": 84,
-    "seam": 0.07
-  },
-  "craft": {
-    "lantern": {
-      "footprint": 24,
-      "height": 36.7
-    },
-    "railing": {
-      "anchorPitch": 48,
-      "capTop": 63
-    },
-    "materials": {
-      "lacquerRoughness": 0.24,
-      "goldRoughness": 0.28,
-      "paperRoughness": 0.72
-    }
-  },
-  "floorMaterial": {
-    "name": "Terrace_Polished_Rosewood",
-    "roughness": 0.38,
-    "clearcoat": 0.28,
-    "clearcoatRoughness": 0.34
+    "depth": 336
   },
   "lanterns": [
     {
@@ -48,10 +18,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Back",
         "postIndex": 1
@@ -68,10 +34,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Back",
         "postIndex": 3
@@ -88,10 +50,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Back",
         "postIndex": 5
@@ -108,10 +66,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Right",
         "postIndex": 1
@@ -128,10 +82,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Right",
         "postIndex": 3
@@ -148,10 +98,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Right",
         "postIndex": 5
@@ -168,10 +114,6 @@
       "intensity": 290,
       "distance": 0,
       "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ],
       "mount": {
         "railing": "Terrace_Railing_Right",
         "postIndex": 7
@@ -187,11 +129,7 @@
       "color": "#ff873f",
       "intensity": 290,
       "distance": 0,
-      "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ]
+      "decay": 2
     },
     {
       "name": "Terrace_Floor_Lantern_2",
@@ -203,11 +141,7 @@
       "color": "#ff873f",
       "intensity": 290,
       "distance": 0,
-      "decay": 2,
-      "sizeCm": [
-        18,
-        35
-      ]
+      "decay": 2
     }
   ],
   "doorLights": [
@@ -264,18 +198,5 @@
     "Terrace_Post_Lantern_7",
     "Terrace_Floor_Lantern_1",
     "Terrace_Floor_Lantern_2"
-  ],
-  "roomCamera": {
-    "position": [
-      91,
-      56,
-      112
-    ],
-    "target": [
-      -3,
-      7,
-      -7
-    ],
-    "fov": 47
-  }
+  ]
 }
