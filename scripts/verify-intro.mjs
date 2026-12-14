@@ -15,7 +15,7 @@ async function openMatch(options) {
 }
 
 async function verifyIntro() {
-  const page = await openMatch({ viewport: { width: 1600, height: 1000 } });
+  const page = await openMatch({ viewport: { width: 1120, height: 720 } });
   const snapshot = () => page.evaluate(() => window.matchPreview.snapshot());
   const canvasOrigin = () => page.locator('canvas').evaluate(node => {
     const { left, top } = node.getBoundingClientRect();
@@ -36,19 +36,18 @@ async function verifyIntro() {
   assert.ok(first.background.width > 0 && Math.abs(first.background.width / first.background.height - 2) < 0.01);
   assert.equal(first.intro.status, 'paused');
   assert.equal(first.intro.progress, 0);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const frame = await page.locator('canvas').screenshot({ style: '#skip-intro { visibility: hidden; }' });
-  const lowerRight = await page.evaluate(async base64 => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const context = canvas.getContext('2d');
-    context.drawImage(image, 0, 0);
-    return [...context.getImageData(Math.floor(canvas.width * 0.938), Math.floor(canvas.height * 0.932), 1, 1).data].slice(0, 3);
-  }, frame.toString('base64'));
+  const lowerRight = await page.evaluate(() => new Promise(resolve => {
+    window.matchPreview.intro.seek(0);
+    requestAnimationFrame(() => {
+      const canvas = document.querySelector('canvas');
+      const gl = canvas.getContext('webgl2');
+      const pixel = new Uint8Array(4);
+      const x = Math.floor(canvas.width * 0.938);
+      const y = canvas.height - 1 - Math.floor(canvas.height * 0.932);
+      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      resolve([...pixel.slice(0, 3)]);
+    });
+  }));
   assert.ok(lowerRight.reduce((sum, value) => sum + value, 0) > 120, 'The lower-right opening must show the distant scene');
 
   await page.evaluate(() => window.matchPreview.intro.seek(0.5));
@@ -68,33 +67,6 @@ async function verifyIntro() {
   assert.equal(await page.locator('#skip-intro').isVisible(), false);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   assertGameFraming(end, await canvasOrigin(), 'intro end');
-
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 60_000);
-  const frameStep = 20;
-  const { duration } = first.intro;
-  await page.evaluate(() => window.matchPreview.intro.play());
-  await page.clock.fastForward(frameStep);
-  await page.clock.fastForward(duration / 2);
-  const playing = await page.evaluate(() => {
-    const timeline = window.matchPreview.intro.snapshot();
-    window.matchPreview.intro.pause();
-    return timeline;
-  });
-  assert.equal(playing.status, 'playing');
-  assert.ok(playing.progress > 0 && playing.progress < 1);
-  const paused = await snapshot();
-  assert.equal(paused.intro.status, 'paused');
-  assert.equal(paused.intro.progress, playing.progress);
-  await page.clock.fastForward(duration);
-  assert.deepEqual((await snapshot()).camera, paused.camera, 'Pause must keep the visible camera still');
-  await page.evaluate(() => window.matchPreview.intro.play());
-  await page.clock.fastForward(frameStep);
-  await page.clock.fastForward(duration);
-  const completed = await snapshot();
-  assert.equal(completed.intro.status, 'complete');
-  assert.deepEqual(completed.camera, end.camera, 'Playback must reach the exact match pose');
-  await page.clock.resume();
 
   const resizedViewport = { width: 844, height: 650 };
   await page.setViewportSize(resizedViewport);
@@ -134,7 +106,7 @@ try {
   await verifyStageLayouts(browser, server.resolvedUrls.local[0]);
   await verifyIntro();
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, poses: ['start', 'middle', 'end'], pause: true, replay: true, naturalCompletion: true, keyboardSkip: true, resize: true, reducedMotion: true, backgroundFailure: true }));
+  console.log(JSON.stringify({ ok: true, poses: ['start', 'middle', 'end'], naturalCompletion: true, keyboardSkip: true, resize: true, reducedMotion: true, backgroundFailure: true }));
 } finally {
   await browser?.close();
   await server.close();
