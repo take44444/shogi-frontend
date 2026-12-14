@@ -11,7 +11,7 @@ const DISKS = [
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 
-export function createGameRendering(renderer, scene, camera, roots) {
+export function createGameRendering(renderer, scene, camera, roots, floorReflection) {
   const worldColor = WORLD_COLOR;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -32,14 +32,6 @@ export function createGameRendering(renderer, scene, camera, roots) {
   world.dispose();
   scene.environment = environment.texture;
   scene.environmentIntensity = 1;
-
-  const cubeSize = environment.height / 4;
-  const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
-    const pixel = new Uint16Array(4);
-    renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
-    return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
-  });
-  const worldValidation = { inputSize: [512, 256], cubeUVSize: [environment.width, environment.height], expectedLinear: worldColor, diffuseFaceRadiance };
 
   const lights = new THREE.Group();
   for (const disk of DISKS) {
@@ -88,28 +80,34 @@ export function createGameRendering(renderer, scene, camera, roots) {
     render({ updateShadows = true } = {}) {
       scene.updateMatrixWorld(true);
       renderer.shadowMap.needsUpdate = updateShadows;
+      floorReflection?.render(renderer, scene, camera);
       composer.render();
     },
     setSize(width, height, pixelRatio = 1) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
+      floorReflection?.setSize(width * pixelRatio, height * pixelRatio);
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
     },
     snapshot() {
+      const cubeSize = environment.height / 4;
+      const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
+        const pixel = new Uint16Array(4);
+        renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
+        return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
+      });
       return {
-        transparent: false,
-        clearAlpha: renderer.getClearAlpha(),
         passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
         outputSize: [gtao.width, gtao.height],
         samples: target.samples,
         halfFloat: target.texture.type === THREE.HalfFloatType,
         perspectiveAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 1,
-        ao: { ...AO },
-        world: worldValidation,
+        world: { inputSize: [world.image.width, world.image.height], expectedLinear: worldColor, diffuseFaceRadiance },
       };
     },
     dispose() {
+      floorReflection?.dispose();
       lights.removeFromParent();
       lights.children.forEach(light => { if (light.isLight) light.dispose(); });
       scene.environment = null;

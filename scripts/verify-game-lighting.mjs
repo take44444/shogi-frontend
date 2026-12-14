@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -80,7 +79,6 @@ try {
       piece.updateMatrixWorld(true);
       piece.position.y += 0.025 + lift - new THREE.Box3().setFromObject(piece).min.y;
       const imagePixels = pixels();
-      const image = canvas.toDataURL('image/png');
       const box = new THREE.Box3().setFromObject(piece), corners = [];
       for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z).project(camera));
       const exclude = [Math.min(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.min(...corners.map(v => (v.y + 1) * canvas.height / 2)), Math.max(...corners.map(v => (v.x + 1) * canvas.width / 2)), Math.max(...corners.map(v => (v.y + 1) * canvas.height / 2))];
@@ -89,14 +87,12 @@ try {
       const ao = difference(imagePixels, withoutAO, exclude);
       for (const mesh of meshes) { mesh.material.colorWrite = false; mesh.material.depthWrite = false; }
       const shadowPixels = pixels();
-      const shadowImage = canvas.toDataURL('image/png');
       meshes.forEach(mesh => { mesh.castShadow = false; });
       const unshadowed = pixels();
       const shadow = difference(shadowPixels, unshadowed);
       for (const mesh of meshes) { mesh.castShadow = true; mesh.material.colorWrite = true; mesh.material.depthWrite = true; }
       gtao.enabled = true;
-      poses.push({ name, ao, shadow, image, shadowImage });
-      console.log('verified pose', name);
+      poses.push({ name, ao, shadow });
     }
     pixels();
     const pipeline = rendering.snapshot();
@@ -114,13 +110,6 @@ try {
     GTAOPass.prototype.render = renderAO;
     return { poses, pipeline, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
   });
-  await fs.mkdir('test-results/lighting', { recursive: true });
-  for (const pose of evidence.poses) {
-    await fs.writeFile(`test-results/lighting/${pose.name}.png`, Buffer.from(pose.image.split(',')[1], 'base64'));
-    await fs.writeFile(`test-results/lighting/shadow-${pose.name}.png`, Buffer.from(pose.shadowImage.split(',')[1], 'base64'));
-    delete pose.image; delete pose.shadowImage;
-  }
-  await fs.writeFile('test-results/lighting/measurements.json', JSON.stringify(evidence, null, 2) + '\n');
   const { poses, pipeline } = evidence;
   assert.deepEqual(evidence.actualAO, expectedAO, 'Actual shader settings must match the adopted pipeline');
   assert.deepEqual(pipeline.passes, ['RenderPass', 'GTAOPass', 'OutputPass']);
@@ -161,7 +150,6 @@ try {
   assert.ok(Math.abs(poses[3].shadow.centroid[0] - poses[2].shadow.centroid[0]) < 40, 'Flipped shadow stays at the current position');
   assert.deepEqual(errors, []);
   const result = { ok: true, ...evidence, browserErrors: errors };
-  await fs.writeFile('test-results/game-lighting-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {
   await browser?.close();

@@ -98,7 +98,7 @@ def path(group, points, radius, mat):
 
 CRAFT = {
     'lantern': {'footprint': 24, 'height': 36.7},
-    'railing': {'anchorPitch': 48, 'capTop': POST_CAP_TOP},
+    'railing': {'anchorPitch': 48},
     'materials': {'lacquerRoughness': .24, 'goldRoughness': .28, 'paperRoughness': .72},
 }
 
@@ -269,7 +269,7 @@ def lantern(name, x, y, base, dark, gold, paper):
     box(name,(x,y,base+29.3),(18.5,18.5,.9),dark,.12)
     box(name,(x,y,base+29.95),(19,19,.35),gold,.06)
     lantern_roof(name,x,y,base,dark,gold)
-    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff873f', 'intensity': 290, 'distance': 0, 'decay': 2, 'sizeCm': [18,35]}
+    return {'name': name, 'position': [x*CM,(base+17)*CM,-y*CM], 'color': '#ff873f', 'intensity': 290, 'distance': 0, 'decay': 2}
 
 
 def railing(side, dark, gold):
@@ -380,7 +380,18 @@ def build():
     target=ROOT/'public/models/environment/terrace.glb'
     target.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,export_extras=True)
-    recipe={'version':1,'asset':'/models/environment/terrace.glb','centimetersToWorld':CM,'boardWidthCm':33,'floorHeight':FLOOR,'roomCm':{'width':WIDTH,'depth':DEPTH,'doorHeight':180,'railingHeight':90},'plankCm':{'width':12,'length':84,'seam':.07},'craft':CRAFT,'floorMaterial':{'name':floor.name,'roughness':.38,'clearcoat':.28,'clearcoatRoughness':.34},'lanterns':lamps,'doorLights':[{'position':[-39,12,z],'color':'#ff9d60','intensity':180,'distance':40,'decay':2} for z in (-30,0,30)],'meshGroups':list(GROUPS),'roomCamera':{'position':[91,56,112],'target':[-3,7,-7],'fov':47}}
+    recipe = {
+        'asset': '/models/environment/terrace.glb',
+        'centimetersToWorld': CM,
+        'floorHeight': FLOOR,
+        'roomCm': {'width': WIDTH, 'depth': DEPTH},
+        'lanterns': lamps,
+        'doorLights': [
+            {'position': [-39, 12, z], 'color': '#ff9d60', 'intensity': 180, 'distance': 40, 'decay': 2}
+            for z in (-30, 0, 30)
+        ],
+        'meshGroups': list(GROUPS),
+    }
     (HERE/'terrace.json').write_text(json.dumps(recipe,indent=2)+'\n')
     print(json.dumps({'blend':str(blend),'glb':str(target),'groups':len(GROUPS),'lanterns':len(lamps),'floorHeight':FLOOR}))
 

@@ -1,33 +1,29 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+
+function warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse) {
+  return warm.map((probe, index) => probe.rgba.slice(0, 3).map((value, channel) =>
+    value - unlit[index].rgba[channel] - diffuseOnly[index].rgba[channel] + unlitDiffuse[index].rgba[channel]));
+}
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   page.setDefaultNavigationTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await fs.mkdir('test-results', { recursive: true });
-  await page.goto(server.resolvedUrls.local[0] + 'room.html');
-  await page.waitForFunction(() => window.environmentReview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
-  await page.screenshot({ path: 'test-results/environment-wide.png', timeout: 120000 });
-  const wide = await page.evaluate(() => window.environmentReview.snapshot());
-  assert.equal(wide.view, 'room');
-  assert.equal(wide.background, null, 'Room inspection keeps a plain background');
-  assert.equal(wide.projection, 'perspective');
-  assert.ok(Math.abs(wide.viewport.width / wide.viewport.height - 16 / 9) < .001);
-  const { environment } = wide;
+  const match = await page.evaluate(() => window.matchPreview.snapshot());
+  const { environment } = match;
   const recipe = environment.recipe;
   const cm = recipe.centimetersToWorld;
   assert.equal(cm, 9.6 / 33);
-  assert.equal(recipe.plankCm.width, 12);
-  assert.equal(recipe.roomCm.railingHeight, 90);
   const mesh = name => environment.meshes.find(mesh => mesh.name === name);
   const floor = mesh('Terrace_Floor_Planks');
   assert.ok(Math.abs(floor.bounds.max[1] + 25 * cm) < .002, 'Floor must meet the board feet at -25 cm');
@@ -126,7 +122,6 @@ try {
     'At 20 cm above the floor, actual GLB posts must exist only below mounted lanterns, including no corner or wall-start post: ' + JSON.stringify(post));
   for (const ornament of railingGeometry.ornamentSurfaces) assert.equal(ornament.material, 'Terrace_Aged_Gold',
     'Five full-width ornaments must span the 96 cm spaces between lamp posts: ' + JSON.stringify(ornament));
-  await fs.writeFile('test-results/terrace-railing-geometry.json', JSON.stringify(railingGeometry, null, 2) + '\n');
   const entranceLamps = recipe.lanterns.filter(lamp => !lamp.mount);
   assert.equal(entranceLamps.length, 2);
   for (const [index, source] of entranceLamps.entries()) {
@@ -163,7 +158,18 @@ try {
       for (let i = 0; i < pixels.length; i += 4) { min = Math.min(min, pixels[i]); max = Math.max(max, pixels[i]); }
       paperColorRange = max - min;
     }
-    return { roofHeights: [roofHeight(3, 0), roofHeight(7, 0), roofHeight(11, 0)], cornerHeight: roofHeight(11, 11),
+    const plankRoughness = [scene.getObjectByName('Terrace_Floor_Planks').material].flat().map(material => {
+      if (!material.roughnessMap) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 16;
+      const context = canvas.getContext('2d');
+      context.drawImage(material.roughnessMap.image, 0, 0, 16, 16);
+      const pixels = context.getImageData(0, 0, 16, 16).data;
+      let green = 0;
+      for (let i = 1; i < pixels.length; i += 4) green += pixels[i];
+      return green / (255 * 16 * 16) * material.roughness;
+    });
+    return { plankRoughness, roofHeights: [roofHeight(3, 0), roofHeight(7, 0), roofHeight(11, 0)], cornerHeight: roofHeight(11, 11),
       paperMaps: !!(paper?.map && paper?.emissiveMap && paper?.roughnessMap), paperColorRange,
       materials: [...materials].map(material => ({ name: material.name, metallic: material.metalness, roughnessMap: !!material.roughnessMap })) };
   }, { asset: environment.asset, cm, mounted });
@@ -173,62 +179,47 @@ try {
   assert.ok(craftsmanship.cornerHeight > eaveRoof + .35, 'Roof corners must rise above the middle of the eave');
   assert.ok(craftsmanship.paperMaps && craftsmanship.paperColorRange > 15, 'Washi grain must survive GLB export in base color, emission and roughness maps');
   assert.ok(craftsmanship.materials.some(material => material.name === 'Terrace_Aged_Gold' && material.metallic > .7 && material.roughnessMap), 'Gold must retain its metal and roughness textures');
-  await fs.writeFile('test-results/terrace-craftsmanship.json', JSON.stringify(craftsmanship, null, 2) + '\n');
-  assert.ok(floor.materials.some(material => material.textured && material.clearcoat > .25 && material.clearcoat < .3));
-  assert.equal(recipe.floorMaterial.roughness, .38);
-  assert.ok(environment.roughnessTextureEvidence.every(texture => texture.mean > .35 && texture.mean < .41), 'Actual loaded roughness texture must retain the satin .38 surface');
-  assert.equal(wide.rendering.clearAlpha, 1);
-  assert.equal(await page.locator('.environment-art, img').count(), 0);
-  const stationary = await page.evaluate(() => window.environmentReview.snapshot());
-  assert.deepEqual(stationary.camera, wide.camera);
-  assert.deepEqual(stationary.fitCorners, wide.fitCorners);
-  const warm = await page.evaluate(() => window.environmentReview.sampleFloor());
-  const unlit = await page.evaluate(() => { window.environmentReview.setWarmLightsEnabled(false); return window.environmentReview.sampleFloor(); });
-  assert.equal(warm.length, unlit.length);
-  const changes = warm.map((probe, index) => ({ world: probe.world, delta: probe.rgba.slice(0, 3).map((value, channel) => value - unlit[index].rgba[channel]) }));
-  const warmFloor = changes.filter(probe => probe.delta[0] > 4 && probe.delta[0] > probe.delta[2]);
-  await page.screenshot({ path: 'test-results/environment-lights-off.png', timeout: 120000 });
-  const diffuseOnly = await page.evaluate(() => { window.environmentReview.setWarmLightsEnabled(true); window.environmentReview.setFloorSpecularEnabled(false); return window.environmentReview.sampleFloor(); });
-  const specularFloor = warm.filter((probe, index) => probe.rgba[0] - diffuseOnly[index].rgba[0] > 3);
-  await page.screenshot({ path: 'test-results/environment-specular-off.png', timeout: 120000 });
-  const unlitDiffuse = await page.evaluate(() => { window.environmentReview.setWarmLightsEnabled(false); return window.environmentReview.sampleFloor(); });
-  await page.screenshot({ path: 'test-results/environment-lights-and-specular-off.png', timeout: 120000 });
-  const control = await page.evaluate(() => window.environmentReview.sampleFloor());
-  const maximumControlDelta = Math.max(...control.flatMap((probe, index) => probe.rgba.slice(0, 3).map((value, channel) => Math.abs(value - unlitDiffuse[index].rgba[channel]))));
-  const interactions = warm.map((probe, index) => ({ world: probe.world, delta: probe.rgba.slice(0, 3).map((value, channel) => value - unlit[index].rgba[channel] - diffuseOnly[index].rgba[channel] + unlitDiffuse[index].rgba[channel]) }));
-  const warmSpecular = interactions.filter(probe => probe.delta[0] > 2 && probe.delta[0] > probe.delta[2]);
-  const observations = { maximumControlDelta, maximumWarmSpecularDelta: Math.max(...interactions.map(probe => probe.delta[0])), floorProbes: warm.length, warmFloorProbes: warmFloor.length, specularFloorProbes: specularFloor.length, warmSpecularProbes: warmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), maximumSpecularDelta: Math.max(...warm.map((probe, index) => probe.rgba[0] - diffuseOnly[index].rgba[0])) };
-  await fs.writeFile('test-results/environment-observations.json', JSON.stringify(observations, null, 2) + '\n');
-  console.log(JSON.stringify(observations));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
-  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 60000 });
-  assert.equal(await page.locator('[role="alert"]').count(), 0);
-  const close = await page.evaluate(() => window.matchPreview.snapshot());
-  assert.ok(Math.abs((close.boardBounds.max[0] - close.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');
-  assert.equal(close.projection, 'perspective');
-  assert.ok(Math.abs(close.elevation - 67) < 1e-6);
-  assert.ok(close.framedMeshes.every(mesh => mesh.name.startsWith('Board_') || mesh.name.startsWith('Stand_')));
-  assert.equal(close.environment.asset, '/models/environment/terrace.glb');
-  await page.screenshot({ path: 'test-results/environment-close.png', timeout: 120000 });
+  assert.ok(craftsmanship.plankRoughness.every(mean => mean > .35 && mean < .41),
+    'The decoded terrace floor texture must keep its satin roughness');
+  assert.ok(floor.materials.some(material => material.textured && material.clearcoat === 0.42), 'The match floor must use textured copper-finish planks');
+  assert.equal(match.clearAlpha, 1);
+  assert.ok(Math.abs((match.boardBounds.max[0] - match.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');
+  assert.equal(match.projection, 'perspective');
+  assert.ok(Math.abs(match.elevation - 67) < 1e-6);
+  assert.equal(environment.asset, '/models/environment/terrace.glb');
   for (const source of recipe.lanterns) {
-    const { intersectsCameraFrustum } = close.environment.meshes.find(mesh => mesh.name === source.name);
-    assert.equal(intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
+    assert.equal(mesh(source.name).intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
   }
-  const closeWarm = await page.evaluate(() => window.matchPreview.sampleFloor());
-  const closeUnlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
-  const closeWarmFloor = closeWarm.filter((probe, index) => { const red = probe.rgba[0] - closeUnlit[index].rgba[0]; const blue = probe.rgba[2] - closeUnlit[index].rgba[2]; return red > 3 && red > blue; });
-  const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree perspective match'], browserErrors: errors };
+  const reflectedFloor = await page.evaluate(() => window.matchPreview.sampleFloor());
+  const warm = await page.evaluate(() => { window.matchPreview.setFloorReflectionEnabled(false); return window.matchPreview.sampleFloor(); });
+  const [eyeX, eyeY, eyeZ] = match.camera.position;
+  const shojiBounds = environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Shoji_')).map(mesh => mesh.bounds);
+  const shojiReflectionDeltas = reflectedFloor.flatMap(({ world: [x, y, z], rgba }, index) => {
+    if (x >= -11.5 || z >= -5) return [];
+    const hitsShoji = shojiBounds.some(({ min, max }) => {
+      const step = (max[0] - x) / (x - eyeX);
+      const height = y + (eyeY - y) * step;
+      const depth = z + (z - eyeZ) * step;
+      return step > 0 && height >= min[1] && height <= max[1] && depth >= min[2] && depth <= max[2];
+    });
+    return hitsShoji ? [rgba[1] - warm[index].rgba[1]] : [];
+  });
+  const shojiReflectionPeak = Math.max(0, ...shojiReflectionDeltas);
+  const unlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
+  const warmFloor = warm.filter((probe, index) => { const red = probe.rgba[0] - unlit[index].rgba[0]; const blue = probe.rgba[2] - unlit[index].rgba[2]; return red > 3 && red > blue; });
+  const unlitDiffuse = await page.evaluate(() => { window.matchPreview.setFloorSpecularEnabled(false); return window.matchPreview.sampleFloor(); });
+  const diffuseOnly = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(true); return window.matchPreview.sampleFloor(); });
+  const interactions = warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse);
+  const warmSpecular = warm.map(({ world }, index) => ({ world, delta: interactions[index] }))
+    .filter(({ delta: [red, , blue] }) => red > 2 && red > blue);
+  const leftWarmSpecular = warmSpecular.filter(({ world: [x, , z] }) => x < -9 && z > -1 && z < 4);
+  const rightWarmSpecular = warmSpecular.filter(({ world: [x, , z] }) => x > 10 && z > -7 && z < -3);
+  const warmSpecularPeaks = [leftWarmSpecular, rightWarmSpecular].map(probes => Math.max(0, ...probes.map(({ delta: [red] }) => red)));
+  assert.ok(warmFloor.length > 2, 'Warm room lights must remain visible on the match floor');
+  assert.ok(warmSpecularPeaks.every(peak => peak > 20), 'Warm room lights must produce visible specular highlights on both sides of the match floor');
+  assert.ok(shojiReflectionPeak > 12, 'Shoji paper must brighten the reflected floor at the upper left, away from the spotlight lanterns');
   assert.deepEqual(errors, []);
-  await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length }, null, 2) + '\n');
-  assert.ok(maximumControlDelta <= 1, 'Static light-off control must not produce a false floor signal');
-  assert.ok(warmFloor.length / warm.length >= .03 && observations.maximumWarmDelta > 10, 'Real warm point lights must visibly change at least 3% of sampled floor');
-  assert.ok(specularFloor.length / warm.length >= .01 && observations.maximumSpecularDelta > 10, 'Polished floor must show a clear rendered specular reflection');
-  assert.ok(warmSpecular.length > 0 && observations.maximumWarmSpecularDelta > 5, 'Warm point lights must contribute a clear visible floor specular highlight');
-  assert.ok(closeWarmFloor.length > 2, 'Warm room lights must remain visible on the close gameplay floor');
-  await fs.writeFile('test-results/environment-verification.json', JSON.stringify(result, null, 2) + '\n');
-  console.log(JSON.stringify(result));
+  console.log(JSON.stringify({ ok: true, floorProbes: warm.length, warmFloorProbes: warmFloor.length, warmSpecularPeaks, shojiReflectionPeak }));
 } finally {
   await browser?.close();
   await server.close();

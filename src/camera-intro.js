@@ -47,7 +47,6 @@ export function createCameraIntro(camera, finalPose, onUpdate, onChange = () => 
   }
   function play() {
     stop();
-    if (timeline.progress === 1) timeline.progress = 0;
     resumeWhenVisible = document.hidden;
     timeline.status = document.hidden ? 'paused' : 'playing';
     apply();
@@ -82,5 +81,5 @@ export function createCameraIntro(camera, finalPose, onUpdate, onChange = () => 
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   apply();
-  return { play, pause, seek, skip, snapshot, dispose() { stop(); document.removeEventListener('visibilitychange', visibilityChanged); } };
+  return { play, seek, skip, snapshot };
 }

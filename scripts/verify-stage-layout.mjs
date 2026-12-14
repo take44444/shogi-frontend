@@ -31,14 +31,13 @@ export async function assertStagePresentation(page, label, { rendered = true } =
   return presentation;
 }
 
-export async function verifyStageLayouts(browser, baseURL, path) {
-  const results = [];
+export async function verifyStageLayouts(browser, baseURL) {
   for (const dpr of [1, 2, 1.25]) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 912 }, deviceScaleFactor: dpr });
     await page.route('**/models/**', route => route.abort());
-    await page.goto(new URL(path, baseURL).href);
+    await page.goto(baseURL);
     await page.waitForFunction(() => document.querySelector('.match-surface').style.getPropertyValue('--stage-scale'));
-    results.push(await assertStagePresentation(page, `${path} 1920×912 DPR${dpr}`, { rendered: false }));
+    await assertStagePresentation(page, `1920×912 DPR${dpr}`, { rendered: false });
     await page.setViewportSize({ width: 844, height: 650 });
     await page.evaluate(() => {
       const shell = document.querySelector('.stage-shell');
@@ -46,10 +45,10 @@ export async function verifyStageLayouts(browser, baseURL, path) {
       shell.style.top = '37.3px';
       window.dispatchEvent(new Event('resize'));
     });
-    results.push(await assertStagePresentation(page, `${path} 844×650 offset shell DPR${dpr}`, { rendered: false }));
+    await assertStagePresentation(page, `844×650 offset shell DPR${dpr}`, { rendered: false });
     await page.close();
   }
-  console.log(JSON.stringify({ stageLayout: path, ok: true, presentations: results }));
+  console.log(JSON.stringify({ stageLayout: true, ok: true }));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -58,7 +57,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   let browser;
   try {
     browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
-    await verifyStageLayouts(browser, server.resolvedUrls.local[0], process.argv.includes('--intro') ? '/intro.html' : '/');
+    await verifyStageLayouts(browser, server.resolvedUrls.local[0]);
   } finally {
     await browser?.close();
     await server.close();

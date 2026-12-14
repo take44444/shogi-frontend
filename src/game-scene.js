@@ -8,28 +8,27 @@ import { createCameraIntro } from './camera-intro.js';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 8.919627078457102], quaternion: [-0.5519369853120581, 0, 0, 0.8338858220671682], fov: 30, aspect: 16 / 9 };
 const PLAYER_STANDS = [
-  { side: 'gote', assetSide: 'White', playerEdge: 'min' },
-  { side: 'sente', assetSide: 'Black', playerEdge: 'max' },
+  { assetSide: 'White', playerEdge: 'min' },
+  { assetSide: 'Black', playerEdge: 'max' },
 ];
+const STAND_FINISHES = {
+  top: { tint: [2.05, 3.75, 2.12], roughnessScale: 0.75 },
+  frame: { tint: [1.17, 2.13, 1.35], roughnessScale: 0.75 },
+};
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
-export async function createGameScene(canvas, { view = 'game', intro: enableIntro = false, onIntroChange } = {}) {
+export async function createGameScene(canvas, onIntroChange) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
-  let skylineBackdrop = null;
   scene.background = new THREE.Color(0x1d151b);
-  if (view === 'game') {
-    const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
-    skyline.colorSpace = THREE.SRGBColorSpace;
-    skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline, color: 0x95839c }));
-    skylineBackdrop.name = 'Distant_Skyline';
-    skylineBackdrop.position.set(0, 24, -1000);
-    skylineBackdrop.castShadow = false;
-    skylineBackdrop.receiveShadow = false;
-    scene.add(skylineBackdrop);
-  }
-  const camera = new THREE.PerspectiveCamera(view === 'room' ? 47 : GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, view === 'room' ? 500 : 2000);
+  const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
+  skyline.colorSpace = THREE.SRGBColorSpace;
+  const skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline, color: 0x95839c }));
+  skylineBackdrop.name = 'Distant_Skyline';
+  skylineBackdrop.position.set(0, 24, -1000);
+  scene.add(skylineBackdrop);
+  const camera = new THREE.PerspectiveCamera(GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, 2000);
   camera.position.fromArray(GAME_CAMERA.position);
   camera.quaternion.fromArray(GAME_CAMERA.quaternion);
   camera.updateMatrixWorld();
@@ -47,43 +46,38 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
   ]);
   const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
   scene.add(environment.root);
-  if (view === 'room') {
-    camera.position.fromArray(environment.camera.position);
-    camera.lookAt(new THREE.Vector3(...environment.camera.target));
-    camera.updateMatrixWorld();
-  }
   blockout.scene.updateMatrixWorld(true);
   const boardBounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout'));
-  const standAlignment = PLAYER_STANDS.map(binding => {
-    const top = blockout.scene.getObjectByName(`Stand_${binding.assetSide}_Top_Blockout`);
-    const before = new THREE.Box3().setFromObject(top);
-    const offsetZ = boardBounds[binding.playerEdge].z - before[binding.playerEdge].z;
-    const members = [];
+  for (const { assetSide, playerEdge } of PLAYER_STANDS) {
+    const top = blockout.scene.getObjectByName(`Stand_${assetSide}_Top_Blockout`);
+    const bounds = new THREE.Box3().setFromObject(top);
+    const offset = new THREE.Vector3(0, 0, boardBounds[playerEdge].z - bounds[playerEdge].z);
     blockout.scene.traverse(object => {
-      if (!object.isMesh || !object.name.startsWith(`Stand_${binding.assetSide}_`)) return;
-      const beforePosition = object.getWorldPosition(new THREE.Vector3());
-      const destination = beforePosition.clone().add(new THREE.Vector3(0, 0, offsetZ));
+      if (!object.isMesh || !object.name.startsWith(`Stand_${assetSide}_`)) return;
+      const destination = object.getWorldPosition(new THREE.Vector3()).add(offset);
       object.position.copy(object.parent.worldToLocal(destination));
-      members.push({ name: object.name, before: beforePosition.toArray(), after: object.getWorldPosition(new THREE.Vector3()).toArray() });
     });
     blockout.scene.updateMatrixWorld(true);
-    const after = new THREE.Box3().setFromObject(top);
-    return { ...binding, offsetZ, before: { min: before.min.toArray(), max: before.max.toArray() }, after: { min: after.min.toArray(), max: after.max.toArray() }, members };
-  });
-  const standMaterials = new Map();
+  }
+  const standMaterials = new Map(Object.keys(STAND_FINISHES).map(finish => [finish, new Map()]));
   blockout.scene.traverse(object => {
     if (!object.isMesh || !object.name.startsWith('Stand_')) return;
-    const lacquer = material => {
-      if (!standMaterials.has(material)) {
+    const finish = object.name.includes('_Top_') ? 'top' : 'frame';
+    const { tint, roughnessScale } = STAND_FINISHES[finish];
+    const materials = standMaterials.get(finish);
+    const applyFinish = material => {
+      if (!material.map) return material;
+      if (!materials.has(material)) {
         const clone = material.clone();
-        if (material.map) clone.color.setRGB(0.32, 0.24, 0.95);
-        standMaterials.set(material, clone);
+        clone.color.setRGB(...tint);
+        clone.roughness *= roughnessScale;
+        materials.set(material, clone);
       }
-      return standMaterials.get(material);
+      return materials.get(material);
     };
-    object.material = Array.isArray(object.material) ? object.material.map(lacquer) : lacquer(object.material);
+    object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
-  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], environment.floorReflection);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
@@ -94,7 +88,6 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
   scene.add(outline);
   let selected = null;
   let floorProbePoints;
-  let intro = null;
   let shadowsDirty = true;
   const framingMeshes = [];
 
@@ -145,9 +138,23 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     render();
   }
 
+  const resize = () => {
+    floorProbePoints = null;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    camera.aspect = rect.width / rect.height;
+    camera.updateProjectionMatrix();
+    rendering.setSize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
+    render();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas.parentElement);
+  window.addEventListener('resize', resize);
+  const baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
+  resize();
+  const intro = createCameraIntro(camera, baseline, () => { floorProbePoints = null; render(); }, onIntroChange);
   const raycaster = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
-    if (intro && intro.snapshot().status !== 'complete') return;
+    if (intro.snapshot().status !== 'complete') return;
     const rect = canvas.getBoundingClientRect();
     const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     scene.updateMatrixWorld(true);
@@ -157,24 +164,12 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     while (hit && hit.parent !== pieces) hit = hit.parent;
     select(hit ? pieces.children.indexOf(hit) : null);
   });
-  const resize = () => {
-    floorProbePoints = null;
-    const rect = canvas.parentElement.getBoundingClientRect();
-    if (camera.isPerspectiveCamera) { camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix(); }
-    rendering.setSize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
-    render();
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas.parentElement);
-  window.addEventListener('resize', resize);
-  const baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
-  resize();
-  if (enableIntro) intro = createCameraIntro(camera, baseline, () => { floorProbePoints = null; render(); }, onIntroChange);
 
   return {
     intro,
     setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
     setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
+    setFloorReflectionEnabled(enabled) { environment.floorReflection.setEnabled(enabled); },
     sampleFloor(excludedRects = []) {
       renderScene();
       const gl = renderer.getContext();
@@ -203,7 +198,6 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
         return { ...probe, rgba: [...pixels.slice(offset, offset + 4)] };
       });
     },
-    capture() { renderScene(); return canvas.toDataURL('image/png'); },
     setPlacements,
     snapshot() {
       scene.updateMatrixWorld(true);
@@ -245,20 +239,17 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
         selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
         loadedIds: [...cache.keys()],
         sharedResources,
-        rendering: rendering.snapshot(),
-        background: skylineBackdrop ? {
+        clearAlpha: renderer.getClearAlpha(),
+        background: {
           source: new URL(skylineBackdrop.material.map.image.currentSrc || skylineBackdrop.material.map.image.src).pathname,
           width: skylineBackdrop.material.map.image.width,
           height: skylineBackdrop.material.map.image.height,
           kind: 'distant-plane',
           displayOnly: scene.environment !== skylineBackdrop.material.map,
-          position: skylineBackdrop.position.toArray(),
-          size: [skylineBackdrop.geometry.parameters.width, skylineBackdrop.geometry.parameters.height],
-        } : null,
-        view,
-        intro: intro?.snapshot() ?? null,
+        },
+        intro: intro.snapshot(),
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov, zoom: camera.zoom, view: camera.view },
-        boardBounds: (() => { const box = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout')); return { min: box.min.toArray(), max: box.max.toArray() }; })(),
+        boardBounds: { min: boardBounds.min.toArray(), max: boardBounds.max.toArray() },
         environment: environment.snapshot(camera),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: 'perspective',
@@ -269,19 +260,8 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
           [boardBounds.min.x, boardBounds.max.y, boardBounds.max.z], [boardBounds.max.x, boardBounds.max.y, boardBounds.max.z],
           [boardBounds.max.x, boardBounds.min.y, boardBounds.max.z], [boardBounds.min.x, boardBounds.min.y, boardBounds.max.z],
         ]),
-        standAlignment,
-        placements: pieces.children.map((piece, index) => {
-          const point = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld).project(camera);
-          const id = piece.userData.placement.id;
-          const surface = manifest.surfaceEvidence[id];
-          let material;
-          piece.traverse(object => {
-            if (object.isMesh && object.material.name === 'Carved_' + id) material = object.material;
-          });
-          const pigment = new THREE.Color().setRGB(...surface.pigmentSrgb, THREE.SRGBColorSpace);
-          return { ...piece.userData.placement, pigmentLinearColor: pigment.toArray(), carvedPbr: Boolean(material?.map && material?.roughnessMap && material?.normalMap && !material.transparent), index, rotation: piece.rotation.y, position: piece.position.toArray(), screen: [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2] };
-        }),
-        viewport: { width: rect.width, height: rect.height, pixelRatio: renderer.getPixelRatio() },
+        placements: pieces.children.map((piece, index) => ({ ...piece.userData.placement, index, position: piece.position.toArray() })),
+        viewport: { width: rect.width, height: rect.height },
       };
     },
   };
