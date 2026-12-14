@@ -88,11 +88,12 @@ try {
           textClearsArtwork: inside(side, textArea) && inside(name, textArea),
           leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
           emblemProtrudes: rank.top + rank.height * .08 < bounds.top + 36 * scale && rank.height >= 76 * scale,
+          emblemClearsLowerFrame: rank.bottom <= bounds.top + 84 * scale,
+          rightWhitespace: bounds.right - rank.right >= 20 * scale,
           clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
           tierPairing: card.dataset.tier === tier && frame.getAttribute('src') === `/artwork/player-hud/frames/${tier}.png` && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${tier}-${division}.png`,
           loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
           accessible: frame.alt === '' && emblem.alt.length > 0 && card.querySelector('[data-name]').title === card.querySelector('[data-name]').textContent,
-          defaultNameFits: card.querySelector('[data-name]').scrollWidth <= card.querySelector('[data-name]').clientWidth,
           sideLabel: card.querySelector('.identity-side').textContent,
           fullWidth: Math.abs(timer.width - stage.width) < 1,
           emptyMount: mount.childNodes.length === 0 && character.width > 0 && character.height > 0,
@@ -107,20 +108,26 @@ try {
     assert.equal(hud.legacyAssets, 0);
     assert.equal(hud.players.length, 2);
     for (const [index, player] of hud.players.entries()) {
-      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'defaultNameFits', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
+      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
       assert.equal(player.timerEdge, 0);
       assert.ok(player.timerLabel);
       assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
     }
-    const longName = await page.locator('.local [data-name]').evaluate(node => {
-      const original = node.textContent;
-      node.textContent = node.title = 'とても長い対局者名の表示を確認します';
-      const truncated = node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === 'ellipsis' && getComputedStyle(node).overflow === 'hidden';
-      const fullName = node.title === node.textContent;
-      node.textContent = node.title = original;
-      return truncated && fullName;
-    });
-    assert.ok(longName, `${label}: long player names truncate and retain the full accessible name`);
+    for (const node of await page.locator('[data-name]').all()) {
+      const longName = await node.evaluate(node => {
+        const original = node.textContent;
+        const emblem = node.closest('.player-card').querySelector('[data-rank]');
+        const originalEmblem = emblem.getBoundingClientRect().toJSON();
+        const originalFontSize = getComputedStyle(node).fontSize;
+        node.textContent = node.title = 'とても長い対局者名の表示を確認します';
+        const truncated = node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === 'ellipsis' && getComputedStyle(node).overflow === 'hidden';
+        const fullName = node.title === node.textContent;
+        const stableLayout = JSON.stringify(emblem.getBoundingClientRect().toJSON()) === JSON.stringify(originalEmblem) && getComputedStyle(node).fontSize === originalFontSize;
+        node.textContent = node.title = original;
+        return truncated && fullName && stableLayout;
+      });
+      assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve emblem placement and font size`);
+    }
     const pawn = snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
     const camera = new PerspectiveCamera(snapshot.camera.fov, snapshot.viewport.width / snapshot.viewport.height, .1, 2000);
     camera.position.fromArray(snapshot.camera.position);
