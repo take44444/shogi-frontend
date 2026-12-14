@@ -1,0 +1,51 @@
+@font-face {
+  font-family: "Noto Sans JP";
+  src: url("/fonts/noto-sans-jp/noto-sans-jp.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  font-family: "Noto Sans JP", sans-serif;
+  background: #111019;
+  color: #f4e9d9;
+  --accent: #ffcc8b;
+}
+body { margin: 0; }
+main {
+  display: grid;
+  grid-template-columns: 258px minmax(0, 1fr);
+  min-height: 100svh;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 30px 24px;
+  border-right: 1px solid #332b3a;
+  background: #17141e;
+}
+h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: .06em; }
+p { margin: 8px 0 0; color: #bcb2c0; font-size: 13px; line-height: 1.7; }
+button {
+  font: inherit;
+  color: inherit;
+  background: #211d29;
+  border: 1px solid #3a3242;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+button:hover:enabled { background: #30283a; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: #30283a; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; }
+.actions button { padding: 5px 5px; font-size: 11px; }
+.status { min-height: 2em; color: var(--accent); }
+.viewport { position: relative; min-height: 540px; overflow: hidden; background: #1d1421; }
+canvas { display: block; width: 100%; height: 100%; position: absolute; cursor: pointer; touch-action: manipulation; }
+@media (max-width: 780px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(330px, 60svh) auto; }
+  .viewport { order: -1; min-height: 0; }
+  .controls { padding: 16px; border-right: 0; border-top: 1px solid #332b3a; }
+  h1 { font-size: 22px; }
+}
