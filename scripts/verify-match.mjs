@@ -27,6 +27,26 @@ try {
   const page = await browser.newPage({ viewport: layouts[requested || 'desktop'], deviceScaleFactor: layouts[requested || 'desktop'].dpr || 1, reducedMotion: 'reduce' });
   page.setDefaultTimeout(180000);
   page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const useProgram = WebGL2RenderingContext.prototype.useProgram;
+    const programs = new WeakMap();
+    window.matchProjectionSamplers = 0;
+    WebGL2RenderingContext.prototype.useProgram = function (program) {
+      if (program && !programs.has(program)) {
+        let samplers = 0;
+        let projection = false;
+        for (let index = 0; index < this.getProgramParameter(program, this.ACTIVE_UNIFORMS); index++) {
+          const uniform = this.getActiveUniform(program, index);
+          if (uniform.type === this.SAMPLER_2D || uniform.type === this.SAMPLER_2D_SHADOW ||
+              uniform.type === this.SAMPLER_CUBE) samplers += uniform.size;
+          projection ||= uniform.name.startsWith('spotLightMap[');
+        }
+        if (projection) window.matchProjectionSamplers = Math.max(window.matchProjectionSamplers, samplers);
+        programs.set(program, true);
+      }
+      return useProgram.call(this, program);
+    };
+  });
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete');
   await page.evaluate(() => document.fonts.ready);
@@ -146,6 +166,9 @@ try {
       { row: 3, col: 4, capture: false },
       { row: 2, col: 4, capture: true },
     ], `${label}: the demo lance path ends at the first enemy piece`);
+    await page.waitForFunction(() => window.matchProjectionSamplers > 0);
+    const samplers = await page.evaluate(() => window.matchProjectionSamplers);
+    assert.ok(samplers <= 16, `${label}: the projected board must fit in 16 texture units, got ${samplers}`);
     await page.locator('canvas').click({ position: { x: 5, y: 5 } });
     const cleared = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(cleared.selected, null);
