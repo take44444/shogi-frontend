@@ -94,7 +94,7 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     };
     object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
-  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], environment.floorReflection);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
@@ -186,6 +186,7 @@ export async function createGameScene(canvas, { view = 'game', intro: enableIntr
     intro,
     setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
     setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
+    setFloorReflectionEnabled(enabled) { environment.floorReflection?.setEnabled(enabled); },
     sampleFloor(excludedRects = []) {
       renderScene();
       const gl = renderer.getContext();

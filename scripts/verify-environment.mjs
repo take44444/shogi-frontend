@@ -221,7 +221,21 @@ try {
     const { intersectsCameraFrustum } = close.environment.meshes.find(mesh => mesh.name === source.name);
     assert.equal(intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
   }
-  const closeWarm = await page.evaluate(() => window.matchPreview.sampleFloor());
+  const reflectedFloor = await page.evaluate(() => window.matchPreview.sampleFloor());
+  const closeWarm = await page.evaluate(() => { window.matchPreview.setFloorReflectionEnabled(false); return window.matchPreview.sampleFloor(); });
+  const [eyeX, eyeY, eyeZ] = close.camera.position;
+  const shojiBounds = close.environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Shoji_')).map(mesh => mesh.bounds);
+  const shojiReflectionDeltas = reflectedFloor.flatMap(({ world: [x, y, z], rgba }, index) => {
+    if (x >= -11.5 || z >= -5) return [];
+    const hitsShoji = shojiBounds.some(({ min, max }) => {
+      const step = (max[0] - x) / (x - eyeX);
+      const height = y + (eyeY - y) * step;
+      const depth = z + (z - eyeZ) * step;
+      return step > 0 && height >= min[1] && height <= max[1] && depth >= min[2] && depth <= max[2];
+    });
+    return hitsShoji ? [rgba[1] - closeWarm[index].rgba[1]] : [];
+  });
+  const shojiReflectionPeak = Math.max(0, ...shojiReflectionDeltas);
   const closeUnlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
   const closeWarmFloor = closeWarm.filter((probe, index) => { const red = probe.rgba[0] - closeUnlit[index].rgba[0]; const blue = probe.rgba[2] - closeUnlit[index].rgba[2]; return red > 3 && red > blue; });
   const closeUnlitDiffuse = await page.evaluate(() => { window.matchPreview.setFloorSpecularEnabled(false); return window.matchPreview.sampleFloor(); });
@@ -234,13 +248,14 @@ try {
   const closeWarmSpecularPeaks = [leftWarmSpecular, rightWarmSpecular].map(probes => Math.max(0, ...probes.map(({ delta: [red] }) => red)));
   const result = { ok: true, asset: environment.asset, roomCm: recipe.roomCm, plankCm: recipe.plankCm, floorBounds: floor.bounds, meshGroups: environment.meshes.length, lanterns: recipe.lanterns.length, actualWarmFloorPixels: warmFloor.length, actualSpecularFloorPixels: specularFloor.length, warmSpecularInteractionPixels: warmSpecular.length, floorProbes: warm.length, closeWarmFloorPixels: closeWarmFloor.length, closeWarmSpecularInteractionPixels: closeWarmSpecular.length, maximumWarmDelta: Math.max(...changes.map(probe => probe.delta[0])), views: ['stationary perspective room', 'fixed 67 degree perspective match'], browserErrors: errors };
   assert.deepEqual(errors, []);
-  await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length, closeWarmSpecularProbes: closeWarmSpecular.length, closeWarmSpecularPeaks }, null, 2) + '\n');
+  await fs.writeFile('test-results/environment-observations.json', JSON.stringify({ ...observations, closeWarmFloorProbes: closeWarmFloor.length, closeWarmSpecularProbes: closeWarmSpecular.length, closeWarmSpecularPeaks, shojiReflectionPeak }, null, 2) + '\n');
   assert.ok(maximumControlDelta <= 1, 'Static light-off control must not produce a false floor signal');
   assert.ok(warmFloor.length / warm.length >= .03 && observations.maximumWarmDelta > 10, 'Real warm point lights must visibly change at least 3% of sampled floor');
   assert.ok(specularFloor.length / warm.length >= .01 && observations.maximumSpecularDelta > 10, 'Polished floor must show a clear rendered specular reflection');
   assert.ok(warmSpecular.length > 0 && observations.maximumWarmSpecularDelta > 5, 'Warm point lights must contribute a clear visible floor specular highlight');
   assert.ok(closeWarmFloor.length > 2, 'Warm room lights must remain visible on the close gameplay floor');
   assert.ok(closeWarmSpecularPeaks.every(peak => peak > 20), 'Warm room lights must produce visible specular highlights on both sides of the close gameplay floor');
+  assert.ok(shojiReflectionPeak > 12, 'Shoji paper must brighten the reflected floor at the upper left, away from the spotlight lanterns');
   await fs.writeFile('test-results/environment-verification.json', JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result));
 } finally {

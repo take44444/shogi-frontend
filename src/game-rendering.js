@@ -11,7 +11,7 @@ const DISKS = [
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 
-export function createGameRendering(renderer, scene, camera, roots) {
+export function createGameRendering(renderer, scene, camera, roots, floorReflection) {
   const worldColor = WORLD_COLOR;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -88,11 +88,13 @@ export function createGameRendering(renderer, scene, camera, roots) {
     render({ updateShadows = true } = {}) {
       scene.updateMatrixWorld(true);
       renderer.shadowMap.needsUpdate = updateShadows;
+      floorReflection?.render(renderer, scene, camera);
       composer.render();
     },
     setSize(width, height, pixelRatio = 1) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
+      floorReflection?.setSize(width * pixelRatio, height * pixelRatio);
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
     },
@@ -110,6 +112,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
       };
     },
     dispose() {
+      floorReflection?.dispose();
       lights.removeFromParent();
       lights.children.forEach(light => { if (light.isLight) light.dispose(); });
       scene.environment = null;
