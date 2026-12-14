@@ -4,8 +4,6 @@ export function createMatchClock(root) {
   const clocks = [...root.querySelectorAll('[data-side]')].map(card => ({
     card, mainMs: mainLimit, periodMs: periodLimit,
     time: card.querySelector('[data-time]'),
-    gauge: card.querySelector('.dial-progress'),
-    tip: card.querySelector('.dial-tip'),
     timer: card.querySelector('[role=timer]'),
   }));
   let running = false;
@@ -25,11 +23,8 @@ export function createMatchClock(root) {
       clock.card.dataset.urgent = String(active && !main && remaining <= 5000);
       clock.card.dataset.expired = String(remaining === 0);
       clock.time.textContent = display;
-      clock.gauge.style.strokeDasharray = `${ratio * 100} 100`;
-      clock.tip.setAttribute('cx', String(ratio * 1600));
-      clock.tip.setAttribute('cy', clock.card.dataset.side === 'sente' ? '53' : '3');
+      clock.timer.style.setProperty('--remaining', `${ratio * 100}%`);
       clock.timer.setAttribute('aria-label', `${clock.card.dataset.side === 'sente' ? '先手' : '後手'}、${main ? '持ち時間' : '秒読み'}${display}${active ? '、手番' : ''}`);
-      clock.timer.setAttribute('aria-live', 'off');
     }
   }
   function tick(now) {
