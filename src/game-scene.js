@@ -6,7 +6,7 @@ import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 
-const GAME_CAMERA = { position: [0, 18.263019842939006, 8.919627078457102], quaternion: [-0.5519369853120581, 0, 0, 0.8338858220671682], fov: 30, aspect: 16 / 9 };
+const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
   { assetSide: 'White', playerEdge: 'min' },
   { assetSide: 'Black', playerEdge: 'max' },
@@ -30,7 +30,7 @@ export async function createGameScene(canvas, onIntroChange) {
   scene.add(skylineBackdrop);
   const camera = new THREE.PerspectiveCamera(GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, 2000);
   camera.position.fromArray(GAME_CAMERA.position);
-  camera.quaternion.fromArray(GAME_CAMERA.quaternion);
+  camera.rotation.x = -THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
   camera.updateMatrixWorld();
 
   const response = await fetch('/models/pieces/ichiji/manifest.json');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { assertMatchCamera } from './verify-game-framing.mjs';
 
 function warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse) {
   return warm.map((probe, index) => probe.rgba.slice(0, 3).map((value, channel) =>
@@ -185,7 +186,7 @@ try {
   assert.equal(match.clearAlpha, 1);
   assert.ok(Math.abs((match.boardBounds.max[0] - match.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');
   assert.equal(match.projection, 'perspective');
-  assert.ok(Math.abs(match.elevation - 67) < 1e-6);
+  assertMatchCamera(match, 'match environment');
   assert.equal(environment.asset, '/models/environment/terrace.glb');
   for (const source of recipe.lanterns) {
     assert.equal(mesh(source.name).intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
