@@ -42,22 +42,14 @@ def increase_chroma(value, factor):
     return np.clip(np.where(limited[..., None], rgb(lo), result), 0, 1)
 
 
-def transform_rgb8(pixels, material, roughness=None, pigment=(0, 0, 0)):
-    factor = 1.24 if material.startswith('Carved_') else FACTORS.get(material)
+def transform_rgb8(pixels, material):
+    factor = FACTORS.get(material)
     if factor is None:
         return pixels.copy()
     source = np.asarray(pixels, dtype=np.uint8)
-    alpha = np.zeros(source.shape[:-1]) if roughness is None else np.clip(
-        (round(.46*255) - roughness[..., 1].astype(float)) / (round(.46*255) - round(.18*255)), 0, 1)
-    pigment = np.floor(np.asarray(pigment)*255 + .5)
-    protected = alpha >= .98
-    denominator = np.where(protected, 1, 1-alpha)
-    wood = np.clip((source/255 - alpha[..., None]*pigment/255) / denominator[..., None], 0, 1)
-    linear = increase_chroma(decode(wood), factor)
+    linear = increase_chroma(decode(source/255), factor)
     encoded = np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)
-    encoded = np.floor(encoded*255 + .5)
-    mixed = np.floor(encoded*(1-alpha[..., None]) + pigment*alpha[..., None] + .5).astype(np.uint8)
-    return np.where(protected[..., None], source, mixed)
+    return np.floor(encoded*255 + .5).astype(np.uint8)
 
 
 def read_png(path):

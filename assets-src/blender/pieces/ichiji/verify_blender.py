@@ -4,8 +4,6 @@ import json
 import runpy
 from pathlib import Path
 import bpy
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
 root=Path(bpy.data.filepath).parent
 assert hashlib.sha256((root/'glyph-atlas.png').read_bytes()).hexdigest()=='4bc41f5e7c4fe12db8e72e04ef7abc6a67436ebe407ef95515ded797e2dc1cc9'
@@ -14,7 +12,8 @@ manifest=json.loads((root.parents[3]/'public/models/pieces/ichiji/manifest.json'
 fit_lettering=runpy.run_path(str(root/'lettering.py'))['fit_lettering']
 atlas=bpy.data.images['Ichiji_Glyph_Atlas'];alpha=list(atlas.pixels)[3::4]
 assert atlas.packed_file and atlas.filepath=='//glyph-atlas.png'
-expected_images={'Ichiji_Glyph_Atlas'}|{'Surface_'+id+suffix for id in ['Wood','Endgrain']+[p['id'] for p in pieces] for suffix in ['_Color','_Roughness','_Normal']}
+expected_images={'Ichiji_Glyph_Atlas'}|{'Surface_'+id+suffix for id in ['Wood','Endgrain'] for suffix in ['_Color','_Roughness','_Normal']}
+expected_images |= {'Surface_'+p['id']+suffix for p in pieces for suffix in ['_Color','_Normal']}
 environment_images={name+suffix for name in ('Shogi_Warm_Wood','Shogi_Dark_Wood','Shogi_Floor_Wood') for suffix in ('_Color','_Roughness','_Normal')}
 expected_images |= environment_images
 images=[i for i in bpy.data.images if i.source!='VIEWER']
@@ -51,22 +50,14 @@ for piece in pieces:
  dims=[max(v[a] for v in vertices)-min(v[a] for v in vertices) for a in range(3)]
  assert all(abs(a-b)<.012 for a,b in zip(dims,[p['width'],p['length'],p['baseThickness']]))
  def top(y):return p['baseThickness']+(y/p['length']+.5)*(p['tipThickness']-p['baseThickness'])
- top_vertices={i for face in m.polygons if face.material_index==1 for i in face.vertices}
- depths=[top(vertices[i][1])-vertices[i][2] for i in top_vertices]
- assert max(depths)>.0079,(id,'missing below-face floor')
- assert any(.001<d<.007 for d in depths),(id,'missing slope')
- evidence=manifest['surfaceEvidence'][id]
- bvh=BVHTree.FromPolygons(vertices,[tuple(f.vertices) for f in m.polygons])
- def hit(point):
-  x,y=point;location,_,_,_=bvh.ray_cast(Vector((x,y,1)),Vector((0,0,-1)))
-  assert location is not None
-  return top(y)-location.z
- for point in evidence['floorProbes']:assert hit(point)>.0077,(id,'floor probe',point,hit(point))
- for probe in evidence['componentProbes']:assert hit(probe['point'])>probe['expectedDepth']*.5,(id,'uncut native component',probe)
- for point in evidence['counterProbes']:assert abs(hit(point))<1e-6,(id,'counter cut',point,hit(point))
- if id=='Bishop':assert len(evidence['counterProbes'])==3
+ top_faces = [face for face in m.polygons if face.material_index == 1]
+ assert top_faces, (id, 'missing painted face')
+ assert m.materials[1].name == 'Painted_' + id
+ for face in top_faces:
+  for i in face.vertices:
+   _, y, z = vertices[i]
+   assert abs(top(y) - z) < 1e-6, (id, 'painted face is not planar', y, z)
  fit=fit_lettering(piece,p,tuple(atlas.size),alpha);assert fit==manifest['letteringFits'][id]
- assert len(vertices)<=manifest['surfaceSpec']['maxVerticesPerPiece']
  for face in m.polygons:
   if face.material_index==1:continue
   uv=[m.uv_layers.active.data[i].uv for i in face.loop_indices]

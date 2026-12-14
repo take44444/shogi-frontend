@@ -50,12 +50,12 @@ try {
     for (const [name, expected] of Object.entries(reference.materials)) assert.deepEqual(materials[name], expected, name + ' differs from material reference');
   }
   verify(actual);
-  for (const [name, role] of [['Shogi_Warm_Wood', 'colorMap'], ['Carved_Pawn', 'colorMap'], ['Honey_Wood', 'normalMap'], ['Honey_Wood', 'roughnessMap']]) {
+  for (const [name, role] of [['Shogi_Warm_Wood', 'colorMap'], ['Painted_Pawn', 'colorMap'], ['Honey_Wood', 'normalMap'], ['Honey_Wood', 'roughnessMap']]) {
     const corrupted = structuredClone(actual);
     corrupted[name][role].rgbaSha256 = 'changed';
     assert.throws(() => verify(corrupted), { code: 'ERR_ASSERTION' }, name + ' negative control');
   }
-  const missing = structuredClone(actual); delete missing.Carved_Tokin;
+  const missing = structuredClone(actual); delete missing.Painted_Tokin;
   assert.throws(() => verify(missing), { code: 'ERR_ASSERTION' }, 'Missing material negative control');
   console.log('PASS: 28 browser-decoded materials match material reference; all basecolor, roughness, normal pixels and PBR properties match; 5 negative controls rejected.');
 } finally {

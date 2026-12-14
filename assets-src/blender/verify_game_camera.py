@@ -73,7 +73,7 @@ def verify_game_camera(scene):
     )]
     assert len([obj for obj in targets if obj.name.startswith("Board_Grid_")]) == 20
     blockout_count = len([obj for obj in targets if obj.name.startswith("Piece_Blockout_")])
-    assert (blockout_count, len(game_pieces)) in ((40, 0), (0, 46)), "Expected the studio or carved-piece preview layout"
+    assert (blockout_count, len(game_pieces)) in ((40, 0), (0, 46)), "Expected the studio or piece preview layout"
     assert all(any(obj.parent == piece for obj in targets) for piece in game_pieces), "Every preview piece needs a mesh"
     assert len([obj for obj in targets if obj.name.startswith("Board_Foot_Blockout")]) == 4
     for side in ("Black", "White"):

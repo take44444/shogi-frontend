@@ -29,19 +29,25 @@ try{
  const sourceImage=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src='/authored-atlas.png';});
  function pixels(image){const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);return {data:ctx.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height};}
  const atlas=pixels(sourceImage),loader=new GLTFLoader(),models=[],promoted=new Set(expected.map(p=>p.promotion).filter(Boolean));let totalTriangles=0;const controls={};
- const ray=new THREE.Raycaster();
+ const normalHashes = new Map();
  for(let i=0;i<manifest.pieces.length;i++){
-  const piece=manifest.pieces[i],canonical=expected[i],profile=manifest.shapeProfiles[piece.shapeProfile],fit=manifest.letteringFits[piece.id],proof=manifest.surfaceEvidence[piece.id];
+  const piece=manifest.pieces[i],canonical=expected[i],profile=manifest.shapeProfiles[piece.shapeProfile],fit=manifest.letteringFits[piece.id];
   if(JSON.stringify(piece)!==JSON.stringify(canonical))throw Error(piece.id+': source registry changed');
   const gltf=await loader.loadAsync('/models/'+piece.exportFile),meshes=[],materials=[];gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isMesh){meshes.push(o);materials.push(...(Array.isArray(o.material)?o.material:[o.material]));}});
-  const carved=materials.find(m=>m.name==='Carved_'+piece.id),wood=materials.find(m=>m.name==='Honey_Wood');
-  if(!carved?.map||!carved.roughnessMap||!carved.normalMap||!wood?.map||carved.transparent||carved.metalness!==0)throw Error(piece.id+': incomplete opaque portable PBR');
-  const tex=pixels(carved.map.image),rough=pixels(carved.roughnessMap.image),woodPixels=pixels(wood.map.image);
-  for(const mesh of meshes.filter(m=>m.material===carved)){
+  const painted=materials.find(m=>m.name==='Painted_'+piece.id),wood=materials.find(m=>m.name==='Honey_Wood');
+  if(!painted?.map||painted.roughnessMap||!painted.normalMap||!wood?.map||painted.transparent||painted.metalness!==0||Math.abs(painted.roughness-.46)>1e-6)throw Error(piece.id+': incomplete opaque painted material');
+  const tex=pixels(painted.map.image),woodPixels=pixels(wood.map.image);
+  const normalHash = String(new Uint8Array(await crypto.subtle.digest('SHA-256', pixels(painted.normalMap.image).data)));
+  const matchingShape = normalHashes.get(piece.shapeProfile);
+  if (matchingShape && matchingShape !== normalHash) throw Error(piece.id + ': normal map varies with lettering on the same shape');
+  normalHashes.set(piece.shapeProfile, normalHash);
+  for(const mesh of meshes.filter(m=>m.material===painted)){
    const position=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
    for(let j=0;j<position.count;j++){
     const point=new THREE.Vector3().fromBufferAttribute(position,j).applyMatrix4(mesh.matrixWorld);
     if(Math.abs(uv.getX(j)-(point.x/profile.width+.5))>1e-6||Math.abs(uv.getY(j)-(.5+point.z/profile.length))>1e-6)throw Error(piece.id+': actual mesh UV differs from source projection');
+    const top=profile.baseThickness+(.5-point.z/profile.length)*(profile.tipThickness-profile.baseThickness);
+    if(Math.abs(top-point.y)>1e-6)throw Error(piece.id+': painted face is not planar');
    }
   }
 
@@ -51,12 +57,13 @@ try{
    const px=(wx-fit.planeBounds[0])/fit.unitsPerPixel-.5,py=(wy-fit.planeBounds[1])/fit.unitsPerPixel-.5;
    function sourceAlpha(dx,dy){const xx=Math.floor(px)+dx,yy=Math.floor(py)+dy,w=Math.round((u[2]-u[0])*atlas.w),h=Math.round((u[3]-u[1])*atlas.h);if(xx<0||yy<0||xx>=w||yy>=h)return 0;const ax=Math.round(u[0]*atlas.w)+xx,ay=atlas.h-1-Math.round(u[1]*atlas.h)-yy;return atlas.data[(ay*atlas.w+ax)*4+3]/255;}
    const tx=px-Math.floor(px),ty=py-Math.floor(py),coverage=(sourceAlpha(0,0)*(1-tx)+sourceAlpha(1,0)*tx)*(1-ty)+(sourceAlpha(0,1)*(1-tx)+sourceAlpha(1,1)*tx)*ty;
-   const encodedCoverage=(Math.round(.46*255)-rough.data[(y*tex.w+x)*4+1])/(Math.round(.46*255)-Math.round(.18*255));
-   if(Math.abs(encodedCoverage-coverage)>1/(Math.round(.46*255)-Math.round(.18*255)))throw Error(piece.id+': composite silhouette differs from canonical native alpha');
+   const offset=(y*tex.w+x)*4;
+   const expectedGreen=woodPixels.data[offset+1]*(1-coverage)+expectedRGB[1]*coverage;
+   if(Math.abs(tex.data[offset+1]-expectedGreen)>12)throw Error(piece.id+': painted silhouette differs from canonical native alpha');
    const ax=Math.round(u[0]*atlas.w+px),ay=atlas.h-1-Math.round(u[1]*atlas.h+py);
    if(ax<1||ay<1||ax>=atlas.w-1||ay>=atlas.h-1)continue;
    let full=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(atlas.data[((ay+dy)*atlas.w+ax+dx)*4+3]!==255)full=false;
-   if(full){const j=(y*tex.w+x)*4;if(expectedRGB.some((v,k)=>Math.abs(tex.data[j+k]-v)>1))throw Error(piece.id+': decoded pigment differs '+Array.from(tex.data.slice(j,j+3)));if(Math.abs(rough.data[j+1]/255-.18)>.006)throw Error(piece.id+': lacquer roughness');exactPigment++;}
+   if(full){if(expectedRGB.some((v,k)=>Math.abs(tex.data[offset+k]-v)>1))throw Error(piece.id+': decoded pigment differs '+Array.from(tex.data.slice(offset,offset+3)));exactPigment++;}
   }
   if(exactPigment<20)throw Error(piece.id+': no canonical pigment probes');
   function variance(axis,pixels=woodPixels){let sum=0;for(let j=100;j<900;j++){const a=axis==='x'?(500*1024+j)*4:(j*1024+500)*4;const b=axis==='x'?a+4:a+4096;sum+=Math.abs(pixels.data[a]-pixels.data[b]);}return sum/800;}
@@ -65,18 +72,12 @@ try{
   if(i===0){try{checkGrain({data:new Uint8ClampedArray(1024*1024*4).fill(128)});}catch{controls.noGrainRejected=true;}if(!controls.noGrainRejected)throw Error('No-grain control passed');}
   const box=new THREE.Box3().setFromObject(gltf.scene),size=box.getSize(new THREE.Vector3());if(Math.abs(box.min.y)>1e-6||Math.abs(size.x-profile.width)>.012||Math.abs(size.z-profile.length)>.012)throw Error(piece.id+': profile/origin');
   let triangles=0;for(const mesh of meshes)triangles+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;totalTriangles+=triangles;
-  function cavityDepth(point){const [x,y]=point;ray.set(new THREE.Vector3(x,1,-y),new THREE.Vector3(0,-1,0));const hit=ray.intersectObject(gltf.scene,true)[0];if(!hit)throw Error(piece.id+': missing surface hit');const top=profile.baseThickness+(y/profile.length+.5)*(profile.tipThickness-profile.baseThickness);return top-hit.point.y;}
-  function checkFloors(){for(const point of proof.floorProbes)if(cavityDepth(point)<.0077)throw Error(piece.id+': intact top blocks cavity');}
-  checkFloors();
-  if(i===3){const geometry=new THREE.PlaneGeometry(profile.width,profile.length);geometry.rotateX(-Math.PI/2);const positions=geometry.attributes.position;for(let k=0;k<positions.count;k++){const y=-positions.getZ(k);positions.setY(k,profile.baseThickness+(y/profile.length+.5)*(profile.tipThickness-profile.baseThickness));}const intact=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));gltf.scene.add(intact);gltf.scene.updateMatrixWorld(true);try{checkFloors();}catch{controls.flatTopRejected=true;}gltf.scene.remove(intact);geometry.dispose();intact.material.dispose();if(!controls.flatTopRejected)throw Error('Flat-top control passed');}
-  for(const probe of proof.componentProbes)if(cavityDepth(probe.point)<probe.expectedDepth*.5)throw Error(piece.id+': native cut component lost');
-  for(const point of proof.counterProbes)if(Math.abs(cavityDepth(point))>1e-6)throw Error(piece.id+': counter not raised wood');
   models.push(gltf.scene);
  }
  shareCommonPieceMaterials(models);
- const actualCommon=new Set(),actualTextures=new Set(),actualCarved=new Set();
- models.forEach(model=>model.traverse(object=>{if(!object.isMesh)return;const m=object.material;if(['Honey_Wood','Honey_Endgrain'].includes(m.name)){actualCommon.add(m);[m.map,m.normalMap,m.roughnessMap].forEach(t=>actualTextures.add(t));}else actualCarved.add(m);}));
- if(actualCommon.size!==2||actualTextures.size!==6||actualCarved.size!==15)throw Error('Common GPU resources not shared or carved materials lost identity');
+ const actualCommon=new Set(),actualTextures=new Set(),actualPainted=new Set();
+ models.forEach(model=>model.traverse(object=>{if(!object.isMesh)return;const m=object.material;if(['Honey_Wood','Honey_Endgrain'].includes(m.name)){actualCommon.add(m);[m.map,m.normalMap,m.roughnessMap].forEach(t=>actualTextures.add(t));}else actualPainted.add(m);}));
+ if(actualCommon.size!==2||actualTextures.size!==6||actualPainted.size!==15)throw Error('Common GPU resources not shared or painted materials lost identity');
  window.result={ok:true,pieces:models.length,totalTriangles};
 }catch(error){window.result={ok:false,error:String(error),stack:error.stack};}
 </script>`;
