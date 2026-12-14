@@ -34,6 +34,12 @@ try{
   const piece=manifest.pieces[i],canonical=expected[i],profile=manifest.shapeProfiles[piece.shapeProfile],fit=manifest.letteringFits[piece.id];
   if(JSON.stringify(piece)!==JSON.stringify(canonical))throw Error(piece.id+': source registry changed');
   const gltf=await loader.loadAsync('/models/'+piece.exportFile),meshes=[],materials=[];gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isMesh){meshes.push(o);materials.push(...(Array.isArray(o.material)?o.material:[o.material]));}});
+  for (const material of materials) {
+   const intensity = material.specularIntensity ?? 1;
+   if (!material.isMeshPhysicalMaterial || Math.abs(intensity - .15) > 1e-6) {
+    throw Error(piece.id + ': ' + material.name + ' has specular intensity ' + intensity + ', expected 0.15');
+   }
+  }
   const painted=materials.find(m=>m.name==='Painted_'+piece.id),wood=materials.find(m=>m.name==='Honey_Wood');
   if(!painted?.map||painted.roughnessMap||!painted.normalMap||!wood?.map||painted.transparent||painted.metalness!==0||Math.abs(painted.roughness-.46)>1e-6)throw Error(piece.id+': incomplete opaque painted material');
   const tex=pixels(painted.map.image),woodPixels=pixels(wood.map.image);
