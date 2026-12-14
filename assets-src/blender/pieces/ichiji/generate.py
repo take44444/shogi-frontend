@@ -259,7 +259,7 @@ def generate(geometry_only=False):
     bpy.context.window.scene = source
     generated_objects = set()
     for old_scene in list(bpy.data.scenes):
-        if old_scene.name.startswith(("Ichiji_", "Surface_Seam_Probe")):
+        if old_scene.name.startswith("Ichiji_"):
             generated_objects.update(old_scene.objects)
             bpy.data.scenes.remove(old_scene)
     generated_meshes = set()
