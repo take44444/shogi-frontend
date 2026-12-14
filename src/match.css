@@ -1,5 +1,6 @@
-@font-face { font-family: 'Noto Serif JP'; src: url('/fonts/noto-serif-jp/noto-serif-jp-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-:root { color-scheme: dark; color: #ebe5d7; background: #111719; font-family: 'Noto Serif JP', serif; font-synthesis: none; --blue: #68dbff; }
+@import './typography.css';
+
+:root { color-scheme: dark; color: #ebe5d7; background: #111719; --blue: #68dbff; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 p, h1, h2 { margin: 0; }
@@ -19,10 +20,10 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .opponent { right: 10px; top: 67px; }
 .player-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .character { position: absolute; left: 25px; top: 40px; width: 130px; height: 45px; }
-.identity { position: absolute; left: 174px; top: 40px; width: 80px; text-align: left; }
-.identity-side { display: flex; justify-content: flex-start; align-items: baseline; gap: 5px; margin: 0; color: var(--tier-color); font: 9px/9px sans-serif; letter-spacing: .08em; }
-.identity-side span { font-size: 8px; letter-spacing: .1em; }
-.identity h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff7e8; font-weight: 400; font-size: 19px; line-height: 19px; text-shadow: 0 2px 4px #000; }
+.identity { position: absolute; left: 174px; top: 42px; right: 92px; text-align: left; }
+.identity-side { display: flex; align-items: baseline; gap: 8px; color: var(--tier-color); font: italic 400 10px/10px var(--font-display); font-synthesis: style; letter-spacing: .17em; }
+.identity-side span { font-size: 9px; }
+.identity h3 { margin: 0; padding-inline-end: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff7e8; font: italic 750 17px/18px var(--font-display); font-synthesis: style; text-shadow: 0 2px 4px #000; }
 .rank-emblem { position: absolute; right: 20px; top: 18px; width: 64px; height: 64px; object-fit: contain; }
 .time-dial { position: absolute; width: 1600px; height: 56px; isolation: isolate; background: linear-gradient(#101c2459,transparent); }
 .local .time-dial { left: -10px; bottom: -70px; background: linear-gradient(transparent,#101c2459); }
@@ -31,10 +32,10 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .dial-track { fill: none; stroke: #97aab842; stroke-width: 3; }
 .dial-progress { fill: none; stroke: #9badb56b; stroke-width: 3; stroke-dasharray: 100 100; stroke-linecap: round; }
 .dial-tip { fill: #b6eafa; opacity: 0; }
-.time-number { position: absolute; top: 9px; width: 145px; padding: 4px 12px; font: 31px/1 'Bahnschrift','Arial Narrow',sans-serif; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.045em; color: #e9e3d3; background: linear-gradient(90deg,#11232dd9,transparent); }
+.time-number { position: absolute; top: 9px; width: 145px; padding: 4px 12px; font: 650 31px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #e9e3d3; background: linear-gradient(90deg,#11232dd9,transparent); }
 .local .time-number { left: 22px; }
 .opponent .time-number { left: 1433px; }
-.period { position: absolute; top: 24px; display: flex; align-items: center; gap: 6px; color: #96a7aa; font: 10px sans-serif; letter-spacing: .05em; }
+.period { position: absolute; top: 24px; display: flex; align-items: center; gap: 6px; color: #96a7aa; font: 600 10px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .05em; }
 .local .period { left: 125px; }
 .opponent .period { left: 1536px; }
 .period svg { width: 9px; height: 11px; stroke: currentColor; stroke-width: 1.1; fill: none; }
@@ -44,20 +45,20 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .player-card[data-phase=byoyomi] .period { color: #a0ddf3; }
 .player-card[data-urgent=true] .time-number { color: #ffe5bf; }
 .player-card[data-expired=true] .time-number { color: #d5a185; }
-.resign { position: absolute; right: 38px; top: 46%; transform: translateY(-50%); width: 126px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 15px; letter-spacing: .18em; font-size: 15px; color: #efd6c5; background: linear-gradient(120deg,#60303cef,#3d202bf5); border: 1px solid #ce8b8590; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.resign { position: absolute; right: 38px; top: 46%; transform: translateY(-50%); width: 126px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 15px; letter-spacing: .18em; font-size: 15px; font-weight: 600; color: #efd6c5; background: linear-gradient(120deg,#60303cef,#3d202bf5); border: 1px solid #ce8b8590; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
 .resign::before { content: ''; position: absolute; inset: 4px; border: 1px solid #d7a39b33; pointer-events: none; }
 .resign svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.2; fill: none; }
 .resign:hover:enabled { color: #fff0df; background: linear-gradient(120deg,#82404d,#542635); border-color: #e7aaa0; }
 .resign:active:enabled { background: #46202c; }
 .resign:focus-visible { clip-path: none; }
-#loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 25px; background: #14252ef5; font: 14px/2 sans-serif; text-align: center; z-index: 10; }
+#loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 25px; background: #14252ef5; font-size: 14px; line-height: 2; text-align: center; z-index: 10; }
 #skip-intro { position: absolute; right: 30px; bottom: 30px; }
 a { color: #b9b59e; text-underline-offset: 4px; }
-footer { max-width: 1600px; padding: 13px 30px; margin: auto; display: flex; justify-content: flex-end; gap: 20px; font: 11px/1.8 sans-serif; color: #82968f; }
+footer { max-width: 1600px; padding: 13px 30px; margin: auto; display: flex; justify-content: flex-end; gap: 20px; font-size: 11px; line-height: 1.8; color: #82968f; }
 #match-status { margin-right: auto; }
 dialog { width: min(440px,90vw); padding: 30px; color: #e8dfcb; background: #14252e; border: 1px solid #c3ab7a; box-shadow: 0 15px 80px #0008; }
 dialog::backdrop { background: #071216b8; }
-dialog h2 { font-size: 24px; font-weight: 400; }
-#resign-description { font: 13px/1.9 sans-serif; color: #b0c0bc; margin: 16px 0 24px; }
+dialog h2 { font-size: 24px; font-weight: 700; }
+#resign-description { font-size: 13px; line-height: 1.9; color: #b0c0bc; margin: 16px 0 24px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 12px; }
 .dialog-actions button[value=resign] { background: #56313b; }
