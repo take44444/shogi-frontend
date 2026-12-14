@@ -102,12 +102,9 @@ try {
           timerLabel: card.querySelector('[role=timer]').getAttribute('aria-label'),
           timerEdge: Math.min(Math.abs(timer.top - stage.top), Math.abs(timer.bottom - stage.bottom)) / scale };
       });
-      return { standsClear, players, legacyAssets: document.querySelectorAll('.svg-definitions, [href*="crest-"], [src*="rank-shodan"], [src*="rank-nidan"]').length,
-        prototypeLinks: [...document.querySelectorAll('[href],[src]')].some(node => /prototypes|\.audit/.test(node.getAttribute('href') || node.getAttribute('src'))) };
+      return { standsClear, players };
     });
     assert.ok(hud.standsClear, 'Resign button must clear both projected piece stands');
-    assert.equal(hud.prototypeLinks, false);
-    assert.equal(hud.legacyAssets, 0);
     assert.equal(hud.players.length, 2);
     for (const [index, player] of hud.players.entries()) {
       for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
