@@ -62,30 +62,74 @@ try {
         const bottom = Math.max(...polygon.map(([, y]) => y));
         return button.right <= left || button.left >= right || button.bottom <= top || button.top >= bottom;
       });
+      const inside = (inner, outer) => inner.left >= outer.left - .1 && inner.right <= outer.right + .1 && inner.top >= outer.top - .1 && inner.bottom <= outer.bottom + .1;
+      const separate = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
       const players = [...document.querySelectorAll('.player-card')].map(card => {
+        const bounds = card.getBoundingClientRect();
         const identity = card.querySelector('.identity').getBoundingClientRect();
         const side = card.querySelector('.identity-side').getBoundingClientRect();
+        const name = card.querySelector('[data-name]').getBoundingClientRect();
         const rank = card.querySelector('[data-rank]').getBoundingClientRect();
-        const character = card.querySelector('.character').getBoundingClientRect();
+        const character = card.querySelector('[data-character-slot]').getBoundingClientRect();
         const timer = card.querySelector('[role=timer]').getBoundingClientRect();
         const mount = card.querySelector('[data-character-slot]');
-        return { sideInside: side.left >= identity.left && side.right <= identity.right && side.top >= identity.top && side.bottom <= identity.bottom,
-          centeredRank: Math.abs(rank.left + rank.width / 2 - character.left - character.width / 2) < 1,
+        const frame = card.querySelector('.player-frame');
+        const emblem = card.querySelector('[data-rank]');
+        const tier = card.dataset.side === 'sente' ? 'gold' : 'diamond';
+        const division = card.dataset.side === 'sente' ? '1' : '2';
+        const textArea = { left: bounds.left + 170 * scale, right: rank.left, top: bounds.top + 39 * scale, bottom: bounds.top + 71 * scale };
+        const sideText = document.createRange();
+        sideText.selectNodeContents(card.querySelector('.identity-side').firstChild);
+        const nameText = document.createRange();
+        nameText.selectNodeContents(card.querySelector('[data-name]'));
+        const upperOverlap = (bounds.top + 36 * scale - rank.top - rank.height * .08) / scale;
+        return {
+          contained: [identity, side, name, rank, character].every(rect => inside(rect, bounds)) && inside(bounds, stage),
+          separated: side.bottom <= name.top && separate(identity, rank) && separate(character, identity) && separate(character, rank),
+          textClearsArtwork: inside(side, textArea) && inside(name, textArea),
+          leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
+          emblemProtrudes: upperOverlap > 0 && upperOverlap <= 18,
+          emblemFootprint: rank.width >= 55 * scale && rank.width <= 70 * scale && rank.height >= 55 * scale && rank.height <= 70 * scale,
+          emblemClearsLowerFrame: rank.bottom <= bounds.top + 84 * scale,
+          rightWhitespace: bounds.right - rank.right >= 20 * scale,
+          clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
+          tierPairing: card.dataset.tier === tier && frame.getAttribute('src') === `/artwork/player-hud/frames/${tier}.png` && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${tier}-${division}.png`,
+          loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
+          accessible: frame.alt === '' && emblem.alt.length > 0 && card.querySelector('[data-name]').title === card.querySelector('[data-name]').textContent,
+          sideLabel: card.querySelector('.identity-side').textContent,
           fullWidth: Math.abs(timer.width - stage.width) < 1,
-          emptyMount: mount.childElementCount === 0 && mount.offsetWidth === 210 && mount.offsetHeight === 240,
+          emptyMount: mount.childNodes.length === 0 && character.width > 0 && character.height > 0,
           timerLabel: card.querySelector('[role=timer]').getAttribute('aria-label'),
           timerEdge: Math.min(Math.abs(timer.top - stage.top), Math.abs(timer.bottom - stage.bottom)) / scale };
       });
-      return { standsClear, players, prototypeLinks: [...document.querySelectorAll('[href],[src]')].some(node => /prototypes|\.audit/.test(node.getAttribute('href') || node.getAttribute('src'))) };
+      return { standsClear, players, legacyAssets: document.querySelectorAll('.svg-definitions, [href*="crest-"], [src*="rank-shodan"], [src*="rank-nidan"]').length,
+        prototypeLinks: [...document.querySelectorAll('[href],[src]')].some(node => /prototypes|\.audit/.test(node.getAttribute('href') || node.getAttribute('src'))) };
     });
     assert.ok(hud.standsClear, 'Resign button must clear both projected piece stands');
     assert.equal(hud.prototypeLinks, false);
-    for (const player of hud.players) {
-      assert.ok(player.sideInside && player.centeredRank && player.fullWidth && player.emptyMount);
+    assert.equal(hud.legacyAssets, 0);
+    assert.equal(hud.players.length, 2);
+    for (const [index, player] of hud.players.entries()) {
+      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'emblemFootprint', 'emblemClearsLowerFrame', 'rightWhitespace', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
       assert.equal(player.timerEdge, 0);
       assert.ok(player.timerLabel);
+      assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
     }
-    for (const image of await page.locator('[data-rank]').all()) assert.ok(await image.evaluate(node => node.complete && node.naturalWidth > 0));
+    for (const node of await page.locator('[data-name]').all()) {
+      const longName = await node.evaluate(node => {
+        const original = node.textContent;
+        const emblem = node.closest('.player-card').querySelector('[data-rank]');
+        const originalEmblem = emblem.getBoundingClientRect().toJSON();
+        const originalFontSize = getComputedStyle(node).fontSize;
+        node.textContent = node.title = 'とても長い対局者名の表示を確認します';
+        const truncated = node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === 'ellipsis' && getComputedStyle(node).overflow === 'hidden';
+        const fullName = node.title === node.textContent;
+        const stableLayout = JSON.stringify(emblem.getBoundingClientRect().toJSON()) === JSON.stringify(originalEmblem) && getComputedStyle(node).fontSize === originalFontSize;
+        node.textContent = node.title = original;
+        return truncated && fullName && stableLayout;
+      });
+      assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve emblem placement and font size`);
+    }
     const pawn = snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
     const camera = new PerspectiveCamera(snapshot.camera.fov, snapshot.viewport.width / snapshot.viewport.height, .1, 2000);
     camera.position.fromArray(snapshot.camera.position);
@@ -101,6 +145,12 @@ try {
     assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
     await page.screenshot({ path: path.join(output, `${label}.png`), fullPage: true });
   }
+  await page.evaluate(() => window.matchPreview.intro.seek(.35));
+  for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), false);
+  assert.equal(await page.locator('#resign').isEnabled(), false);
+  await page.locator('#skip-intro').click();
+  for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), true);
+  assert.equal(await page.locator('#resign').isEnabled(), true);
   const localClock = page.locator('.local [data-time]');
   const before = await localClock.textContent();
   await page.waitForFunction(previous => document.querySelector('.local [data-time]').textContent !== previous, before);
