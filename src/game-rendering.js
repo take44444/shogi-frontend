@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { MOVE_LIGHT_LAYER } from './move-light.js';
 
 const WORLD_COLOR = [0.82, 0.63, 0.45].map(value => value * 0.34);
 const DISKS = [
@@ -10,6 +12,20 @@ const DISKS = [
   { center: [4, 10, 2], diameter: 7, power: 280, color: [1, 0.82, 0.61], shadows: false },
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
+const MOVE_LIGHT_BLOOM_THRESHOLD = 1.2;
+
+class GameGTAOPass extends GTAOPass {
+  render(...args) {
+    const { layers } = this.camera;
+    const mask = layers.mask;
+    layers.disable(MOVE_LIGHT_LAYER);
+    try {
+      super.render(...args);
+    } finally {
+      layers.mask = mask;
+    }
+  }
+}
 
 export function createGameRendering(renderer, scene, camera, roots, floorReflection) {
   const worldColor = WORLD_COLOR;
@@ -70,14 +86,24 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
   renderer.setClearAlpha(1);
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
+  camera.layers.enable(MOVE_LIGHT_LAYER);
   composer.addPass(new RenderPass(scene, camera));
-  const gtao = new GTAOPass(scene, camera, 1, 1, undefined, AO, { radius: AO.denoiseRadius, samples: AO.denoiseSamples });
+  const gtao = new GameGTAOPass(scene, camera, 1, 1, undefined, AO, { radius: AO.denoiseRadius, samples: AO.denoiseSamples });
   gtao.blendIntensity = AO.blendIntensity;
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
+  let bloom;
 
   return {
-    render({ updateShadows = true } = {}) {
+    render({ updateShadows = true, bloomStrength = 0 } = {}) {
+      if (bloomStrength && !bloom) {
+        bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
+        composer.insertPass(bloom, composer.passes.length - 1);
+      }
+      if (bloom) {
+        bloom.enabled = bloomStrength > 0;
+        bloom.strength = bloomStrength;
+      }
       scene.updateMatrixWorld(true);
       renderer.shadowMap.needsUpdate = updateShadows;
       floorReflection?.render(renderer, scene, camera);
@@ -98,7 +124,13 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
         return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
       });
       return {
-        passes: composer.passes.map(pass => pass instanceof GTAOPass ? 'GTAOPass' : pass instanceof RenderPass ? 'RenderPass' : pass instanceof OutputPass ? 'OutputPass' : 'Unknown'),
+        passes: composer.passes.map(pass => {
+          if (pass instanceof GTAOPass) return 'GTAOPass';
+          if (pass instanceof RenderPass) return 'RenderPass';
+          if (pass instanceof OutputPass) return 'OutputPass';
+          if (pass instanceof UnrealBloomPass) return 'UnrealBloomPass';
+          return 'Unknown';
+        }),
         outputSize: [gtao.width, gtao.height],
         samples: target.samples,
         halfFloat: target.texture.type === THREE.HalfFloatType,

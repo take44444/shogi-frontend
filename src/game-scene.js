@@ -5,6 +5,7 @@ import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createTerraceEnvironment } from './terrace-environment.js';
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
+import { createMoveLight } from './move-light.js';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
@@ -83,26 +84,30 @@ export async function createGameScene(canvas, onIntroChange) {
   const cache = new Map(templates);
   const pieces = new THREE.Group();
   scene.add(pieces);
-  const outline = new THREE.Box3Helper(new THREE.Box3(), 0xf6d080);
-  outline.visible = false;
-  scene.add(outline);
   let selected = null;
+  let moveLight;
+  let moveLightTarget = null;
+  let moveLightEnabled = true;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let floorProbePoints;
   let shadowsDirty = true;
   const framingMeshes = [];
 
   let renderFrame = null;
-  function renderScene() {
-    rendering.render({ updateShadows: shadowsDirty });
+  function renderScene(now) {
+    if (moveLightTarget && now !== undefined) moveLight.animate(now, reducedMotion.matches);
+    rendering.render({ updateShadows: shadowsDirty, bloomStrength: moveLightTarget ? moveLight.bloomStrength : 0 });
     shadowsDirty = false;
   }
   function render() {
     if (renderFrame !== null) return;
-    renderFrame = requestAnimationFrame(() => {
+    renderFrame = requestAnimationFrame(now => {
       renderFrame = null;
-      renderScene();
+      renderScene(now);
+      if (moveLightTarget && !reducedMotion.matches) render();
     });
   }
+  reducedMotion.addEventListener('change', () => { if (moveLightTarget) render(); });
 
   scene.updateMatrixWorld(true);
   blockout.scene.traverse(object => {
@@ -115,11 +120,20 @@ export async function createGameScene(canvas, onIntroChange) {
     framingMeshes.push({ name: object.name, vertices });
   });
 
+  function setMoveLightTarget(target, placement) {
+    moveLightTarget = target;
+    if (target) {
+      moveLight ??= createMoveLight(renderer, scene);
+      moveLight.aim(target, placement);
+    } else moveLight?.clear();
+    render();
+  }
+
   function select(index) {
     selected = index === null ? null : pieces.children[index];
-    outline.visible = Boolean(selected);
-    if (selected) outline.box.setFromObject(selected);
-    render();
+    const placement = selected?.userData.placement;
+    const demoPawn = placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
+    setMoveLightTarget(moveLightEnabled && demoPawn ? { row: 5, col: 4 } : null, placement);
   }
 
   function setPlacements(placements) {
@@ -135,7 +149,6 @@ export async function createGameScene(canvas, onIntroChange) {
       pieces.add(piece);
     }
     select(null);
-    render();
   }
 
   const resize = () => {
@@ -167,6 +180,10 @@ export async function createGameScene(canvas, onIntroChange) {
 
   return {
     intro,
+    disableMoveLight() {
+      moveLightEnabled = false;
+      setMoveLightTarget(null);
+    },
     setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
     setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
     setFloorReflectionEnabled(enabled) { environment.floorReflection.setEnabled(enabled); },
@@ -237,6 +254,7 @@ export async function createGameScene(canvas, onIntroChange) {
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
         selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
+        moveLight: moveLightTarget ? { ...moveLightTarget } : null,
         loadedIds: [...cache.keys()],
         sharedResources,
         clearAlpha: renderer.getClearAlpha(),

@@ -138,9 +138,13 @@ try {
     point.y += (profile.baseThickness + profile.tipThickness) / 2;
     point.project(camera);
     await page.locator('canvas').click({ position: { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 } });
-    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected?.index), pawn.index);
+    const picked = await page.evaluate(() => window.matchPreview.snapshot());
+    assert.equal(picked.selected?.index, pawn.index);
+    assert.deepEqual(picked.moveLight, { row: 5, col: 4 }, `${label}: choosing the central pawn lights the destination`);
     await page.locator('canvas').click({ position: { x: 5, y: 5 } });
-    assert.equal(await page.evaluate(() => window.matchPreview.snapshot().selected), null);
+    const cleared = await page.evaluate(() => window.matchPreview.snapshot());
+    assert.equal(cleared.selected, null);
+    assert.equal(cleared.moveLight, null, `${label}: clearing selection removes the destination light`);
   }
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
   for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), false);
