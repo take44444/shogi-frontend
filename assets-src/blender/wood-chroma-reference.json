@@ -319,9 +319,9 @@
         "rgbaSha256": "d9dab533417b09c531aaf008fb4048da6b57af3e250ade585e9ff6b495c35db7"
       }
     },
-    "Carved_Lance": {
+    "Painted_Lance": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -337,17 +337,13 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "0ab77518e83be59a376e331d7fe620e5296e09d5da985187de9d9b4686a570f7"
+        "rgbaSha256": "354ca38379c5bc32662d3e65af9eab668ac54304b02328338c349d7e61de7c38"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "99f79ef8b8df229bd67a7d931af6ed6ef96320d33a9bd64dfa74efb8ea13a436"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "2b481d8815a8415a48bc49e5ba1b44d6e936ae4de777547802a18cdb11d0019e"
+        "rgbaSha256": "fb60ddd0c3ab1c0a74d338fcb173cfe69307ea9b5f1faad1f2948207e5b2306d"
       }
     },
     "Honey_Endgrain": {
@@ -381,9 +377,9 @@
         "rgbaSha256": "4b481c39235fb42bdbba97fd3c829736dbcadfc2338167c1c69ff5dac6c9224d"
       }
     },
-    "Carved_Knight": {
+    "Painted_Knight": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -399,22 +395,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "ffad61a6307ddef6e30c48dcec1377dac558678355dcbf04fda7dfabf0a8a0d9"
+        "rgbaSha256": "9e698bc95fdfb530263b429ae0e82431ae83d9f0911c1fb54b6e06f1f1e45414"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "d33ca2293a3ba6fc44ac8e0d96b060aa29eaac84d2211e973597fd57660c258c"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "c0e58ea25b4e1242163fdcb1deba5c7c70e95b2257911324c09abcba5b427e2e"
+        "rgbaSha256": "d92a6525c83a665763f576c96065fafa7bd48cd9503f07b68af9f170fb427b5e"
       }
     },
-    "Carved_Silver": {
+    "Painted_Silver": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -430,22 +422,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "aa4fb080c71657ea54f71b48732ffd9d11a1d42075baaa65c89e28e6bda1d06c"
+        "rgbaSha256": "7b5cbd4ebf9f48f8e0a902d7a068732cd73cfc496cceee25068a1b228e83bef7"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "a65cf69a2d3d1919db930418a29fc5efb6e30f808e672e7c71e625d843ab994c"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "85b0f2944a6d8e947bf022bbe1bdb033249c00ec3de8c4eeb0407c18d5b1ddef"
+        "rgbaSha256": "116f78b56a4a971b6a739a4d06d0179efef1afb6686b58fad09c6f96213ba350"
       }
     },
-    "Carved_Gold": {
+    "Painted_Gold": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -461,22 +449,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "fbbeb200d5c26ccb072f1d7f99894df6eb32bdfd8803e63a4c427139eb264283"
+        "rgbaSha256": "698c9b4c9037751b82a2b8951b60a9c82bd359d485f330dc248986586c4f769e"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "0045faab251f7199f916a0490d489cb368820fb131d5a84612bd2802dac8b04b"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "b197700572905c69f3f578c344bb6ce040396314e4059d4a06a27fb77775d797"
+        "rgbaSha256": "5dbf96c1dc0ac5143ef424e3195c4c1be0b186fd148e0ad417b7d28610d02520"
       }
     },
-    "Carved_Jewel": {
+    "Painted_Jewel": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -492,22 +476,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "70dadf35905b975f57f54b1ff232fd557232137847faf62c4f0dd7286772344c"
+        "rgbaSha256": "8433f82e3bcec1770ace66039cad08163905257b7992b64013a2b73820af7bd5"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "10931d4d6b3f41acdba637d622b0573ae1c313ee9451768c46a29d71d5403137"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "87c6310324f718c68bcd03cbd369d2ae5033a1e5f60f8c8c6629b647129c1049"
+        "rgbaSha256": "d9dab533417b09c531aaf008fb4048da6b57af3e250ade585e9ff6b495c35db7"
       }
     },
-    "Carved_Pawn": {
+    "Painted_Pawn": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -523,22 +503,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "3f47eb3b31a414ff51e96288f46147ecf8e65d5e6b43e4b41fcc25b025b70fca"
+        "rgbaSha256": "06469b56c6d9cbd423307e06088c591aa7cd3fbafc08b6670d559978b0312839"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "754251b4ebab56b031b38e8c5024c02a12d42131b947dc5dd423dcf56fb85cc2"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "b76965a3be22fcfc1f944028808e6edbaf007abc3888695faaa1f9f3accb33cf"
+        "rgbaSha256": "840d95bd486f641dedadef9cf4d1d891400332f6c63b7ea0bea1a79a405caa55"
       }
     },
-    "Carved_Rook": {
+    "Painted_Rook": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -554,22 +530,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "337f69b792eeb33c31e7a13cf5c059341dc681ef07bb2e529cbee3dd2d6d127b"
+        "rgbaSha256": "f87f07141e8f1015bc488a055bfc3c034f5acd518e768c06de083104dbdcc720"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "3e426c0eff99568b2851a0da322e1ae12f7462627c1344a7236124ea68302a64"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "5d72274b523b57879562b511fbc76a4365b5ab290b78b3bc94cc7573e08182c9"
+        "rgbaSha256": "5c829210fb679b6bc8c66004576f5caf9c1a6283ca2580aa3cc20a20e96fbf54"
       }
     },
-    "Carved_Bishop": {
+    "Painted_Bishop": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -585,22 +557,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "d3e8279d7e6f5342e2f6de64993f565afefed4b67aa3f017215e2478fcf042df"
+        "rgbaSha256": "9fd692f6498bfd39eecf2835d38b3ff6a62351d27d64f9d5e9f3bfd04155293e"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "b213d9804d0d313afe3a936b046b8d16f040bea26aeee0e47f70fe020dc37046"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "3682a0bc84f5f08e17b40ce571002a5b34313ada58f269fa6011eef475aea782"
+        "rgbaSha256": "6d5463c22bb2e75ec2e8649854121fb95414654413a8ac14533398f731c000aa"
       }
     },
-    "Carved_King": {
+    "Painted_King": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -616,22 +584,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "bc779ce6a358d015dcdd2b58f1d17fb2c87b8293caec0138e8c06076fba0e781"
+        "rgbaSha256": "017837ba4642c9eb5d5da417303985c78257b278421476b8c0b6ef0b3d5d3333"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "7ccebfad57bf247e714939175762b7cb707ee9868f43e267518b6dc368dbd65f"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "9d7e84b3904a65429a1f9762954be986cf53cd9300bbbbddf397d6613397b9ad"
+        "rgbaSha256": "d9dab533417b09c531aaf008fb4048da6b57af3e250ade585e9ff6b495c35db7"
       }
     },
-    "Carved_Dragon": {
+    "Painted_Dragon": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -647,22 +611,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "9a1a58d2efdf09526b93c8c241a12eb64912cfe9833c7ad2b8acbe6bb1d6f5ff"
+        "rgbaSha256": "24dbeed1a649c5340ab61335578a42aacd63b5c05e74f7dee9b8a06defb13e3f"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "4fc4f7abfb3184be7417b6ccebfe1a900a695fa0da8b8b489a843d589fef9e12"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "36775f70b6f10868a6e8ff810d40c87b500957082fb32b5ad476bd14bbb8bd21"
+        "rgbaSha256": "5c829210fb679b6bc8c66004576f5caf9c1a6283ca2580aa3cc20a20e96fbf54"
       }
     },
-    "Carved_Horse": {
+    "Painted_Horse": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -678,22 +638,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "22c353d06958528a9a268745ca9e86152b6a44a8838e98e15185f3fec1075e7f"
+        "rgbaSha256": "ab3799cc1d9c82e62d38538cf15999b33f17299176746fb4069a139093b1c624"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "603145fb88275ae8ac065b4a389f3ab357962a2f81b33f3492ab717fe35071c7"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "1a42c9736c52ac96161778e6485b4a852bfd4e44819763bc7ed0dd9eec954a5c"
+        "rgbaSha256": "6d5463c22bb2e75ec2e8649854121fb95414654413a8ac14533398f731c000aa"
       }
     },
-    "Carved_PromotedSilver": {
+    "Painted_PromotedSilver": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -709,22 +665,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "4c5b8ecf27fdf517d12fde1d9c82020ca159fcce2e0e2f8e3057eee9e7ea1f07"
+        "rgbaSha256": "d7ba42998e1c4e02d1f4a36d9c876069271d7790ab9a8396981864c4407ff9ee"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "40e8eeaa83e39dbae282b9f600beeb5c58b7e6f347d2cd53b8c49821d8e84065"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "de0344a5a110d2d6ab5bd9b108a645761300fa1e7687a52c0538e23cc115e9a7"
+        "rgbaSha256": "116f78b56a4a971b6a739a4d06d0179efef1afb6686b58fad09c6f96213ba350"
       }
     },
-    "Carved_PromotedKnight": {
+    "Painted_PromotedKnight": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -740,22 +692,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "2fd618c9204845ca27f5d813951b4567832c31d75061f0265f029fc7d8b5f70b"
+        "rgbaSha256": "3353344e3a378e952c8fc93dbec6579bef41cb5a006a7ac5f9f3081c0ad035e8"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "b6362285b879841bc425f55be92b8397e724d40c2d6cf2a03be41333e4058187"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "ac5edd543da4e6f0a56fb764302fd17ff038b2dc120db2f5e4fe2d6bb00d3d2e"
+        "rgbaSha256": "d92a6525c83a665763f576c96065fafa7bd48cd9503f07b68af9f170fb427b5e"
       }
     },
-    "Carved_PromotedLance": {
+    "Painted_PromotedLance": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -771,22 +719,18 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "92a58a293ae983e35aee88d134acc3a4faeec3ba747576af62786fd659b3909e"
+        "rgbaSha256": "34f22b78f7d7adba0181d30ea53f3b590707c6272df44a9603d389b8e749f481"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "d6fc3177b924bbe5df10b6c0cc3ae737395059e43b894b8568402603b9327210"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "6e6c613a596626f1b231359afff7d612c7b456d984ed6dd627ad115352fc9915"
+        "rgbaSha256": "fb60ddd0c3ab1c0a74d338fcb173cfe69307ea9b5f1faad1f2948207e5b2306d"
       }
     },
-    "Carved_Tokin": {
+    "Painted_Tokin": {
       "properties": {
-        "roughness": 1,
+        "roughness": 0.46000000834465027,
         "metalness": 0,
         "envMapIntensity": 1
       },
@@ -802,17 +746,13 @@
       "colorMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "c5db18e9ac7bd556058fc16a107c0b8e66d7630e8fb5200be935ab53455f7f8e"
+        "rgbaSha256": "377f7a00ab9baa25b1b7c377a2ff6aed965dd473d18ba38741ad7ec6485d7c16"
       },
-      "roughnessMap": {
-        "width": 1024,
-        "height": 1024,
-        "rgbaSha256": "5a0cda82568feba64e52043526c257a6d80fbe6bb8d995902f1d89833a1a97be"
-      },
+      "roughnessMap": null,
       "normalMap": {
         "width": 1024,
         "height": 1024,
-        "rgbaSha256": "24cd9a26103b9cef80c1f150d815e8095e3df65a48937770d2e863f9792d607d"
+        "rgbaSha256": "840d95bd486f641dedadef9cf4d1d891400332f6c63b7ea0bea1a79a405caa55"
       }
     }
   }

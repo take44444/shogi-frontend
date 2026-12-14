@@ -13,7 +13,8 @@ Blender 5.3を使用します。コマンドはリポジトリのルートで実
 blender --background --factory-startup --python-exit-code 1 --python assets-src/blender/terrace/generate.py
 ```
 
-一字彫の駒を再生成する場合は、盤の編集ファイルを開いて実行します。
+一字駒を再生成する場合は、盤の編集ファイルを開いて実行します。
+字形は駒の表面の色テクスチャに焼き込みます。
 写真由来の字形の利用条件は [LICENSE.txt](pieces/ichiji/LICENSE.txt) を確認してください。
 
 ```sh
