@@ -68,6 +68,7 @@ try {
         const emblem = card.querySelector('[data-rank]');
         const rating = card.querySelector('.rating-value');
         const mount = card.querySelector('[data-character-slot]');
+        const portrait = mount.querySelector('img');
         const timer = card.querySelector('[role=timer]');
         const identityBounds = boundsOf(card.querySelector('.identity'));
         const emblemBounds = boundsOf(emblem);
@@ -75,8 +76,8 @@ try {
         const mountBounds = boundsOf(mount);
         const timerBounds = boundsOf(timer);
         const expected = card.dataset.side === 'sente'
-          ? { tier: 'gold', division: 1, rank: 'ゴールド 1' }
-          : { tier: 'diamond', division: 2, rank: 'ダイヤモンド 2' };
+          ? { tier: 'gold', division: 1, rank: 'ゴールド 1', character: 'koharu' }
+          : { tier: 'diamond', division: 2, rank: 'ダイヤモンド 2', character: 'ren' };
         return {
           contained: [identityBounds, emblemBounds, ratingBounds, timerBounds].every(rect => inside(rect, cardBounds))
             && [cardBounds, mountBounds].every(rect => inside(rect, stage)),
@@ -92,7 +93,11 @@ try {
           accessible: frame.alt === '' && emblem.alt === expected.rank && name.title === name.textContent
             && !card.innerText.includes(expected.rank),
           sideLabel: side.textContent,
-          emptyMount: mount.childNodes.length === 0 && mountBounds.width > 0 && mountBounds.height > 0,
+          portrait: portrait?.getAttribute('src') === `/artwork/player-hud/characters/${expected.character}.webp`
+            && portrait.complete && portrait.naturalWidth > 0 && portrait.alt === ''
+            && mount.getAttribute('aria-hidden') === 'true'
+            && [boundsOf(portrait).width, boundsOf(portrait).height].every(size => size > 0)
+            && inside(boundsOf(portrait), mountBounds),
           unavailableRating: rating.querySelector('[aria-hidden=true]')?.textContent === '—'
             && rating.querySelector('.visually-hidden')?.textContent === '未取得',
           independentTimer: timerBounds.top > Math.max(emblemBounds.bottom, ratingBounds.bottom)
