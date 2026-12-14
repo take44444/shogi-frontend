@@ -77,9 +77,17 @@ try {
         const emblem = card.querySelector('[data-rank]');
         const tier = card.dataset.side === 'sente' ? 'gold' : 'diamond';
         const division = card.dataset.side === 'sente' ? '1' : '2';
+        const textArea = { left: bounds.left + 170 * scale, right: rank.left, top: bounds.top + 39 * scale, bottom: bounds.top + 71 * scale };
+        const sideText = document.createRange();
+        sideText.selectNodeContents(card.querySelector('.identity-side').firstChild);
+        const nameText = document.createRange();
+        nameText.selectNodeContents(card.querySelector('[data-name]'));
         return {
           contained: [identity, side, name, rank, character].every(rect => inside(rect, bounds)) && inside(bounds, stage),
           separated: side.bottom <= name.top && separate(identity, rank) && separate(character, identity) && separate(character, rank),
+          textClearsArtwork: inside(side, textArea) && inside(name, textArea),
+          leftAligned: Math.abs(sideText.getBoundingClientRect().left - identity.left) < .1 && Math.abs(nameText.getBoundingClientRect().left - identity.left) < .1,
+          emblemProtrudes: rank.top + rank.height * .08 < bounds.top + 36 * scale && rank.height >= 76 * scale,
           clearsGame: surfaces.every(({ polygon }) => separate(bounds, { left: Math.min(...polygon.map(([x]) => x)), right: Math.max(...polygon.map(([x]) => x)), top: Math.min(...polygon.map(([, y]) => y)), bottom: Math.max(...polygon.map(([, y]) => y)) })),
           tierPairing: card.dataset.tier === tier && frame.getAttribute('src') === `/artwork/player-hud/frames/${tier}.png` && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${tier}-${division}.png`,
           loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
@@ -99,7 +107,7 @@ try {
     assert.equal(hud.legacyAssets, 0);
     assert.equal(hud.players.length, 2);
     for (const [index, player] of hud.players.entries()) {
-      for (const property of ['contained', 'separated', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'defaultNameFits', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
+      for (const property of ['contained', 'separated', 'textClearsArtwork', 'leftAligned', 'emblemProtrudes', 'clearsGame', 'tierPairing', 'loaded', 'accessible', 'defaultNameFits', 'fullWidth', 'emptyMount']) assert.ok(player[property], `${label}: player ${index} ${property}`);
       assert.equal(player.timerEdge, 0);
       assert.ok(player.timerLabel);
       assert.equal(player.sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
