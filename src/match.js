@@ -43,14 +43,19 @@ dialog.addEventListener('close', () => {
 try {
   game = await createGameScene(document.querySelector('canvas'), updateIntro);
   game.setPlacements(initialPlacements());
-  loading.hidden = true;
   skipIntro.addEventListener('click', () => game.intro.skip());
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) game.intro.skip();
   else game.intro.play();
   window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
+  loading.hidden = true;
+  surface.inert = false;
 } catch (error) {
   skipIntro.hidden = true;
   console.error(error);
-  loading.textContent = `表示できませんでした。${error.message}。ページを再読み込みして確認してください。`;
-  loading.setAttribute('role', 'alert');
+  loading.querySelector('.loading-pending').hidden = true;
+  const message = document.createElement('p');
+  message.className = 'loading-error';
+  message.setAttribute('role', 'alert');
+  message.textContent = `表示できませんでした。${error.message}。ページを再読み込みして確認してください。`;
+  loading.append(message);
 }
