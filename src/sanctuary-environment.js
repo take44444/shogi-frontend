@@ -100,6 +100,9 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
   });
   const opening = root.getObjectByName('Sanctuary_Daylight');
   if (!opening) throw new Error('聖所の光源位置を読み込めませんでした');
+  const floor = root.getObjectByName('Sanctuary_Floor');
+  const ceiling = root.getObjectByName('Sanctuary_Ceiling');
+  if (!floor || !ceiling) throw new Error('聖所の床と天井を読み込めませんでした');
 
   const scale = boardWidth / BOARD_WIDTH_METERS;
   const tierBounds = tierMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
@@ -108,6 +111,8 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
   root.scale.setScalar(scale);
   root.position.y = groundY;
   root.updateMatrixWorld(true);
+  const approachBackZ = new THREE.Box3().setFromObject(floor).max.z;
+  const ceilingY = new THREE.Box3().setFromObject(ceiling).min.y;
   root.traverse(object => {
     if (!object.isMesh) return;
     object.castShadow = !NON_CASTERS.has(object.name);
@@ -140,6 +145,8 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
       groundY,
       stepFrontZ: tierBounds[0].max.z * scale,
       stepTopY: tierBounds[0].max.y * scale + groundY,
+      approachBackZ,
+      ceilingY,
     },
     fog: new THREE.FogExp2(0x333333, 0.034 / scale),
     setIntroProgress(progress) {
@@ -152,6 +159,8 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
         metersToWorld: scale,
         supportY,
         groundY,
+        approachBackZ,
+        ceilingY,
         daylight: source.toArray(),
         shaftsVisible: shafts.visible,
         tiers,

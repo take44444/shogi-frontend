@@ -35,7 +35,7 @@ try {
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
   assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
 
-  const playback = await page.evaluate(() => [0, 0.68, 0.84, 0.94, 0.98, 1].map(progress => {
+  const playback = await page.evaluate(() => [0, 0.68, 0.73, 0.84, 0.94, 0.98, 1].map(progress => {
     window.matchPreview.intro.seek(progress);
     return window.matchPreview.snapshot();
   }));
@@ -105,7 +105,7 @@ try {
     });
   }), progress);
   const opening = await sampleFrame(0);
-  const reveal = await sampleFrame(.68);
+  const reveal = await sampleFrame(.73);
   assert.ok(reveal.warmPixels >= 12, `The rise reveals the wooden playing surface: ${reveal.warmPixels}`);
   assert.ok(opening.shaftContrast > 30, `Daylight illuminates the approach through the stone chamber: ${opening.shaftContrast}`);
   assert.ok(opening.neutralStone.every(count => count >= 48),

@@ -41,10 +41,11 @@ async function verifyIntro() {
     await page.evaluate(t => window.matchPreview.intro.seek(t), progress);
     return snapshot();
   };
-  const { groundY, metersToWorld: scale, tiers } = first.environment;
+  const { approachBackZ, ceilingY, groundY, metersToWorld: scale, tiers } = first.environment;
   const firstStep = tiers[0].max[2] * scale;
   const approach = await seek(.25);
-  assert.ok(first.camera.position[2] - firstStep > 6 * scale, 'The intro opens well back from the stairs');
+  assert.ok(first.camera.position[2] - firstStep > 11 * scale, 'The intro opens well back from the stairs');
+  assert.ok(first.camera.position[2] < approachBackZ, 'The opening starts above the sanctuary floor');
   for (const pose of [first, approach]) {
     assert.ok(pose.camera.position[1] - groundY < .25 * scale, 'The approach stays close to the cave floor');
   }
@@ -52,31 +53,45 @@ async function verifyIntro() {
   assert.ok(approach.camera.position[2] > firstStep, 'The camera stays in front of the stairs until the climb');
   assert.ok(first.camera.position[2] - approach.camera.position[2] > scale, 'The camera moves toward the stairs');
 
-  const climb = await seek(.48);
-  const reveal = await seek(.65);
-  assert.equal(climb.camera.position[2], reveal.camera.position[2], 'The camera rises vertically');
-  assert.ok(climb.camera.position[1] < reveal.camera.position[1]);
-  assert.ok(reveal.camera.position[1] > naturalEnd.camera.position[1], 'The climb goes above the match camera');
-  assert.ok(reveal.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1), 'The rise reveals the whole game set');
-  const board = new Vector3(0, reveal.boardBounds.max[1], 0);
-  const cameraPosition = new Vector3(...reveal.camera.position);
-  const aim = new Vector3(0, 0, -1).applyQuaternion(new Quaternion(...reveal.camera.quaternion));
-  const focusPoint = cameraPosition.clone().addScaledVector(aim, reveal.depthOfField.focusDistance);
-  assert.ok(focusPoint.distanceTo(board) < 1, 'The lens aims and focuses on the board during the reveal');
+  const travel = await page.evaluate(() => Array.from({ length: 57 }, (_, index) => {
+    window.matchPreview.intro.seek((index + 14) / 100);
+    return window.matchPreview.snapshot().camera.position;
+  }));
+  for (let index = 1; index < travel.length; index++) {
+    const before = new Vector3(...travel[index - 1]);
+    const after = new Vector3(...travel[index]);
+    assert.ok(before.distanceTo(after) > .025 * scale, `The camera keeps moving toward the overhead position near ${(index + 14) / 100}`);
+    assert.ok(after.z < before.z && after.y >= before.y, 'The approach and climb advance without reversing');
+  }
+
+  const overhead = await seek(.73);
+  const { min, max } = overhead.boardBounds;
+  const board = new Vector3((min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2);
+  const cameraPosition = new Vector3(...overhead.camera.position);
+  assert.ok(ceilingY - cameraPosition.y > 0 && ceilingY - cameraPosition.y < .7 * scale, 'The camera rises close to the ceiling');
+  assert.ok(Math.hypot(cameraPosition.x - board.x, cameraPosition.z - board.z) < .001, 'The camera reaches the point directly above the board');
+  const aim = new Vector3(0, 0, -1).applyQuaternion(new Quaternion(...overhead.camera.quaternion));
+  assert.ok(aim.distanceTo(new Vector3(0, -1, 0)) < .001, 'The camera looks straight down at the board');
+  const focusPoint = cameraPosition.clone().addScaledVector(aim, overhead.depthOfField.focusDistance);
+  assert.ok(focusPoint.distanceTo(board) < .001, 'The lens focuses on the board from overhead');
+  assert.ok(overhead.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1), 'The overhead view reveals the whole game set');
 
   const upperDescent = await seek(.76);
   const settle = await seek(.9);
-  const descent = new Line3(new Vector3(...upperDescent.camera.position), new Vector3(...naturalEnd.camera.position));
+  const descent = new Line3(cameraPosition, new Vector3(...naturalEnd.camera.position));
   const settlePosition = new Vector3(...settle.camera.position);
-  assert.ok(settlePosition.y < descent.start.y && settlePosition.y > descent.end.y, 'The camera descends toward the match framing');
-  assert.ok(descent.closestPointToPoint(settlePosition, true, new Vector3()).distanceTo(settlePosition) < .001,
-    'The descent follows a straight line to the match camera');
-  for (const { camera } of [first, approach, climb, reveal, upperDescent, settle]) {
+  assert.ok(descent.start.y > upperDescent.camera.position[1] && upperDescent.camera.position[1] > settlePosition.y
+    && settlePosition.y > descent.end.y, 'The camera descends from overhead to the match framing');
+  for (const position of [new Vector3(...upperDescent.camera.position), settlePosition]) {
+    assert.ok(descent.closestPointToPoint(position, true, new Vector3()).distanceTo(position) < .001,
+      'The descent follows a straight line to the match camera');
+  }
+  for (const { camera } of [first, approach, overhead, upperDescent, settle]) {
     assert.equal(camera.position[0], naturalEnd.camera.position[0], 'The camera stays on the centerline');
     assert.ok(Math.abs(camera.quaternion[1]) < .001 && Math.abs(camera.quaternion[2]) < .001, 'The camera faces straight ahead throughout');
     assert.equal(camera.fov, naturalEnd.camera.fov, 'The field of view stays steady throughout');
   }
-  assert.ok(settle.depthOfField.strength < reveal.depthOfField.strength, 'The depth of field fades as the camera settles');
+  assert.ok(settle.depthOfField.strength < overhead.depthOfField.strength, 'The depth of field fades as the camera settles');
   assert.equal(await page.locator('#resign').isEnabled(), false);
   assert.equal(await page.locator('.player-card').first().isVisible(), false);
   await page.locator('#skip-intro').press('Enter');
@@ -129,7 +144,7 @@ try {
   await verifyStageLayouts(browser, server.resolvedUrls.local[0]);
   await verifyIntro();
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, poses: ['ground approach', 'board reveal', 'descent', 'match'], naturalCompletion: true, keyboardSkip: true, resize: true, reducedMotion: true, environmentFailure: true }));
+  console.log(JSON.stringify({ ok: true, poses: ['ground approach', 'overhead reveal', 'descent', 'match'], naturalCompletion: true, keyboardSkip: true, resize: true, reducedMotion: true, environmentFailure: true }));
 } finally {
   await browser?.close();
   await server.close();

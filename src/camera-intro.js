@@ -1,15 +1,22 @@
 import * as THREE from 'three';
 
-export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY, boardFocus }, finalPose, onUpdate, onChange = () => {}) {
-  const timeline = { status: 'paused', progress: 0, duration: 5000 };
+export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY, approachBackZ, ceilingY, boardFocus }, finalPose, onUpdate, onChange = () => {}) {
+  const timeline = { status: 'paused', progress: 0, duration: 6500 };
   const { lerp, smoothstep } = THREE.MathUtils;
-  const centerX = finalPose.position.x;
+  const centerX = boardFocus.x;
   const openingY = lerp(groundY, stepTopY, 0.5);
-  const openingZ = stepFrontZ + 7.15 * scale;
-  const nearStepsZ = stepFrontZ + 0.65 * scale;
-  const apexY = groundY + 3 * scale;
-  const approachEnd = 0.42;
-  const riseEnd = 0.72;
+  const openingZ = approachBackZ - 1.4 * scale;
+  const riseStart = new THREE.Vector3(centerX, openingY, stepFrontZ + 1.75 * scale);
+  const apex = new THREE.Vector3(centerX, ceilingY - 0.4 * scale, boardFocus.z);
+  const rise = new THREE.CubicBezierCurve3(
+    riseStart,
+    new THREE.Vector3(centerX, openingY, riseStart.z - 1.25 * scale),
+    new THREE.Vector3(centerX, apex.y - 0.75 * scale, apex.z + 0.65 * scale),
+    apex,
+  );
+  const approachLength = openingZ - riseStart.z;
+  const riseLength = rise.getLength();
+  const apexProgress = 0.73;
   const stepFocus = new THREE.Vector3(centerX, openingY, stepFrontZ);
   const finalAim = new THREE.Vector3(0, 0, -finalPose.position.distanceTo(boardFocus))
     .applyQuaternion(finalPose.quaternion)
@@ -24,28 +31,26 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
   function snapshot() { return { ...timeline }; }
   function apply() {
     const t = timeline.progress;
-    focus.lerpVectors(stepFocus, boardFocus, smoothstep(t, approachEnd, 0.65));
+    focus.lerpVectors(stepFocus, boardFocus, smoothstep(t, 0.38, 0.52));
     if (t === 1) {
       camera.position.copy(finalPose.position);
       camera.quaternion.copy(finalPose.quaternion);
     } else {
       aim.copy(focus);
-      if (t < approachEnd) {
-        const approach = smoothstep(t, 0, approachEnd);
-        camera.position.set(centerX, openingY, lerp(openingZ, nearStepsZ, approach));
-      } else if (t < riseEnd) {
-        const rise = smoothstep(t, approachEnd, riseEnd);
-        camera.position.set(centerX, lerp(openingY, apexY, rise), nearStepsZ);
+      if (t < apexProgress) {
+        const distance = smoothstep(t, 0, apexProgress) * (approachLength + riseLength);
+        if (distance < approachLength) {
+          camera.position.set(centerX, openingY, openingZ - distance);
+        } else {
+          rise.getPointAt((distance - approachLength) / riseLength, camera.position);
+        }
       } else {
-        const descent = smoothstep(t, riseEnd, 1);
-        camera.position.set(
-          centerX,
-          lerp(apexY, finalPose.position.y, descent),
-          lerp(nearStepsZ, finalPose.position.z, descent),
-        );
+        const descent = smoothstep(t, apexProgress, 1);
+        camera.position.lerpVectors(apex, finalPose.position, descent);
         aim.lerp(finalAim, descent);
       }
-      camera.lookAt(aim);
+      const pitch = Math.atan2(aim.y - camera.position.y, camera.position.z - aim.z);
+      camera.rotation.set(pitch, 0, 0);
     }
     camera.fov = finalPose.fov;
     camera.zoom = finalPose.zoom;
