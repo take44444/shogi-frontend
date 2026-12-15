@@ -178,6 +178,21 @@ export function createGameRendering(renderer, scene, camera, roots) {
       renderer.shadowMap.needsUpdate = updateShadows || updateMoveLightShadow;
       composer.render();
     },
+    prepareMoveLight(effect) {
+      const size = renderer.getSize(new THREE.Vector2());
+      composer.renderToScreen = false;
+      try {
+        composer.setSize(16, 16);
+        this.render({
+          updateShadows: false,
+          updateMoveLightShadow: effect.needsShadowUpdate,
+          moveLightBloom: effect.bloom,
+        });
+      } finally {
+        composer.setSize(size.x, size.y);
+        composer.renderToScreen = true;
+      }
+    },
     setSize(width, height, pixelRatio = 1) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);

@@ -195,19 +195,31 @@ try {
     point.project(camera);
     const boardCanvas = page.locator('canvas');
     const before = label === 'desktop' ? await boardCanvas.screenshot() : null;
-    await boardCanvas.click({ position: { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 } });
-    const picked = await page.evaluate(() => window.matchPreview.snapshot());
-    assert.equal(picked.selected?.index, pawn.index);
-    assert.deepEqual(picked.moveLights, [
+    const pawnPosition = { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 };
+    const destinations = [
       { row: 5, col: 4, capture: false },
       { row: 4, col: 4, capture: false },
       { row: 3, col: 4, capture: false },
       { row: 2, col: 4, capture: true },
-    ], `${label}: the demo lance path ends at the first enemy piece`);
+    ];
+    if (label === (requested || 'desktop')) {
+      await page.mouse.move(canvas.x + pawnPosition.x, canvas.y + pawnPosition.y);
+      const hovered = await page.evaluate(() => window.matchPreview.snapshot());
+      assert.equal(hovered.selected, null);
+      assert.deepEqual(hovered.moveLights, destinations, `${label}: hovering previews the destinations`);
+      await page.mouse.move(canvas.x + 5, canvas.y + 5);
+      assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
+    }
+    await boardCanvas.click({ position: pawnPosition });
+    const picked = await page.evaluate(() => window.matchPreview.snapshot());
+    assert.equal(picked.selected?.index, pawn.index);
+    assert.deepEqual(picked.moveLights, destinations, `${label}: the demo lance path ends at the first enemy piece`);
     await page.waitForFunction(() => window.matchProjectionSamplers > 0);
     const samplers = await page.evaluate(() => window.matchProjectionSamplers);
     assert.ok(samplers <= 16, `${label}: the projected board must fit in 16 texture units, got ${samplers}`);
     if (before) await assertMoveLightAppearance(page, before, await boardCanvas.screenshot());
+    await page.mouse.move(canvas.x + 5, canvas.y + 5);
+    assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations);
     await boardCanvas.click({ position: { x: 5, y: 5 } });
     const cleared = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(cleared.selected, null);

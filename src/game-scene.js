@@ -19,6 +19,11 @@ const STAND_FINISHES = {
 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
 
+function isDemoPawn(piece) {
+  const placement = piece?.userData.placement;
+  return placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
+}
+
 export async function createGameScene(canvas, onIntroChange) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   const scene = new THREE.Scene();
@@ -82,6 +87,8 @@ export async function createGameScene(canvas, onIntroChange) {
   const pieces = new THREE.Group();
   scene.add(pieces);
   let selected = null;
+  let hovered = null;
+  let moveLightPiece = null;
   let moveLightEffect;
   let moveLights = [];
   let moveLightEnabled = true;
@@ -124,30 +131,57 @@ export async function createGameScene(canvas, onIntroChange) {
     framingMeshes.push({ name: object.name, vertices });
   });
 
-  function setMoveLights(destinations, placement) {
+  function moveDestinations(piece) {
+    if (!piece) return [];
+    const { row: sourceRow, col, side } = piece.userData.placement;
+    const file = new Map(pieces.children.map(piece => piece.userData.placement)
+      .filter(piece => piece.col === col).map(piece => [piece.row, piece]));
+    const destinations = [];
+    for (let row = sourceRow - 1; row >= 0; row--) {
+      const occupant = file.get(row);
+      if (occupant?.side === side) break;
+      destinations.push({ row, col, capture: Boolean(occupant) });
+      if (occupant) break;
+    }
+    return destinations;
+  }
+
+  function updateMoveLights() {
+    let piece = null;
+    if (moveLightEnabled) {
+      if (isDemoPawn(selected)) piece = selected;
+      else if (isDemoPawn(hovered)) piece = hovered;
+    }
+    if (piece === moveLightPiece) return;
+
+    moveLightPiece = piece;
+    const destinations = moveDestinations(piece);
     moveLights = destinations;
     if (destinations.length) moveLightEffect ??= createMoveLights(renderer, scene);
-    moveLightEffect?.aim(destinations, placement);
+    moveLightEffect?.aim(destinations);
     render();
   }
 
-  function select(index) {
-    selected = index === null ? null : pieces.children[index];
-    const placement = selected?.userData.placement;
-    const demoPawn = placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
-    const destinations = [];
-    if (moveLightEnabled && demoPawn) {
-      const { col, side } = placement;
-      const file = new Map(pieces.children.map(piece => piece.userData.placement)
-        .filter(piece => piece.col === col).map(piece => [piece.row, piece]));
-      for (let row = placement.row - 1; row >= 0; row--) {
-        const occupant = file.get(row);
-        if (occupant?.side === side) break;
-        destinations.push({ row, col, capture: Boolean(occupant) });
-        if (occupant) break;
-      }
+  function prepareMoveLight() {
+    const destinations = moveDestinations(pieces.children.find(isDemoPawn));
+    if (!destinations.length) return;
+    moveLightEffect = createMoveLights(renderer, scene);
+    const { position, quaternion } = camera;
+    const savedPosition = position.clone();
+    const savedQuaternion = quaternion.clone();
+    try {
+      position.copy(baseline.position);
+      quaternion.copy(baseline.quaternion);
+      camera.updateMatrixWorld();
+      moveLightEffect.aim(destinations);
+      moveLightEffect.animate(0, true);
+      rendering.prepareMoveLight(moveLightEffect);
+    } finally {
+      moveLightEffect.aim([]);
+      position.copy(savedPosition);
+      quaternion.copy(savedQuaternion);
+      camera.updateMatrixWorld();
     }
-    setMoveLights(destinations, placement);
   }
 
   function setPlacements(placements) {
@@ -162,7 +196,12 @@ export async function createGameScene(canvas, onIntroChange) {
       piece.userData.placement = { ...placement };
       pieces.add(piece);
     }
-    select(null);
+    pieces.updateMatrixWorld(true);
+    if (moveLightEnabled && !moveLightEffect) prepareMoveLight();
+    selected = null;
+    hovered = null;
+    updateMoveLights();
+    render();
   }
 
   const resize = () => {
@@ -185,25 +224,48 @@ export async function createGameScene(canvas, onIntroChange) {
     const blur = 1 - THREE.MathUtils.smoothstep(progress, 0.57, 0.96);
     depthOfField = blur > 0 ? { focusDistance, strength: blur } : undefined;
     render();
-  }, onIntroChange);
+  }, state => {
+    if (state.status !== 'complete' && hovered) {
+      hovered = null;
+      updateMoveLights();
+    }
+    onIntroChange?.(state);
+  });
   const raycaster = new THREE.Raycaster();
-  canvas.addEventListener('pointerdown', event => {
-    if (intro.snapshot().status !== 'complete') return;
+  const pointer = new THREE.Vector2();
+  function pieceAtPointer(event) {
     const rect = canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
-    scene.updateMatrixWorld(true);
-    camera.updateMatrixWorld();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     let hit = raycaster.intersectObjects(pieces.children, true)[0]?.object;
     while (hit && hit.parent !== pieces) hit = hit.parent;
-    select(hit ? pieces.children.indexOf(hit) : null);
+    return hit ?? null;
+  }
+
+  canvas.addEventListener('pointermove', event => {
+    if (!moveLightEnabled || event.pointerType === 'touch' || intro.snapshot().status !== 'complete') return;
+    const piece = pieceAtPointer(event);
+    if (piece === hovered) return;
+    hovered = piece;
+    updateMoveLights();
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hovered = null;
+    updateMoveLights();
+  });
+  canvas.addEventListener('pointerdown', event => {
+    if (intro.snapshot().status !== 'complete') return;
+    selected = pieceAtPointer(event);
+    hovered = moveLightEnabled && event.pointerType !== 'touch' ? selected : null;
+    updateMoveLights();
   });
 
   return {
     intro,
     disableMoveLight() {
       moveLightEnabled = false;
-      setMoveLights([]);
+      hovered = null;
+      updateMoveLights();
     },
     setPlacements,
     snapshot() {

@@ -14,8 +14,7 @@ const PROJECTOR_SCALE = PROJECTOR_HEIGHT / HEIGHT;
 const REFERENCE_INTENSITY = 125;
 const PARTICLES = 16;
 const ROTATION_SPEED = -0.42;
-const OPENING_DURATION = 1.2;
-const MAX_OPENING_FRAME_STEP = 0.12;
+const VISIBLE_OPENING_AGE = 0.075;
 
 export function createMoveLights(renderer, scene) {
   const gobo = new THREE.WebGLRenderTarget(PROJECTOR_RESOLUTION, PROJECTOR_RESOLUTION, {
@@ -44,7 +43,7 @@ export function createMoveLights(renderer, scene) {
     uniforms: {
       color: { value: GOLD },
       rotation: { value: 0 },
-      reveal: { value: 0.07 },
+      reveal: { value: 0 },
       strength: { value: 0 },
     },
     depthTest: false,
@@ -159,7 +158,7 @@ export function createMoveLights(renderer, scene) {
 
     root.add(beam, dust);
     scene.add(root);
-    const slot = { root, pattern, beamUniforms: beam.material.uniforms, dustMaterial: dust.material, delay: 0 };
+    const slot = { root, pattern, beamUniforms: beam.material.uniforms, dustMaterial: dust.material };
     slots.push(slot);
     return slot;
   }
@@ -170,7 +169,7 @@ export function createMoveLights(renderer, scene) {
 
   return {
     bloom,
-    aim(squares, selection) {
+    aim(squares) {
       activeSlots = squares.length;
       elapsed = 0;
       previousFrame = null;
@@ -195,7 +194,6 @@ export function createMoveLights(renderer, scene) {
         beamUniforms.strength.value = 0;
         dustMaterial.color.copy(color).multiplyScalar(2.35);
         dustMaterial.opacity = 0;
-        slot.delay = 0.09 + Math.hypot(square.row - selection.row, square.col - selection.col) * 0.034;
       }
       for (let index = activeSlots; index < slots.length; index++) {
         slots[index].root.visible = false;
@@ -221,10 +219,7 @@ export function createMoveLights(renderer, scene) {
     animate(now, reducedMotion) {
       if (reducedMotion) previousFrame = null;
       else {
-        if (previousFrame !== null) {
-          const frameSeconds = Math.max(0, now - previousFrame) / 1000;
-          elapsed += elapsed < OPENING_DURATION ? Math.min(frameSeconds, MAX_OPENING_FRAME_STEP) : frameSeconds;
-        }
+        if (previousFrame !== null) elapsed += Math.max(0, now - previousFrame) / 1000;
         previousFrame = now;
       }
 
@@ -232,20 +227,21 @@ export function createMoveLights(renderer, scene) {
       const breath = reducedMotion ? 1 : 0.95 + 0.07 * Math.sin(moment * 1.8);
       const rotation = (moment * ROTATION_SPEED) % (2 * Math.PI);
 
-      bloom.strength = 0;
+      const age = reducedMotion ? 1.25 : elapsed + VISIBLE_OPENING_AGE;
+      const appearing = THREE.MathUtils.smoothstep(age, 0.015, 0.34);
+      const reveal = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
+      const burst = THREE.MathUtils.smoothstep(age, 0.025, 0.18) * (1 - THREE.MathUtils.smoothstep(age, 0.20, 0.88));
+      bloom.strength = 0.84 * appearing;
+
       for (let index = 0; index < activeSlots; index++) {
         const slot = slots[index];
-        const age = reducedMotion ? 1.25 : Math.max(0, elapsed - slot.delay);
-        const appearing = THREE.MathUtils.smoothstep(age, 0.015, 0.34);
-        const burst = THREE.MathUtils.smoothstep(age, 0.025, 0.18) * (1 - THREE.MathUtils.smoothstep(age, 0.20, 0.88));
         const patternUniforms = slot.pattern.material.uniforms;
         patternUniforms.rotation.value = rotation;
-        patternUniforms.reveal.value = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
+        patternUniforms.reveal.value = reveal;
         patternUniforms.strength.value = appearing * breath + 65 / REFERENCE_INTENSITY * burst;
         slot.beamUniforms.moment.value = moment;
         slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.61);
         slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.60);
-        bloom.strength = Math.max(bloom.strength, 0.84 * appearing);
       }
       const previousTarget = renderer.getRenderTarget();
       renderer.setRenderTarget(gobo);
