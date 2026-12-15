@@ -3,7 +3,7 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>将棋</title></head>
 <body>
 <main aria-label="対局画面">
-  <div class="stage-shell"><div class="match-surface">
+  <div class="stage-shell"><div class="match-surface" inert>
     <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
     <div class="match-stage">
       <section class="player-card local" data-side="sente" aria-label="先手の対局者">
@@ -54,13 +54,37 @@
           <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
         </div>
       </section>
-      <button class="resign match-operation" id="resign" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3m0 1c5-4 8 4 13 0v10c-5 4-8-4-13 0"/></svg><span>投了</span></button>
-      <p id="loading" role="status">盤と駒を読み込んでいます…</p>
+      <button class="resign match-operation" id="resign" type="button" aria-haspopup="dialog" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h2v20H4zM8 4c5-3 8 4 13 0v10c-5 4-8-3-13 0z"/></svg>
+        <span>投了</span>
+      </button>
       <button id="skip-intro" hidden>導入をスキップ</button>
     </div>
-  </div></div>
+  </div>
+    <div id="loading">
+      <div class="loading-pending">
+        <div class="loading-card">
+          <div class="loading-emblem" aria-hidden="true"><span></span></div>
+          <div class="loading-copy" role="status">
+            <h2>対局を準備しています</h2>
+            <p>盤と駒を読み込んでいます</p>
+          </div>
+          <div class="loading-track" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <p id="match-status" role="status"></p>
 </main>
-<dialog aria-labelledby="resign-title" aria-describedby="resign-description"><form method="dialog"><h2 id="resign-title">投了しますか？</h2><p id="resign-description">対局結果は記録されません。</p><div class="dialog-actions"><button value="cancel" autofocus>戻る</button><button value="resign">投了する</button></div></form></dialog>
+<dialog class="resign-dialog" aria-labelledby="resign-title" aria-describedby="resign-description">
+  <form method="dialog">
+    <h2 id="resign-title">投了しますか？</h2>
+    <p id="resign-description">投了するとあなたは負けになります。</p>
+    <div class="dialog-actions">
+      <button value="cancel" autofocus>戻る</button>
+      <button value="resign">投了する</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="/src/match.js"></script>
 </body></html>
