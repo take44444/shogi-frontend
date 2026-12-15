@@ -34,7 +34,10 @@ async function verifyIntro() {
   assert.equal(first.environment.shaftsVisible, true);
   assert.equal(first.intro.status, 'paused');
   assert.equal(first.intro.progress, 0);
-  assert.ok(first.intro.duration >= 4500, 'The longer approach has time to read');
+  const overheadTime = 4745;
+  const descentDuration = first.intro.duration - overheadTime;
+  const overheadProgress = overheadTime / first.intro.duration;
+  assert.ok(descentDuration >= 1400 && descentDuration <= 1600, 'The descent takes about one and a half seconds');
   assert.ok(first.depthOfField?.strength > 0);
 
   const seek = async progress => {
@@ -53,18 +56,18 @@ async function verifyIntro() {
   assert.ok(approach.camera.position[2] > firstStep, 'The camera stays in front of the stairs until the climb');
   assert.ok(first.camera.position[2] - approach.camera.position[2] > scale, 'The camera moves toward the stairs');
 
-  const travel = await page.evaluate(() => Array.from({ length: 57 }, (_, index) => {
-    window.matchPreview.intro.seek((index + 14) / 100);
+  const travel = await page.evaluate(overhead => Array.from({ length: 57 }, (_, index) => {
+    window.matchPreview.intro.seek(overhead * ((index + 14) / 73));
     return window.matchPreview.snapshot().camera.position;
-  }));
+  }), overheadProgress);
   for (let index = 1; index < travel.length; index++) {
     const before = new Vector3(...travel[index - 1]);
     const after = new Vector3(...travel[index]);
-    assert.ok(before.distanceTo(after) > .025 * scale, `The camera keeps moving toward the overhead position near ${(index + 14) / 100}`);
+    assert.ok(before.distanceTo(after) > .025 * scale, `The camera keeps moving toward the overhead position near ${((index + 14) * overheadTime / 73).toFixed(0)} ms`);
     assert.ok(after.z < before.z && after.y >= before.y, 'The approach and climb advance without reversing');
   }
 
-  const overhead = await seek(.73);
+  const overhead = await seek(overheadProgress);
   const { min, max } = overhead.boardBounds;
   const board = new Vector3((min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2);
   const cameraPosition = new Vector3(...overhead.camera.position);
@@ -76,7 +79,7 @@ async function verifyIntro() {
   assert.ok(focusPoint.distanceTo(board) < .001, 'The lens focuses on the board from overhead');
   assert.ok(overhead.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1), 'The overhead view reveals the whole game set');
 
-  const upperDescent = await seek(.76);
+  const upperDescent = await seek(.8);
   const settle = await seek(.9);
   const descent = new Line3(cameraPosition, new Vector3(...naturalEnd.camera.position));
   const settlePosition = new Vector3(...settle.camera.position);

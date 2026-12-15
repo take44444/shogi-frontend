@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 
 export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY, approachBackZ, ceilingY, boardFocus }, finalPose, onUpdate, onChange = () => {}) {
-  const timeline = { status: 'paused', progress: 0, duration: 6500 };
+  const apexTime = 4745;
+  const descentDuration = 1500;
+  const apexProgress = 0.73;
+  const timeline = { status: 'paused', progress: 0, duration: apexTime + descentDuration };
   const { lerp, smoothstep } = THREE.MathUtils;
   const centerX = boardFocus.x;
   const openingY = lerp(groundY, stepTopY, 0.5);
@@ -16,7 +19,6 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
   );
   const approachLength = openingZ - riseStart.z;
   const riseLength = rise.getLength();
-  const apexProgress = 0.73;
   const stepFocus = new THREE.Vector3(centerX, openingY, stepFrontZ);
   const finalAim = new THREE.Vector3(0, 0, -finalPose.position.distanceTo(boardFocus))
     .applyQuaternion(finalPose.quaternion)
@@ -30,7 +32,10 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
 
   function snapshot() { return { ...timeline }; }
   function apply() {
-    const t = timeline.progress;
+    const elapsed = timeline.progress * timeline.duration;
+    const t = elapsed <= apexTime
+      ? lerp(0, apexProgress, elapsed / apexTime)
+      : lerp(apexProgress, 1, (elapsed - apexTime) / descentDuration);
     focus.lerpVectors(stepFocus, boardFocus, smoothstep(t, 0.38, 0.52));
     if (t === 1) {
       camera.position.copy(finalPose.position);
@@ -42,7 +47,7 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
         if (distance < approachLength) {
           camera.position.set(centerX, openingY, openingZ - distance);
         } else {
-          rise.getPointAt((distance - approachLength) / riseLength, camera.position);
+          rise.getPointAt(Math.min(1, (distance - approachLength) / riseLength), camera.position);
         }
       } else {
         const descent = smoothstep(t, apexProgress, 1);
