@@ -1,4 +1,5 @@
 @import './typography.css';
+@import './match-start.css';
 
 :root {
   color-scheme: dark;

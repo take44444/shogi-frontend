@@ -19,6 +19,10 @@ const skipIntro = document.querySelector('#skip-intro');
 const viewport = document.querySelector('#viewport');
 const readinessStatus = document.querySelector('.match-readiness [role=status]');
 const readinessSignal = document.querySelector('.readiness-signal');
+const matchStart = document.querySelector('.match-start');
+const matchStartStatus = matchStart.querySelector('[role=status]');
+const matchStartDuration = 975;
+matchStart.style.setProperty('--match-start-duration', `${matchStartDuration}ms`);
 const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
 const ticketId = new URLSearchParams(location.search).get('ticket_id')?.toLowerCase() ?? null;
 let state = 'intro';
@@ -36,6 +40,7 @@ function renderMatch() {
   resign.disabled = !active;
   readinessSignal.hidden = !waiting;
   readinessStatus.textContent = waiting ? '相手の準備を待っています' : failed ? '対局を開始できませんでした' : '';
+  if (!active) matchStartStatus.textContent = '';
   if (active && !dialog.open) clock.start();
   else clock.pause();
   if (focusResign) resign.focus();
@@ -51,6 +56,10 @@ function updateIntro(intro) {
       waitForMatchStart(ticketId).then(playing => {
         state = playing ? 'active' : 'failure';
         renderMatch();
+        if (playing && introComplete) {
+          matchStartStatus.textContent = '対局開始';
+          setTimeout(() => { matchStartStatus.textContent = ''; }, matchStartDuration);
+        }
       });
     }
   }
