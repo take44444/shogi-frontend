@@ -44,7 +44,7 @@ async function verifyIntro() {
   const { approachBackZ, ceilingY, groundY, metersToWorld: scale, tiers } = first.environment;
   const firstStep = tiers[0].max[2] * scale;
   const approach = await seek(.25);
-  assert.ok(first.camera.position[2] - firstStep > 11 * scale, 'The intro opens well back from the stairs');
+  assert.ok(first.camera.position[2] - firstStep > 17 * scale, 'The intro opens well back from the stairs');
   assert.ok(first.camera.position[2] < approachBackZ, 'The opening starts above the sanctuary floor');
   for (const pose of [first, approach]) {
     assert.ok(pose.camera.position[1] - groundY < .25 * scale, 'The approach stays close to the cave floor');

@@ -89,9 +89,9 @@ try {
         gl.readPixels(Math.floor(width * x), Math.floor(height * y), 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, area);
         return area.filter((_, i) => i % 4 === 0).reduce((sum, red) => sum + red, 0) / (16 * 16);
       };
-      const shaftContrast = sampleBrightness(.46, .92) - sampleBrightness(.16, .92);
+      const shaftContrast = sampleBrightness(.46, .80) - sampleBrightness(.16, .80);
       const sample = new Uint8Array(8 * 8 * 4);
-      const neutralStone = [[0.25, 0.18], [0.18, 0.47], [0.76, 0.60]].map(([x, y]) => {
+      const neutralStone = [[.25, .18], [.18, .47], [.76, .60], [.05, .68], [.94, .68]].map(([x, y]) => {
         gl.readPixels(Math.floor(width * x), Math.floor(height * y), 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, sample);
         let gray = 0;
         for (let i = 0; i < sample.length; i += 4) {
@@ -109,7 +109,7 @@ try {
   assert.ok(reveal.warmPixels >= 12, `The rise reveals the wooden playing surface: ${reveal.warmPixels}`);
   assert.ok(opening.shaftContrast > 30, `Daylight illuminates the approach through the stone chamber: ${opening.shaftContrast}`);
   assert.ok(opening.neutralStone.every(count => count >= 48),
-    `Floor, steps and wall samples should read as dark neutral gray: ${opening.neutralStone}`);
+    `Floor, steps and side walls should read as dark neutral gray: ${opening.neutralStone}`);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ ok: true, asset: environment.asset, tierWidthsMeters: sizes, tierHeightsMeters: heights, introFraming: true }));
 } finally {

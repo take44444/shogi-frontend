@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 TIERS = ((4.50, .30), (3.58, .20), (2.66, .20), (1.74, .20))
 OPENING = (-.45, .85, 5.50)
-ENTRANCE_Y = -16.8
+ENTRANCE_Y = -23.0
 CHAMBER_FRONT_Y = -10.7
 RNG = Random(31846)
 
@@ -414,6 +414,23 @@ def walls(mesh):
         for i in range(count - 1):
             a = layer * count + i
             faces.extend(((a, a + count, a + count + 1), (a, a + count + 1, a + 1)))
+
+    approach_rng = Random(63145)
+    for edge, side in ((0, 1), (count - 1, -1)):
+        previous = list(range(edge, len(elevations) * count, count))
+        profile = [vertices[i] for i in previous]
+        base_x = profile[0][0]
+        for progress in (.10, .22, .35, .47, .59, .72, .85, 1.0):
+            next_column = list(range(len(vertices), len(vertices) + len(profile)))
+            drift = (side * 7.45 - base_x) * progress + approach_rng.uniform(-.34, .34)
+            for x, y, z in profile:
+                vertices.append((x + drift + approach_rng.uniform(-.19, .19),
+                                 y + (ENTRANCE_Y - y) * progress,
+                                 z + approach_rng.uniform(-.045, .045)))
+            left, right = (next_column, previous) if side == 1 else (previous, next_column)
+            for low_left, high_left, low_right, high_right in zip(left, left[1:], right, right[1:]):
+                faces.extend(((low_left, high_left, high_right), (low_left, high_right, low_right)))
+            previous = next_column
     mesh.append(vertices, faces)
 
 
