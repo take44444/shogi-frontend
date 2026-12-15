@@ -119,7 +119,6 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
     }
   });
 
-  const world = ([x, y, z]) => new THREE.Vector3(x * scale, y * scale + groundY, z * scale);
   const source = opening.getWorldPosition(new THREE.Vector3());
   const sun = createSun(source, supportY, scale);
   const skyBounce = new THREE.PointLight(0xc7d8ef, 8 * scale ** 2, 4.8 * scale);
@@ -136,7 +135,12 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
   return {
     root,
     lights: [sun, sun.target, skyBounce, ambient, shafts],
-    introPose: { position: world([3.15, 4.4, 8.55]), focus: world([0, 2.4, -0.25]), fov: 44 },
+    introApproach: {
+      scale,
+      groundY,
+      stepFrontZ: tierBounds[0].max.z * scale,
+      stepTopY: tierBounds[0].max.y * scale + groundY,
+    },
     fog: new THREE.FogExp2(0x333333, 0.034 / scale),
     setIntroProgress(progress) {
       shafts.visible = progress < 0.83;

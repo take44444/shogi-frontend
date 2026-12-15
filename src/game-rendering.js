@@ -3,7 +3,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehShader } from 'three/addons/shaders/BokehShader.js';
 import { MOVE_LIGHT_LAYER } from './move-light.js';
 import { SANCTUARY_LIGHT_LAYER } from './sanctuary-environment.js';
 
@@ -13,6 +15,7 @@ const DISKS = [
   { center: [4, 10, 2], diameter: 7, power: 280, color: [1, 0.82, 0.61], shadows: false },
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
+const INTRO_BOKEH = { aperture: 0.00072, maxBlur: 0.017 };
 const MOVE_LIGHT_BLOOM_THRESHOLD = 1.2;
 
 class GameGTAOPass extends GTAOPass {
@@ -99,9 +102,11 @@ export function createGameRendering(renderer, scene, camera, roots) {
   const gtao = new GameGTAOPass(scene, camera, 1, 1, undefined, AO, { radius: AO.denoiseRadius, samples: AO.denoiseSamples });
   gtao.blendIntensity = AO.blendIntensity;
   composer.addPass(gtao);
-  composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  composer.addPass(output);
   const bloomUvBounds = new THREE.Vector4();
   const projectedCorner = new THREE.Vector3();
+  let bokeh;
   let bloom;
 
   function updateBloomBounds({ min, max }) {
@@ -122,7 +127,27 @@ export function createGameRendering(renderer, scene, camera, roots) {
   }
 
   return {
-    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1 } = {}) {
+    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1, depthOfField } = {}) {
+      if (depthOfField && !bokeh) {
+        bokeh = new ShaderPass({
+          ...BokehShader,
+          defines: { ...BokehShader.defines, DEPTH_PACKING: 0 },
+        }, 'tColor');
+        bokeh.uniforms.tDepth.value = gtao.depthTexture;
+        composer.addPass(bokeh);
+      }
+      if (bokeh) {
+        bokeh.enabled = Boolean(depthOfField);
+        if (depthOfField) {
+          const { focusDistance, strength } = depthOfField;
+          bokeh.uniforms.focus.value = focusDistance;
+          bokeh.uniforms.aperture.value = INTRO_BOKEH.aperture * strength;
+          bokeh.uniforms.maxblur.value = INTRO_BOKEH.maxBlur * strength;
+          bokeh.uniforms.aspect.value = camera.aspect;
+          bokeh.uniforms.nearClip.value = camera.near;
+          bokeh.uniforms.farClip.value = camera.far;
+        }
+      }
       const bloomStrength = moveLightBloom?.strength ?? 0;
       if (bloomStrength && !bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
@@ -137,7 +162,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
               return;
             }
         `);
-        composer.insertPass(bloom, composer.passes.length - 1);
+        composer.insertPass(bloom, composer.passes.indexOf(output));
       }
       if (bloom) {
         bloom.enabled = bloomStrength > 0;
@@ -172,6 +197,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
           if (pass instanceof RenderPass) return 'RenderPass';
           if (pass instanceof OutputPass) return 'OutputPass';
           if (pass instanceof UnrealBloomPass) return 'UnrealBloomPass';
+          if (pass === bokeh) return 'BokehShader';
           return 'Unknown';
         }),
         outputSize: [gtao.width, gtao.height],
