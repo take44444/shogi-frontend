@@ -160,6 +160,39 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .player-card[data-phase=byoyomi][data-active=true] :is(.period, .period span) { color: #ffe1aa; }
 .player-card[data-urgent=true] .time-number { color: #ffe5bf; }
 .player-card[data-expired=true] .time-number { color: #d5a185; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .player-card:not([hidden]) { --hud-entrance-ease: cubic-bezier(.2, .65, .3, 1); }
+  .player-card:not([hidden]) .player-plaque { animation: hud-entrance-fade 245ms var(--hud-entrance-ease); }
+  .player-card:not([hidden])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: var(--plaque-cut);
+    opacity: 0;
+    background: linear-gradient(114deg, transparent 33%, #b8834130 44%, #ffe7b580 50%, #d9ad6040 54%, transparent 64%) 120% 0 / 240% 100% no-repeat;
+    animation: hud-entrance-sweep 540ms linear 50ms;
+  }
+  .player-card:not([hidden])::after { animation: hud-entrance-fade 245ms var(--hud-entrance-ease) 95ms backwards; }
+  .player-card:not([hidden]) .character { animation: hud-entrance-rise 310ms var(--hud-entrance-ease) 75ms backwards; }
+  .player-card:not([hidden]) .identity { animation: hud-entrance-rise 290ms var(--hud-entrance-ease) 135ms backwards; }
+  .player-card:not([hidden]) .status-row { animation: hud-entrance-rise 265ms var(--hud-entrance-ease) 180ms backwards; }
+  .player-card:not([hidden]) .time-dial { animation: hud-entrance-rise 280ms var(--hud-entrance-ease) 255ms backwards; }
+  .player-card:not([hidden]) .clock-track { animation: hud-entrance-track 295ms var(--hud-entrance-ease) 310ms backwards; }
+}
+
+@keyframes hud-entrance-fade { from { opacity: 0; } }
+@keyframes hud-entrance-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes hud-entrance-sweep {
+  0% { opacity: 0; background-position-x: 120%; }
+  35% { opacity: .8; }
+  100% { opacity: 0; background-position-x: -25%; }
+}
+@keyframes hud-entrance-track {
+  from { opacity: 0; transform: scaleX(.2); transform-origin: left; }
+  to { opacity: 1; transform: none; transform-origin: left; }
+}
+
 .resign {
   position: absolute;
   right: 38px;
