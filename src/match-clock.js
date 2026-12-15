@@ -6,6 +6,7 @@ export function createMatchClock(root) {
     time: card.querySelector('[data-time]'),
     timer: card.querySelector('[role=timer]'),
   }));
+  let started = false;
   let running = false;
   let previous = performance.now();
   let frame;
@@ -15,7 +16,7 @@ export function createMatchClock(root) {
       const main = clock.mainMs > 0;
       const remaining = main ? clock.mainMs : clock.periodMs;
       const ratio = remaining / (main ? mainLimit : periodLimit);
-      const active = clock.card.dataset.side === 'sente' && remaining > 0;
+      const active = started && clock.card.dataset.side === 'sente' && remaining > 0;
       const seconds = Math.ceil(remaining / 1000);
       const display = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
       clock.card.dataset.active = String(active);
@@ -42,7 +43,16 @@ export function createMatchClock(root) {
   }
   render();
   return {
-    start() { if (running) return; running = true; previous = performance.now(); frame = requestAnimationFrame(tick); },
+    start() {
+      if (running) return;
+      if (!started) {
+        started = true;
+        render();
+      }
+      running = true;
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
     pause() { cancelAnimationFrame(frame); if (running) tick(performance.now()); running = false; cancelAnimationFrame(frame); },
   };
 }
