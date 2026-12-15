@@ -54,8 +54,8 @@ try {
     const meshes = [];
     piece.traverse(object => { if (object.isMesh) meshes.push(object); });
     const gl = renderer.getContext();
-    const pixels = () => {
-      rendering.render();
+    const pixels = options => {
+      rendering.render(options);
       const buffer = new Uint8Array(canvas.width * canvas.height * 4);
       gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
       return buffer;
@@ -94,8 +94,15 @@ try {
       gtao.enabled = true;
       poses.push({ name, ao, shadow });
     }
-    pixels();
+    const sharp = pixels();
     const pipeline = rendering.snapshot();
+    const focused = pixels({ depthOfField: { focusDistance: distance, strength: 1 } });
+    const defocused = pixels({ depthOfField: { focusDistance: distance + 30, strength: 1 } });
+    const depthOfField = {
+      focused: difference(focused, sharp).energy,
+      defocused: difference(defocused, sharp).energy,
+      restored: pixels().every((channel, index) => channel === sharp[index]),
+    };
     const actualAO = Object.fromEntries(['radius', 'thickness', 'distanceExponent', 'distanceFallOff', 'scale'].map(key => [key, gtao.gtaoMaterial.uniforms[key].value]));
     Object.assign(actualAO, { samples: gtao.gtaoMaterial.defines.SAMPLES, screenSpaceRadius: Boolean(gtao.gtaoMaterial.defines.SCREEN_SPACE_RADIUS), blendIntensity: gtao.blendIntensity, denoiseRadius: gtao.pdMaterial.uniforms.radius.value, denoiseSamples: gtao.pdSamples });
     const lights = [];
@@ -108,7 +115,7 @@ try {
     rendering.dispose();
     renderer.dispose();
     GTAOPass.prototype.render = renderAO;
-    return { poses, pipeline, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
+    return { poses, pipeline, depthOfField, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
   });
   const { poses, pipeline } = evidence;
   assert.deepEqual(evidence.actualAO, expectedAO, 'Actual shader settings must match the adopted pipeline');
@@ -136,6 +143,9 @@ try {
   assert.equal(evidence.environmentIntensity, 1);
   assert.deepEqual(evidence.disposal, { gtaoMaterial: true, blendMaterial: true });
   assert.equal(evidence.bakedMaps, false);
+  assert.ok(evidence.depthOfField.defocused > 1000, 'Out-of-focus geometry visibly blurs');
+  assert.ok(evidence.depthOfField.focused < evidence.depthOfField.defocused * 0.4, 'The board retains more detail near the focal plane');
+  assert.equal(evidence.depthOfField.restored, true, 'The match renders sharply once the depth-of-field pass is disabled');
   assert.deepEqual(pipeline.world.expectedLinear, [0.82, 0.63, 0.45].map(value => value * 0.34));
   assert.deepEqual(pipeline.world.inputSize, [512, 256]);
   for (const face of pipeline.world.diffuseFaceRadiance) face.forEach((value, channel) => assert.ok(Math.abs(value - pipeline.world.expectedLinear[channel]) < 0.002, 'PMREM diffuse radiance must preserve the constant world'));

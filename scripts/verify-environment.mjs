@@ -35,7 +35,7 @@ try {
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
   assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
 
-  const playback = await page.evaluate(() => [0, 0.25, 0.5, 0.75, 1].map(progress => {
+  const playback = await page.evaluate(() => [0, 0.68, 0.73, 0.84, 0.94, 0.98, 1].map(progress => {
     window.matchPreview.intro.seek(progress);
     return window.matchPreview.snapshot();
   }));
@@ -58,17 +58,17 @@ try {
   closeTo((environment.supportY - environment.groundY) / environment.metersToWorld, 0.9, 'Support above the cave floor');
   assert.ok(environment.daylight[1] > environment.supportY + environment.metersToWorld * 3, 'Daylight comes from the overhead opening');
 
-  for (const snapshot of playback) {
+  for (const snapshot of playback.slice(1)) {
     assert.ok(snapshot.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1),
-      `The game set stays visible at intro progress ${snapshot.intro.progress}`);
+      `The revealed game set stays in frame at intro progress ${snapshot.intro.progress}`);
   }
   assert.equal(playback[0].environment.shaftsVisible, true);
   assert.equal(playback.at(-1).environment.shaftsVisible, false);
   const canvas = await page.locator('canvas').boundingBox();
   assertGameFraming(playback.at(-1), { left: canvas.x, top: canvas.y }, 'sanctuary match');
 
-  const opening = await page.evaluate(() => new Promise(resolve => {
-    window.matchPreview.intro.seek(0);
+  const sampleFrame = progress => page.evaluate(t => new Promise(resolve => {
+    window.matchPreview.intro.seek(t);
     requestAnimationFrame(() => {
       const canvas = document.querySelector('canvas');
       const rect = canvas.getBoundingClientRect();
@@ -84,16 +84,14 @@ try {
       for (let i = 0; i < boardPixels.length; i += 4) {
         if (boardPixels[i] > 100 && boardPixels[i] - boardPixels[i + 2] > 20) warmPixels++;
       }
-      const skyWidth = Math.floor(width * 0.5);
-      const skyHeight = Math.floor(height * 0.13);
-      const skyPixels = new Uint8Array(skyWidth * skyHeight * 4);
-      gl.readPixels(Math.floor(width * 0.25), height - skyHeight, skyWidth, skyHeight, gl.RGBA, gl.UNSIGNED_BYTE, skyPixels);
-      let sky = 0;
-      for (let i = 0; i < skyPixels.length; i += 4) {
-        if (skyPixels[i] > 195 && skyPixels[i + 1] > 195 && skyPixels[i + 2] > 195) sky++;
-      }
+      const sampleBrightness = (x, y) => {
+        const area = new Uint8Array(16 * 16 * 4);
+        gl.readPixels(Math.floor(width * x), Math.floor(height * y), 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, area);
+        return area.filter((_, i) => i % 4 === 0).reduce((sum, red) => sum + red, 0) / (16 * 16);
+      };
+      const shaftContrast = sampleBrightness(.46, .80) - sampleBrightness(.16, .80);
       const sample = new Uint8Array(8 * 8 * 4);
-      const neutralStone = [[0.25, 0.13], [0.12, 0.48], [0.76, 0.60]].map(([x, y]) => {
+      const neutralStone = [[.25, .18], [.18, .47], [.76, .60], [.05, .68], [.94, .68]].map(([x, y]) => {
         gl.readPixels(Math.floor(width * x), Math.floor(height * y), 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, sample);
         let gray = 0;
         for (let i = 0; i < sample.length; i += 4) {
@@ -103,13 +101,15 @@ try {
         }
         return gray;
       });
-      resolve({ warmPixels, skyFraction: sky / (skyWidth * skyHeight), neutralStone });
+      resolve({ warmPixels, shaftContrast, neutralStone });
     });
-  }));
-  assert.ok(opening.warmPixels >= 12, `The opening frame visibly contains the wooden board: ${opening.warmPixels}`);
-  assert.ok(opening.skyFraction > 0.025, `Exterior daylight is visible through the opening: ${opening.skyFraction}`);
+  }), progress);
+  const opening = await sampleFrame(0);
+  const reveal = await sampleFrame(.73);
+  assert.ok(reveal.warmPixels >= 12, `The rise reveals the wooden playing surface: ${reveal.warmPixels}`);
+  assert.ok(opening.shaftContrast > 30, `Daylight illuminates the approach through the stone chamber: ${opening.shaftContrast}`);
   assert.ok(opening.neutralStone.every(count => count >= 48),
-    `Floor, pier and wall samples should read as dark neutral gray: ${opening.neutralStone}`);
+    `Floor, steps and side walls should read as dark neutral gray: ${opening.neutralStone}`);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ ok: true, asset: environment.asset, tierWidthsMeters: sizes, tierHeightsMeters: heights, introFraming: true }));
 } finally {

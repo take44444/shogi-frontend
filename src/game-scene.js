@@ -88,6 +88,7 @@ export async function createGameScene(canvas, onIntroChange) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let shadowsDirty = true;
   let ambientOcclusionScale = 1;
+  let depthOfField;
   const framingMeshes = [];
 
   let renderFrame = null;
@@ -98,6 +99,7 @@ export async function createGameScene(canvas, onIntroChange) {
       updateMoveLightShadow: moveLightEffect?.needsShadowUpdate,
       moveLightBloom: moveLightEffect?.bloom,
       ambientOcclusionScale,
+      depthOfField,
     });
     shadowsDirty = false;
   }
@@ -175,9 +177,13 @@ export async function createGameScene(canvas, onIntroChange) {
   window.addEventListener('resize', resize);
   const baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
   resize();
-  const intro = createCameraIntro(camera, environment.introPose, baseline, progress => {
+  const boardFocus = boardBounds.getCenter(new THREE.Vector3());
+  boardFocus.y = boardBounds.max.y;
+  const intro = createCameraIntro(camera, { ...environment.introApproach, boardFocus }, baseline, (progress, focusDistance) => {
     environment.setIntroProgress(progress);
-    ambientOcclusionScale = THREE.MathUtils.lerp(12, 1, THREE.MathUtils.smoothstep(progress, 0.45, 0.94));
+    ambientOcclusionScale = THREE.MathUtils.lerp(5, 1, THREE.MathUtils.smoothstep(progress, 0.35, 0.91));
+    const blur = 1 - THREE.MathUtils.smoothstep(progress, 0.57, 0.96);
+    depthOfField = blur > 0 ? { focusDistance, strength: blur } : undefined;
     render();
   }, onIntroChange);
   const raycaster = new THREE.Raycaster();
@@ -243,6 +249,7 @@ export async function createGameScene(canvas, onIntroChange) {
         sharedResources,
         clearAlpha: renderer.getClearAlpha(),
         intro: intro.snapshot(),
+        depthOfField: depthOfField ? { ...depthOfField } : null,
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov, zoom: camera.zoom, view: camera.view },
         boardBounds: { min: boardBounds.min.toArray(), max: boardBounds.max.toArray() },
         environment: environment.snapshot(),
