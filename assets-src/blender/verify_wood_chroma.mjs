@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const reference = JSON.parse(await fs.readFile(new URL('./wood-chroma-reference.json', import.meta.url)));
 const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json'));
-const assets = ['/models/blockout/shogi-blockout.glb', '/models/environment/terrace.glb',
+const assets = ['/models/blockout/shogi-blockout.glb',
   ...manifest.pieces.map(piece => '/models/pieces/ichiji/' + piece.exportFile)];
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
@@ -57,7 +57,7 @@ try {
   }
   const missing = structuredClone(actual); delete missing.Painted_Tokin;
   assert.throws(() => verify(missing), { code: 'ERR_ASSERTION' }, 'Missing material negative control');
-  console.log('PASS: 28 browser-decoded materials match material reference; all basecolor, roughness, normal pixels and PBR properties match; 5 negative controls rejected.');
+  console.log(`PASS: ${Object.keys(reference.materials).length} browser-decoded materials match the reference. Five negative controls rejected.`);
 } finally {
   await browser?.close();
   await server.close();

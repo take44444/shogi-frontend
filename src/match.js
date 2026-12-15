@@ -47,7 +47,7 @@ try {
   skipIntro.addEventListener('click', () => game.intro.skip());
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) game.intro.skip();
   else game.intro.play();
-  window.matchPreview = { intro: game.intro, sampleFloor: () => game.sampleFloor(matchControls.map(node => node.getBoundingClientRect())), setWarmLightsEnabled: game.setWarmLightsEnabled, setFloorSpecularEnabled: game.setFloorSpecularEnabled, setFloorReflectionEnabled: game.setFloorReflectionEnabled, snapshot: () => ({ ...game.snapshot(), state }) };
+  window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
 } catch (error) {
   skipIntro.hidden = true;
   console.error(error);

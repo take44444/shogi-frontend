@@ -21,21 +21,6 @@ def sync_text(path, relative):
 
 def rebake_wood():
     source = Path(bpy.data.filepath)
-    if source.name == 'terrace.blend':
-        floor = wood_material('Terrace_Polished_Rosewood', {'color': (.235, .083, .052), 'roughness': .38, 'seed': 67})
-        shader = next(node for node in floor.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
-        shader.inputs['Coat Weight'].default_value = .28
-        shader.inputs['Coat Roughness'].default_value = .34
-        bpy.context.window.scene = bpy.data.scenes['Terrace_Environment']
-        for name in ('environment_materials.py', 'wood_chroma.py'):
-            sync_text(ROOT / name, '//../' + name)
-        sync_text(ROOT / 'terrace/generate.py', '//generate.py')
-        bpy.ops.wm.save_as_mainfile(filepath=str(source), relative_remap=False)
-        bpy.ops.export_scene.gltf(filepath=str(ROOT.parents[1] / 'public/models/environment/terrace.glb'),
-                                  export_format='GLB', export_yup=True, export_cameras=False,
-                                  export_lights=False, export_extras=True)
-        return
-
     for name, recipe in ENVIRONMENT_MATERIALS.items():
         wood_material(name, recipe)
     if source.name == 'ichiji.blend':
@@ -73,7 +58,7 @@ def rebake_wood():
         for name in ('environment_materials.py', 'wood_chroma.py'):
             sync_text(ROOT / name, '//' + name)
     else:
-        raise ValueError('Open the pristine studio, ichiji or terrace blend')
+        raise ValueError('Open shogi-assets.blend or ichiji.blend')
     bpy.ops.wm.save_as_mainfile(filepath=str(source), relative_remap=False)
 
 

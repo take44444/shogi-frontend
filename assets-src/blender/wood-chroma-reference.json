@@ -1,193 +1,6 @@
 {
   "source": "Browser-decoded RGBA8 and PBR material reference",
   "materials": {
-    "Terrace_Dark_Wood": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0,
-        "envMapIntensity": 1
-      },
-      "color": [
-        1,
-        1,
-        1
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "83eae37b5d0b1eb910cbfd042bc0d970fe4db14a94de6aee7ec3bc1cb46cc55e"
-      },
-      "roughnessMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "5f795e4b7345983cc2898f769b75b22339c6792c5183e24cacd7731b443876d7"
-      },
-      "normalMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "fbf73cb4eadb9c0fa5be54de59a20858c3413c19b492f46886ab6c17dceeef4a"
-      }
-    },
-    "Terrace_Lacquered_Wood": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0,
-        "envMapIntensity": 1,
-        "specularIntensity": 1,
-        "clearcoat": 0.41999998688697815,
-        "clearcoatRoughness": 0
-      },
-      "color": [
-        1,
-        1,
-        1
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "14dfec487e7d7dd4c1387a7c696bafe0c33eb88b7da33519568b357c9dff76f2"
-      },
-      "roughnessMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "38767a3dbbd26bba14c3613322817c8f0c6173885abfd3ae707234cd2ab27e42"
-      },
-      "normalMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "24ed9701eff02c33e29048eb35e593b22c318b235742cc87a6e60b0b0b0dc0a0"
-      }
-    },
-    "Terrace_Aged_Gold": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0.7799999713897705,
-        "envMapIntensity": 1
-      },
-      "color": [
-        0.6800000071525574,
-        0.4000000059604645,
-        0.11999999731779099
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": null,
-      "roughnessMap": {
-        "width": 256,
-        "height": 256,
-        "rgbaSha256": "6a082a739390a2401fe5f17905191e153b9519b6d9f78d2fbf4422907ab375f1"
-      },
-      "normalMap": null
-    },
-    "Terrace_Lantern_Washi": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0,
-        "envMapIntensity": 1
-      },
-      "color": [
-        1,
-        1,
-        1
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": {
-        "width": 512,
-        "height": 512,
-        "rgbaSha256": "d29782d5577ef62e3f8675e62e648c4add427327d0c07a13298dcc25067d1ead"
-      },
-      "roughnessMap": {
-        "width": 512,
-        "height": 512,
-        "rgbaSha256": "40181722cd819ade17c41e61699745c6e4e55bf1bd7adf00f2612d348cff904f"
-      },
-      "normalMap": null
-    },
-    "Terrace_Polished_Rosewood": {
-      "properties": {
-        "roughness": 1,
-        "metalness": 0,
-        "envMapIntensity": 1,
-        "specularIntensity": 1,
-        "clearcoat": 0.2800000011920929,
-        "clearcoatRoughness": 0.3400000035762787
-      },
-      "color": [
-        1,
-        1,
-        1
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "ec204245b9b990e0827d032a2a13a7cb81cc5bdb714c3433ee5eb35f28f7a23a"
-      },
-      "roughnessMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "b41c4bdc6ab00bbf0568610e226fa56c2a884c7c9d0ac006afb1eef77e33d791"
-      },
-      "normalMap": {
-        "width": 512,
-        "height": 1024,
-        "rgbaSha256": "faf29289b93886b8c1e63510684a036fabe76ab5ad107a17cff0cc15c834d2b1"
-      }
-    },
-    "Terrace_Shoji_Paper": {
-      "properties": {
-        "roughness": 0.8500000238418579,
-        "metalness": 0,
-        "envMapIntensity": 1
-      },
-      "color": [
-        0.9200000166893005,
-        0.8600000143051147,
-        0.7300000190734863
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": null,
-      "roughnessMap": null,
-      "normalMap": null
-    },
-    "Terrace_Interior_Glow": {
-      "properties": {
-        "roughness": 0.800000011920929,
-        "metalness": 0,
-        "envMapIntensity": 1
-      },
-      "color": [
-        1,
-        0.4000000059604645,
-        0.20000000298023224
-      ],
-      "normalScale": [
-        1,
-        -1
-      ],
-      "colorMap": null,
-      "roughnessMap": null,
-      "normalMap": null
-    },
     "Shogi_Warm_Wood": {
       "properties": {
         "roughness": 1,
@@ -292,7 +105,10 @@
       "properties": {
         "roughness": 1,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -323,7 +139,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -350,7 +169,10 @@
       "properties": {
         "roughness": 1,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -381,7 +203,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -408,7 +233,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -435,7 +263,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -462,7 +293,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -489,7 +323,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -516,7 +353,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -543,7 +383,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -570,7 +413,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -597,7 +443,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -624,7 +473,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -651,7 +503,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -678,7 +533,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -705,7 +563,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,
@@ -732,7 +593,10 @@
       "properties": {
         "roughness": 0.46000000834465027,
         "metalness": 0,
-        "envMapIntensity": 1
+        "envMapIntensity": 1,
+        "specularIntensity": 0.15000000596046448,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0
       },
       "color": [
         1,

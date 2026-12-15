@@ -208,7 +208,7 @@ try {
   assert.equal(await page.locator('#match-status').textContent(), '投了しました');
   assert.equal(await page.locator('#match-status').evaluate(node => node === document.activeElement), true);
   assert.deepEqual(errors, []);
-  await page.route('**/terrace.glb', route => route.abort());
+  await page.route('**/sanctuary.glb', route => route.abort());
   await page.reload();
   await page.locator('[role=alert]').waitFor();
   assert.equal(await page.locator('#resign').isEnabled(), false);

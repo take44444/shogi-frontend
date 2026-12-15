@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createGameRendering } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
-import { createTerraceEnvironment } from './terrace-environment.js';
+import { createSanctuaryEnvironment, SANCTUARY_ASSET } from './sanctuary-environment.js';
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
@@ -20,15 +21,8 @@ const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_'
 
 export async function createGameScene(canvas, onIntroChange) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  renderer.setClearColor(0x392c22);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1d151b);
-  const skyline = await new THREE.TextureLoader().loadAsync('/artwork/sakura-skyline-v1.png');
-  skyline.colorSpace = THREE.SRGBColorSpace;
-  const skylineBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshBasicMaterial({ map: skyline, color: 0x95839c }));
-  skylineBackdrop.name = 'Distant_Skyline';
-  skylineBackdrop.position.set(0, 24, -1000);
-  scene.add(skylineBackdrop);
+  scene.background = new THREE.Color().setRGB(2.1, 2.5, 3.0);
   const camera = new THREE.PerspectiveCamera(GAME_CAMERA.fov, GAME_CAMERA.aspect, 0.1, 2000);
   camera.position.fromArray(GAME_CAMERA.position);
   camera.rotation.x = -THREE.MathUtils.degToRad(GAME_CAMERA.elevation);
@@ -40,13 +34,12 @@ export async function createGameScene(canvas, onIntroChange) {
   if (manifest.pieces?.length !== 15 || new Set(manifest.pieces.map(piece => piece.id)).size !== 15) {
     throw new Error('駒の一覧には異なる15種が必要です');
   }
-  const loader = new GLTFLoader();
-  const [blockout, templates] = await Promise.all([
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [blockout, templates, sanctuary] = await Promise.all([
     loader.loadAsync('/models/blockout/shogi-blockout.glb'),
     Promise.all(manifest.pieces.map(async piece => [piece.id, (await loader.loadAsync(`/models/pieces/ichiji/${piece.exportFile}`)).scene])),
+    loader.loadAsync(SANCTUARY_ASSET),
   ]);
-  const environment = createTerraceEnvironment(await loader.loadAsync('/models/environment/terrace.glb'));
-  scene.add(environment.root);
   blockout.scene.updateMatrixWorld(true);
   const boardBounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout'));
   for (const { assetSide, playerEdge } of PLAYER_STANDS) {
@@ -60,6 +53,10 @@ export async function createGameScene(canvas, onIntroChange) {
     });
     blockout.scene.updateMatrixWorld(true);
   }
+  const supportY = new THREE.Box3().setFromObject(blockout.scene).min.y;
+  const environment = createSanctuaryEnvironment(sanctuary, boardBounds.max.x - boardBounds.min.x, supportY);
+  scene.add(environment.root, ...environment.lights);
+  scene.fog = environment.fog;
   const standMaterials = new Map(Object.keys(STAND_FINISHES).map(finish => [finish, new Map()]));
   blockout.scene.traverse(object => {
     if (!object.isMesh || !object.name.startsWith('Stand_')) return;
@@ -78,7 +75,7 @@ export async function createGameScene(canvas, onIntroChange) {
     };
     object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
-  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], environment.floorReflection);
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
   const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
@@ -89,8 +86,8 @@ export async function createGameScene(canvas, onIntroChange) {
   let moveLights = [];
   let moveLightEnabled = true;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let floorProbePoints;
   let shadowsDirty = true;
+  let ambientOcclusionScale = 1;
   const framingMeshes = [];
 
   let renderFrame = null;
@@ -100,6 +97,7 @@ export async function createGameScene(canvas, onIntroChange) {
       updateShadows: shadowsDirty,
       updateMoveLightShadow: moveLightEffect?.needsShadowUpdate,
       bloomStrength: moveLightEffect?.bloomStrength,
+      ambientOcclusionScale,
     });
     shadowsDirty = false;
   }
@@ -166,7 +164,6 @@ export async function createGameScene(canvas, onIntroChange) {
   }
 
   const resize = () => {
-    floorProbePoints = null;
     const rect = canvas.parentElement.getBoundingClientRect();
     camera.aspect = rect.width / rect.height;
     camera.updateProjectionMatrix();
@@ -178,7 +175,11 @@ export async function createGameScene(canvas, onIntroChange) {
   window.addEventListener('resize', resize);
   const baseline = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, zoom: camera.zoom };
   resize();
-  const intro = createCameraIntro(camera, baseline, () => { floorProbePoints = null; render(); }, onIntroChange);
+  const intro = createCameraIntro(camera, environment.introPose, baseline, progress => {
+    environment.setIntroProgress(progress);
+    ambientOcclusionScale = THREE.MathUtils.lerp(12, 1, THREE.MathUtils.smoothstep(progress, 0.45, 0.94));
+    render();
+  }, onIntroChange);
   const raycaster = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
     if (intro.snapshot().status !== 'complete') return;
@@ -197,37 +198,6 @@ export async function createGameScene(canvas, onIntroChange) {
     disableMoveLight() {
       moveLightEnabled = false;
       setMoveLights([]);
-    },
-    setWarmLightsEnabled(enabled) { environment.setWarmLightsEnabled(enabled); },
-    setFloorSpecularEnabled(enabled) { environment.setFloorSpecularEnabled(enabled); },
-    setFloorReflectionEnabled(enabled) { environment.floorReflection.setEnabled(enabled); },
-    sampleFloor(excludedRects = []) {
-      renderScene();
-      const gl = renderer.getContext();
-      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      if (!floorProbePoints) {
-        const meshes = [];
-        scene.traverseVisible(object => { if (object.isMesh) meshes.push(object); });
-        floorProbePoints = [];
-        const probeRay = new THREE.Raycaster();
-        const canvasRect = canvas.getBoundingClientRect();
-        const framingBounds = framingMeshes.map(mesh => new THREE.Box3().setFromPoints(mesh.vertices.map(point => point.clone().project(camera))));
-        for (let y = 16; y < canvas.height; y += 32) for (let x = 16; x < canvas.width; x += 32) {
-          const point = new THREE.Vector2(x / canvas.width * 2 - 1, y / canvas.height * 2 - 1);
-          if (framingBounds.some(box => point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y)) continue;
-          const screenX = canvasRect.left + x / canvas.width * canvasRect.width;
-          const screenY = canvasRect.bottom - y / canvas.height * canvasRect.height;
-          if (excludedRects.some(rect => screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom)) continue;
-          probeRay.setFromCamera(point, camera);
-          const hit = probeRay.intersectObjects(meshes, false)[0];
-          if (environment.floorMeshes.includes(hit?.object)) floorProbePoints.push({ x, y, world: hit.point.toArray() });
-        }
-      }
-      return floorProbePoints.map(probe => {
-        const offset = (probe.y * canvas.width + probe.x) * 4;
-        return { ...probe, rgba: [...pixels.slice(offset, offset + 4)] };
-      });
     },
     setPlacements,
     snapshot() {
@@ -272,17 +242,10 @@ export async function createGameScene(canvas, onIntroChange) {
         loadedIds: [...cache.keys()],
         sharedResources,
         clearAlpha: renderer.getClearAlpha(),
-        background: {
-          source: new URL(skylineBackdrop.material.map.image.currentSrc || skylineBackdrop.material.map.image.src).pathname,
-          width: skylineBackdrop.material.map.image.width,
-          height: skylineBackdrop.material.map.image.height,
-          kind: 'distant-plane',
-          displayOnly: scene.environment !== skylineBackdrop.material.map,
-        },
         intro: intro.snapshot(),
         camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov, zoom: camera.zoom, view: camera.view },
         boardBounds: { min: boardBounds.min.toArray(), max: boardBounds.max.toArray() },
-        environment: environment.snapshot(camera),
+        environment: environment.snapshot(),
         elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
         projection: 'perspective',
         fitCorners,

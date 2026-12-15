@@ -4,8 +4,7 @@ import zlib
 import numpy as np
 
 FACTORS = {'Shogi_Warm_Wood': 1.42, 'Shogi_Dark_Wood': 1.36,
-           'Terrace_Polished_Rosewood': 1.32, 'Honey_Wood': 1.24,
-           'Honey_Endgrain': 1.24}
+           'Honey_Wood': 1.24, 'Honey_Endgrain': 1.24}
 
 
 def decode(value):
