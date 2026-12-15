@@ -1,226 +1,117 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { assertMatchCamera } from './verify-game-framing.mjs';
+import { assertGameFraming } from './verify-game-framing.mjs';
 
-function warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse) {
-  return warm.map((probe, index) => probe.rgba.slice(0, 3).map((value, channel) =>
-    value - unlit[index].rgba[channel] - diffuseOnly[index].rgba[channel] + unlitDiffuse[index].rgba[channel]));
+const glb = await readFile(new URL('../public/models/environment/sanctuary.glb', import.meta.url));
+const asset = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
+const names = new Set(asset.nodes.map(node => node.name));
+for (const part of ['Floor', 'Ceiling', 'Walls', 'Piers', 'Fallen', 'Rubble', 'Sand', 'Daylight']) {
+  assert.ok(names.has(`Sanctuary_${part}`), `Missing sanctuary component: ${part}`);
 }
+assert.ok(!asset.nodes.some(({ name }) => /^(Board_|Stand_)/.test(name)), 'Use the existing loose board and stands');
+const stoneMaterials = asset.materials.filter(material =>
+  material.pbrMetallicRoughness?.baseColorTexture && material.normalTexture
+  && material.pbrMetallicRoughness.metallicRoughnessTexture && material.occlusionTexture);
+assert.ok(stoneMaterials.length >= 2, 'Rock and masonry retain color, normal, roughness and ambient occlusion maps');
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {
-  browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  page.setDefaultNavigationTimeout(120000);
+  browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 640 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForFunction(() => document.querySelector('[role="alert"]') || window.matchPreview?.intro.snapshot().status === 'complete', undefined, { timeout: 120000 });
-  assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
-  const match = await page.evaluate(() => window.matchPreview.snapshot());
-  const { environment } = match;
-  const recipe = environment.recipe;
-  const cm = recipe.centimetersToWorld;
-  assert.equal(cm, 9.6 / 33);
-  const mesh = name => environment.meshes.find(mesh => mesh.name === name);
-  const floor = mesh('Terrace_Floor_Planks');
-  assert.ok(Math.abs(floor.bounds.max[1] + 25 * cm) < .002, 'Floor must meet the board feet at -25 cm');
-  assert.ok(Math.abs((floor.bounds.max[0] - floor.bounds.min[0]) / cm - 288) < .2);
-  assert.ok(Math.abs((floor.bounds.max[2] - floor.bounds.min[2]) / cm - 336) < .2);
-  assert.equal(environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Shoji_')).length, 4);
-  for (let panel = 1; panel <= 4; panel++) {
-    const door = mesh(`Terrace_Shoji_${panel}`);
-    assert.ok(door.materials.some(material => material.name === 'Terrace_Shoji_Paper'), 'Shoji must use paper panels');
-    assert.ok(!door.materials.some(material => /Gold/.test(material.name)), 'Shoji must have wood lattice without fusuma decoration');
-    assert.ok(door.bounds.max[0] < -130 * cm, 'Doors must be on the left wall');
-    assert.ok(Math.abs((door.bounds.max[1] - door.bounds.min[1]) / cm - 183) < 2);
-  }
-  const shojiSurfaces = await page.evaluate(async ({ asset, cm }) => {
-    const THREE = await import('/node_modules/.vite/deps/three.js');
-    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
-    const { scene } = await new GLTFLoader().loadAsync(asset);
-    scene.updateMatrixWorld(true);
-    const ray = new THREE.Raycaster();
-    const surfaces = [];
-    for (let panel = 0; panel < 4; panel++) {
-      const door = scene.getObjectByName(`Terrace_Shoji_${panel + 1}`);
-      for (const height of [-17, 58, 148]) for (const offset of [0, 7.5]) {
-        ray.set(new THREE.Vector3(-130 * cm, height * cm, (126 - panel * 84 - offset) * cm), new THREE.Vector3(-1, 0, 0));
-        const hit = ray.intersectObject(door, true)[0];
-        const material = hit && (Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material);
-        surfaces.push({ panel: panel + 1, height, offset, material: material?.name });
-      }
-    }
-    return surfaces;
-  }, { asset: environment.asset, cm });
-  for (const surface of shojiSurfaces) assert.equal(surface.material, surface.offset === 0 ? 'Terrace_Dark_Wood' : 'Terrace_Shoji_Paper', 'Shoji must alternate wood lattice and paper across the full panel height: ' + JSON.stringify(surface));
-  assert.ok(mesh('Terrace_Railing_Back').bounds.max[2] < -160 * cm);
-  assert.ok(mesh('Terrace_Railing_Right').bounds.min[0] > 138 * cm);
-  assert.equal(recipe.lanterns.length, 9);
-  assert.equal(environment.pointLights.length, 12);
-  assert.ok(environment.pointLights.every(light => light.intensity > 0 && !light.castShadow));
-  assert.ok(!environment.meshes.some(mesh => /Lantern_(Pedestal|Plinth)_/.test(mesh.name)), 'Lanterns must use the existing railing posts or stand directly on the floor');
-  const mounted = recipe.lanterns.filter(lamp => lamp.mount);
-  assert.equal(mounted.length, 7);
-  const expectedPosts = [[-96, 168], [0, 168], [96, 168], [144, 120], [144, 24], [144, -72], [144, -168]];
-  const alongRailing = [];
-  for (const [index, source] of mounted.entries()) {
-    const [x, y] = expectedPosts[index];
-    assert.ok(Math.abs(source.position[0] / cm - x) < .001 && Math.abs(-source.position[2] / cm - y) < .001, 'Mounted lanterns must retain their original railing anchors');
-    assert.equal(source.mount.postIndex, 1 + (index < 3 ? index : index - 3) * 2);
-    const lamp = mesh(source.name);
-    assert.ok(Math.abs((lamp.bounds.min[0] + lamp.bounds.max[0]) / 2 - source.position[0]) < .001);
-    assert.ok(Math.abs((lamp.bounds.min[2] + lamp.bounds.max[2]) / 2 - source.position[2]) < .001);
-    assert.ok(Math.abs(lamp.bounds.min[1] / cm - 63) < .01, 'Mounted lantern bases must meet the flat post caps');
-    alongRailing.push(index < 3 ? x + 144 : 288 + 168 - y);
-  }
-  for (let i = 1; i < alongRailing.length; i++) assert.ok(Math.abs(alongRailing[i] - alongRailing[i - 1] - 96) < .001, 'Lantern spacing must remain 96 cm around the railing corner');
-  assert.ok(Math.abs(alongRailing.at(-1) - (recipe.roomCm.width + recipe.roomCm.depth)) < .001, 'The lantern sequence must continue to the end of the right railing');
-  const supportSurfaces = await page.evaluate(async ({ asset, cm, mounted }) => {
-    const THREE = await import('/node_modules/.vite/deps/three.js');
-    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
-    const { scene } = await new GLTFLoader().loadAsync(asset);
-    scene.updateMatrixWorld(true);
-    return mounted.map(lamp => {
-      const ray = new THREE.Raycaster(new THREE.Vector3(lamp.position[0], 100 * cm, lamp.position[2]), new THREE.Vector3(0, -1, 0));
-      const hit = ray.intersectObject(scene.getObjectByName(lamp.mount.railing), true)[0];
-      return { name: lamp.name, topCm: hit?.point.y / cm };
-    });
-  }, { asset: environment.asset, cm, mounted });
-  for (const support of supportSurfaces) assert.ok(Math.abs(support.topCm - 63) < .01, 'Actual railing geometry must have a flat cap instead of a finial beneath each lantern: ' + JSON.stringify(support));
-  const railingGeometry = await page.evaluate(async ({ asset, cm, expectedPosts }) => {
-    const THREE = await import('/node_modules/.vite/deps/three.js');
-    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
-    const { scene } = await new GLTFLoader().loadAsync(asset);
-    scene.updateMatrixWorld(true);
-    const railings = ['Back', 'Right'].map(side => scene.getObjectByName(`Terrace_Railing_${side}`));
-    const ray = new THREE.Raycaster();
-    ray.far = 20 * cm;
-    const surface = (side, x, y, height) => {
-      ray.set(new THREE.Vector3((x - (side === 'Right' ? 10 : 0)) * cm, height * cm, (-y + (side === 'Back' ? 10 : 0)) * cm),
-        new THREE.Vector3(side === 'Right' ? 1 : 0, 0, side === 'Back' ? -1 : 0));
-      const hit = ray.intersectObjects(railings, true)[0];
-      return hit && (Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material).name;
-    };
-    const posts = [];
-    for (let index = 0; index <= 6; index++) posts.push({ side: 'Back', position: [-144 + index * 48, 168] });
-    for (let index = 1; index <= 7; index++) posts.push({ side: 'Right', position: [144, 168 - index * 48] });
-    const postSurfaces = posts.map(({ side, position: [x, y] }) => ({ side, position: [x, y],
-      expected: expectedPosts.some(([px, py]) => px === x && py === y), material: surface(side, x, y, -5) ?? null }));
-    const panels = [
-      { side: 'Back', x: -48, y: 168 }, { side: 'Back', x: 48, y: 168 },
-      { side: 'Right', x: 144, y: 72 }, { side: 'Right', x: 144, y: -24 }, { side: 'Right', x: 144, y: -120 },
-    ];
-    const ornamentSurfaces = panels.flatMap(({ side, x, y }) => [-24, 24].map(offset => ({ side, center: [x, y], offset,
-      material: surface(side, x + (side === 'Back' ? offset : 0), y + (side === 'Right' ? offset : 0), 29 + 12 * Math.sin(Math.PI * (.5 + offset / 88))) ?? null })));
-    return { postSurfaces, ornamentSurfaces };
-  }, { asset: environment.asset, cm, expectedPosts });
-  assert.equal(railingGeometry.postSurfaces.filter(post => post.material).length, 7, 'Only the seven lantern anchors may have structural posts');
-  for (const post of railingGeometry.postSurfaces) assert.equal(post.material, post.expected ? 'Terrace_Lacquered_Wood' : null,
-    'At 20 cm above the floor, actual GLB posts must exist only below mounted lanterns, including no corner or wall-start post: ' + JSON.stringify(post));
-  for (const ornament of railingGeometry.ornamentSurfaces) assert.equal(ornament.material, 'Terrace_Aged_Gold',
-    'Five full-width ornaments must span the 96 cm spaces between lamp posts: ' + JSON.stringify(ornament));
-  const entranceLamps = recipe.lanterns.filter(lamp => !lamp.mount);
-  assert.equal(entranceLamps.length, 2);
-  for (const [index, source] of entranceLamps.entries()) {
-    assert.ok(Math.abs(source.position[0] / cm - (index ? 120 : -120)) < .001 && Math.abs(source.position[2] / cm - 144) < .001, 'Floor lanterns must form a balanced pair at the entrance corners');
-    const lamp = mesh(source.name);
-    assert.ok(Math.abs(lamp.bounds.min[1] - recipe.floorHeight) < .01, 'Entrance lanterns must sit on the real floor');
-    assert.ok(lamp.bounds.min[0] > -144 * cm && lamp.bounds.max[0] < 144 * cm && lamp.bounds.max[2] < 168 * cm, 'Lantern bases must remain on the terrace');
-    assert.ok(lamp.bounds.max[0] < -96 * cm || lamp.bounds.min[0] > 96 * cm, 'Lanterns must leave the central entrance clear');
-  }
-  for (const source of recipe.lanterns) assert.ok(Math.hypot(source.position[0], source.position[2]) > 130 * cm, 'Lanterns must leave the board and its nearby floor clear');
-  const craftsmanship = await page.evaluate(async ({ asset, cm, mounted }) => {
-    const THREE = await import('/node_modules/.vite/deps/three.js');
-    const { GLTFLoader } = await import('/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js');
-    const { scene } = await new GLTFLoader().loadAsync(asset);
-    scene.updateMatrixWorld(true);
-    const source = mounted[1];
-    const lamp = scene.getObjectByName(source.name);
-    const ray = new THREE.Raycaster();
-    const roofHeight = (x, z) => {
-      ray.set(new THREE.Vector3(source.position[0] + x * cm, 110 * cm, source.position[2] + z * cm), new THREE.Vector3(0, -1, 0));
-      return ray.intersectObject(lamp, true)[0]?.point.y / cm - 63;
-    };
-    const materials = new Set();
-    lamp.traverse(object => { if (object.isMesh) for (const material of [object.material].flat()) materials.add(material); });
-    const paper = [...materials].find(material => material.name === 'Terrace_Lantern_Washi');
-    let paperColorRange = 0;
-    if (paper?.map) {
-      const canvas = document.createElement('canvas');
-      canvas.width = paper.map.image.width; canvas.height = paper.map.image.height;
-      const context = canvas.getContext('2d');
-      context.drawImage(paper.map.image, 0, 0);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let min = 255, max = 0;
-      for (let i = 0; i < pixels.length; i += 4) { min = Math.min(min, pixels[i]); max = Math.max(max, pixels[i]); }
-      paperColorRange = max - min;
-    }
-    const plankRoughness = [scene.getObjectByName('Terrace_Floor_Planks').material].flat().map(material => {
-      if (!material.roughnessMap) return null;
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 16;
-      const context = canvas.getContext('2d');
-      context.drawImage(material.roughnessMap.image, 0, 0, 16, 16);
-      const pixels = context.getImageData(0, 0, 16, 16).data;
-      let green = 0;
-      for (let i = 1; i < pixels.length; i += 4) green += pixels[i];
-      return green / (255 * 16 * 16) * material.roughness;
-    });
-    return { plankRoughness, roofHeights: [roofHeight(3, 0), roofHeight(7, 0), roofHeight(11, 0)], cornerHeight: roofHeight(11, 11),
-      paperMaps: !!(paper?.map && paper?.emissiveMap && paper?.roughnessMap), paperColorRange,
-      materials: [...materials].map(material => ({ name: material.name, metallic: material.metalness, roughnessMap: !!material.roughnessMap })) };
-  }, { asset: environment.asset, cm, mounted });
-  const [innerRoof, middleRoof, eaveRoof] = craftsmanship.roofHeights;
-  assert.ok(innerRoof > middleRoof && middleRoof > eaveRoof, 'A lantern roof must slope outward');
-  assert.ok(Math.abs(middleRoof - (innerRoof + eaveRoof) / 2) > .25, 'Actual exported roof must have curved slopes instead of flat hip planes or stacked blocks');
-  assert.ok(craftsmanship.cornerHeight > eaveRoof + .35, 'Roof corners must rise above the middle of the eave');
-  assert.ok(craftsmanship.paperMaps && craftsmanship.paperColorRange > 15, 'Washi grain must survive GLB export in base color, emission and roughness maps');
-  assert.ok(craftsmanship.materials.some(material => material.name === 'Terrace_Aged_Gold' && material.metallic > .7 && material.roughnessMap), 'Gold must retain its metal and roughness textures');
-  assert.ok(craftsmanship.plankRoughness.every(mean => mean > .35 && mean < .41),
-    'The decoded terrace floor texture must keep its satin roughness');
-  assert.ok(floor.materials.some(material => material.textured && material.clearcoat === 0.42), 'The match floor must use textured copper-finish planks');
-  assert.equal(match.clearAlpha, 1);
-  assert.ok(Math.abs((match.boardBounds.max[0] - match.boardBounds.min[0]) / cm - 33) < .01, 'Actual loaded board width must establish the physical room scale');
-  assert.equal(match.projection, 'perspective');
-  assertMatchCamera(match, 'match environment');
-  assert.equal(environment.asset, '/models/environment/terrace.glb');
-  for (const source of recipe.lanterns) {
-    assert.equal(mesh(source.name).intersectsCameraFrustum, false, 'Perimeter lanterns must remain outside the fixed gameplay view');
-  }
-  const reflectedFloor = await page.evaluate(() => window.matchPreview.sampleFloor());
-  const warm = await page.evaluate(() => { window.matchPreview.setFloorReflectionEnabled(false); return window.matchPreview.sampleFloor(); });
-  const [eyeX, eyeY, eyeZ] = match.camera.position;
-  const shojiBounds = environment.meshes.filter(mesh => mesh.name.startsWith('Terrace_Shoji_')).map(mesh => mesh.bounds);
-  const shojiReflectionDeltas = reflectedFloor.flatMap(({ world: [x, y, z], rgba }, index) => {
-    if (x >= -11.5 || z >= -5) return [];
-    const hitsShoji = shojiBounds.some(({ min, max }) => {
-      const step = (max[0] - x) / (x - eyeX);
-      const height = y + (eyeY - y) * step;
-      const depth = z + (z - eyeZ) * step;
-      return step > 0 && height >= min[1] && height <= max[1] && depth >= min[2] && depth <= max[2];
-    });
-    return hitsShoji ? [rgba[1] - warm[index].rgba[1]] : [];
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
   });
-  const shojiReflectionPeak = Math.max(0, ...shojiReflectionDeltas);
-  const unlit = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(false); return window.matchPreview.sampleFloor(); });
-  const warmFloor = warm.filter((probe, index) => { const red = probe.rgba[0] - unlit[index].rgba[0]; const blue = probe.rgba[2] - unlit[index].rgba[2]; return red > 3 && red > blue; });
-  const unlitDiffuse = await page.evaluate(() => { window.matchPreview.setFloorSpecularEnabled(false); return window.matchPreview.sampleFloor(); });
-  const diffuseOnly = await page.evaluate(() => { window.matchPreview.setWarmLightsEnabled(true); return window.matchPreview.sampleFloor(); });
-  const interactions = warmSpecularDeltas(warm, unlit, diffuseOnly, unlitDiffuse);
-  const warmSpecular = warm.map(({ world }, index) => ({ world, delta: interactions[index] }))
-    .filter(({ delta: [red, , blue] }) => red > 2 && red > blue);
-  const leftWarmSpecular = warmSpecular.filter(({ world: [x, , z] }) => x < -9 && z > -1 && z < 4);
-  const rightWarmSpecular = warmSpecular.filter(({ world: [x, , z] }) => x > 10 && z > -7 && z < -3);
-  const warmSpecularPeaks = [leftWarmSpecular, rightWarmSpecular].map(probes => Math.max(0, ...probes.map(({ delta: [red] }) => red)));
-  assert.ok(warmFloor.length > 2, 'Warm room lights must remain visible on the match floor');
-  assert.ok(warmSpecularPeaks.every(peak => peak > 20), 'Warm room lights must produce visible specular highlights on both sides of the match floor');
-  assert.ok(shojiReflectionPeak > 12, 'Shoji paper must brighten the reflected floor at the upper left, away from the spotlight lanterns');
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
+  assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
+
+  const playback = await page.evaluate(() => [0, 0.25, 0.5, 0.75, 1].map(progress => {
+    window.matchPreview.intro.seek(progress);
+    return window.matchPreview.snapshot();
+  }));
+  const { environment } = playback[0];
+  const closeTo = (actual, expected, label, tolerance = 0.002) => assert.ok(Math.abs(actual - expected) < tolerance,
+    `${label}: expected ${expected}, got ${actual}`);
+  assert.equal(environment.asset, '/models/environment/sanctuary.glb');
+  assert.deepEqual(environment.tiers.map(tier => tier.name),
+    ['Sanctuary_Tier_01', 'Sanctuary_Tier_02', 'Sanctuary_Tier_03', 'Sanctuary_Tier_04']);
+  const sizes = [4.5, 3.58, 2.66, 1.74];
+  const heights = [0.3, 0.2, 0.2, 0.2];
+  let elevation = 0;
+  for (const [index, { min, max }] of environment.tiers.entries()) {
+    closeTo(max[0] - min[0], sizes[index], `Tier ${index + 1} width`, 0.025);
+    closeTo(max[2] - min[2], sizes[index], `Tier ${index + 1} depth`, 0.025);
+    closeTo(min[1], elevation, `Tier ${index + 1} bottom`);
+    elevation += heights[index];
+    closeTo(max[1], elevation, `Tier ${index + 1} top`);
+  }
+  closeTo((environment.supportY - environment.groundY) / environment.metersToWorld, 0.9, 'Support above the cave floor');
+  assert.ok(environment.daylight[1] > environment.supportY + environment.metersToWorld * 3, 'Daylight comes from the overhead opening');
+
+  for (const snapshot of playback) {
+    assert.ok(snapshot.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1),
+      `The game set stays visible at intro progress ${snapshot.intro.progress}`);
+  }
+  assert.equal(playback[0].environment.shaftsVisible, true);
+  assert.equal(playback.at(-1).environment.shaftsVisible, false);
+  const canvas = await page.locator('canvas').boundingBox();
+  assertGameFraming(playback.at(-1), { left: canvas.x, top: canvas.y }, 'sanctuary match');
+
+  const opening = await page.evaluate(() => new Promise(resolve => {
+    window.matchPreview.intro.seek(0);
+    requestAnimationFrame(() => {
+      const canvas = document.querySelector('canvas');
+      const rect = canvas.getBoundingClientRect();
+      const { width, height } = canvas;
+      const gl = canvas.getContext('webgl2');
+      const board = window.matchPreview.snapshot().interactionSurfaces.find(surface => surface.name === 'board-playing-plane');
+      const x = board.polygon.reduce((sum, point) => sum + point[0], 0) / 4;
+      const y = board.polygon.reduce((sum, point) => sum + point[1], 0) / 4;
+      const boardPixels = new Uint8Array(5 * 5 * 4);
+      gl.readPixels(Math.floor((x - rect.left) * width / rect.width) - 2,
+        Math.floor((rect.bottom - y) * height / rect.height) - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, boardPixels);
+      let warmPixels = 0;
+      for (let i = 0; i < boardPixels.length; i += 4) {
+        if (boardPixels[i] > 100 && boardPixels[i] - boardPixels[i + 2] > 20) warmPixels++;
+      }
+      const skyWidth = Math.floor(width * 0.5);
+      const skyHeight = Math.floor(height * 0.13);
+      const skyPixels = new Uint8Array(skyWidth * skyHeight * 4);
+      gl.readPixels(Math.floor(width * 0.25), height - skyHeight, skyWidth, skyHeight, gl.RGBA, gl.UNSIGNED_BYTE, skyPixels);
+      let sky = 0;
+      for (let i = 0; i < skyPixels.length; i += 4) {
+        if (skyPixels[i] > 195 && skyPixels[i + 1] > 195 && skyPixels[i + 2] > 195) sky++;
+      }
+      const sample = new Uint8Array(8 * 8 * 4);
+      const neutralStone = [[0.25, 0.13], [0.12, 0.48], [0.76, 0.60]].map(([x, y]) => {
+        gl.readPixels(Math.floor(width * x), Math.floor(height * y), 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+        let gray = 0;
+        for (let i = 0; i < sample.length; i += 4) {
+          const low = Math.min(sample[i], sample[i + 1], sample[i + 2]);
+          const high = Math.max(sample[i], sample[i + 1], sample[i + 2]);
+          if (low > 12 && high < 140 && high - low <= 3) gray++;
+        }
+        return gray;
+      });
+      resolve({ warmPixels, skyFraction: sky / (skyWidth * skyHeight), neutralStone });
+    });
+  }));
+  assert.ok(opening.warmPixels >= 12, `The opening frame visibly contains the wooden board: ${opening.warmPixels}`);
+  assert.ok(opening.skyFraction > 0.025, `Exterior daylight is visible through the opening: ${opening.skyFraction}`);
+  assert.ok(opening.neutralStone.every(count => count >= 48),
+    `Floor, pier and wall samples should read as dark neutral gray: ${opening.neutralStone}`);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, floorProbes: warm.length, warmFloorProbes: warmFloor.length, warmSpecularPeaks, shojiReflectionPeak }));
+  console.log(JSON.stringify({ ok: true, asset: environment.asset, tierWidthsMeters: sizes, tierHeightsMeters: heights, introFraming: true }));
 } finally {
   await browser?.close();
   await server.close();

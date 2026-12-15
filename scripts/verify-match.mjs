@@ -18,6 +18,39 @@ const layouts = {
 };
 const requested = process.argv[2]?.replace('--layout=', '');
 assert.ok(!requested || Object.hasOwn(layouts, requested));
+
+async function assertMoveLightAppearance(page, before, after) {
+  const { destinations, boardCorner } = await page.evaluate(async ([beforePng, afterPng]) => {
+    async function decode(png) {
+      const response = await fetch(`data:image/png;base64,${png}`);
+      return createImageBitmap(await response.blob());
+    }
+
+    const [unselected, selected] = await Promise.all([decode(beforePng), decode(afterPng)]);
+    const { width, height } = unselected;
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+
+    function brightness(image, x, y, halfWidth, halfHeight) {
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(
+        (x - halfWidth) * width, (y - halfHeight) * height, 2 * halfWidth * width, 2 * halfHeight * height,
+      );
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2];
+      return sum / (data.length / 4 * 3);
+    }
+
+    const gain = (...region) => brightness(selected, ...region) - brightness(unselected, ...region);
+    return {
+      destinations: [.255, .350, .445, .540].map(y => gain(.50, y, .022, .030)),
+      boardCorner: gain(.28, .825, .060, .110),
+    };
+  }, [before.toString('base64'), after.toString('base64')]);
+
+  assert.ok(boardCorner < 6, `Selecting 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
+  assert.ok(destinations.every(gain => gain > 20), `All four destinations must glow. Brightness increases were ${destinations.map(gain => gain.toFixed(1))}`);
+}
+
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
@@ -160,7 +193,9 @@ try {
     const profile = manifest.shapeProfiles.Pawn;
     point.y += (profile.baseThickness + profile.tipThickness) / 2;
     point.project(camera);
-    await page.locator('canvas').click({ position: { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 } });
+    const boardCanvas = page.locator('canvas');
+    const before = label === 'desktop' ? await boardCanvas.screenshot() : null;
+    await boardCanvas.click({ position: { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 } });
     const picked = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(picked.selected?.index, pawn.index);
     assert.deepEqual(picked.moveLights, [
@@ -172,7 +207,8 @@ try {
     await page.waitForFunction(() => window.matchProjectionSamplers > 0);
     const samplers = await page.evaluate(() => window.matchProjectionSamplers);
     assert.ok(samplers <= 16, `${label}: the projected board must fit in 16 texture units, got ${samplers}`);
-    await page.locator('canvas').click({ position: { x: 5, y: 5 } });
+    if (before) await assertMoveLightAppearance(page, before, await boardCanvas.screenshot());
+    await boardCanvas.click({ position: { x: 5, y: 5 } });
     const cleared = await page.evaluate(() => window.matchPreview.snapshot());
     assert.equal(cleared.selected, null);
     assert.deepEqual(cleared.moveLights, [], `${label}: clearing selection removes the destination lights`);
@@ -208,7 +244,7 @@ try {
   assert.equal(await page.locator('#match-status').textContent(), '投了しました');
   assert.equal(await page.locator('#match-status').evaluate(node => node === document.activeElement), true);
   assert.deepEqual(errors, []);
-  await page.route('**/terrace.glb', route => route.abort());
+  await page.route('**/sanctuary.glb', route => route.abort());
   await page.reload();
   await page.locator('[role=alert]').waitFor();
   assert.equal(await page.locator('#resign').isEnabled(), false);

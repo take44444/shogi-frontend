@@ -7,11 +7,15 @@ Blender 5.3を使用します。コマンドはリポジトリのルートで実
 保存済みの `Shogi_Asset_Studio` シーンを開き、Object Modeで内蔵の `export_blockout.py` を実行します。
 `setup_scene.py` は空のBlenderファイルで実行します。既存シーンへ重ねて実行できません。
 
-露台を再生成する場合は、ファクトリー設定で起動します。
+対局ページの「縦穴の聖所」は、`sanctuary/sanctuary.blend` で編集できます。
+生成スクリプトから編集用ファイルとブラウザー用の GLB を作り直す場合は、次のコマンドを実行します。
 
 ```sh
-blender --background --factory-startup --python-exit-code 1 --python assets-src/blender/terrace/generate.py
+blender --background --factory-startup --python-exit-code 1 --python assets-src/blender/sanctuary/generate.py
 ```
+
+寸法はメートルで、石台の最上段が盤と駒台の設置面、`Sanctuary_Daylight` が日差しの起点です。
+石材のテクスチャは `sanctuary/textures/` に含まれています。 [素材とライセンス](sanctuary/README.md)
 
 一字駒を再生成する場合は、盤の編集ファイルを開いて実行します。
 字形は駒の表面の色テクスチャに焼き込みます。
@@ -25,6 +29,5 @@ blender --background assets-src/blender/shogi-assets.blend --python-exit-code 1 
 
 ```sh
 blender --background assets-src/blender/shogi-assets.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
-blender --background assets-src/blender/terrace/terrace.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
 blender --background assets-src/blender/pieces/ichiji/ichiji.blend --python-exit-code 1 --python assets-src/blender/rebake_wood.py
 ```

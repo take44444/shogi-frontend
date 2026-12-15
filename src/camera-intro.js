@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 
-export function createCameraIntro(camera, finalPose, onUpdate, onChange = () => {}) {
+export function createCameraIntro(camera, initialPose, finalPose, onUpdate, onChange = () => {}) {
   const timeline = { status: 'paused', progress: 0, duration: 4500 };
-  const initial = new THREE.PerspectiveCamera(47);
-  initial.position.set(8, 24, 38);
-  initial.lookAt(8, 15, -35);
+  const finalFocus = new THREE.Vector3(0, 0, -finalPose.position.length())
+    .applyQuaternion(finalPose.quaternion)
+    .add(finalPose.position);
+  const focus = new THREE.Vector3();
   let frame = null;
   let lastTime = null;
   let resumeWhenVisible = false;
@@ -19,14 +20,14 @@ export function createCameraIntro(camera, finalPose, onUpdate, onChange = () => 
       camera.fov = finalPose.fov;
       camera.zoom = finalPose.zoom;
     } else {
-      camera.position.lerpVectors(initial.position, finalPose.position, eased);
-      camera.quaternion.slerpQuaternions(initial.quaternion, finalPose.quaternion, eased);
-      camera.fov = THREE.MathUtils.lerp(initial.fov, finalPose.fov, eased);
+      camera.position.lerpVectors(initialPose.position, finalPose.position, eased);
+      camera.lookAt(focus.lerpVectors(initialPose.focus, finalFocus, eased));
+      camera.fov = THREE.MathUtils.lerp(initialPose.fov, finalPose.fov, eased);
       camera.zoom = finalPose.zoom;
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    onUpdate();
+    onUpdate(t);
     onChange(snapshot());
   }
   function stop() {

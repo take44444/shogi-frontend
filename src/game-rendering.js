@@ -5,6 +5,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { MOVE_LIGHT_LAYER } from './move-light.js';
+import { SANCTUARY_LIGHT_LAYER } from './sanctuary-environment.js';
 
 const WORLD_COLOR = [0.82, 0.63, 0.45].map(value => value * 0.34);
 const DISKS = [
@@ -19,6 +20,7 @@ class GameGTAOPass extends GTAOPass {
     const { layers } = this.camera;
     const mask = layers.mask;
     layers.disable(MOVE_LIGHT_LAYER);
+    layers.disable(SANCTUARY_LIGHT_LAYER);
     try {
       super.render(...args);
     } finally {
@@ -27,7 +29,7 @@ class GameGTAOPass extends GTAOPass {
   }
 }
 
-export function createGameRendering(renderer, scene, camera, roots, floorReflection) {
+export function createGameRendering(renderer, scene, camera, roots) {
   const worldColor = WORLD_COLOR;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -78,6 +80,10 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
     }
   }
   scene.add(lights);
+  const shadowLights = [];
+  scene.traverse(object => {
+    if (object.isLight && object.castShadow) shadowLights.push(object);
+  });
   for (const root of roots) root.traverse(object => {
     if (!object.isMesh) return;
     object.castShadow = !object.name.startsWith('Board_Grid_');
@@ -88,37 +94,68 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   camera.layers.enable(MOVE_LIGHT_LAYER);
+  camera.layers.enable(SANCTUARY_LIGHT_LAYER);
   composer.addPass(new RenderPass(scene, camera));
   const gtao = new GameGTAOPass(scene, camera, 1, 1, undefined, AO, { radius: AO.denoiseRadius, samples: AO.denoiseSamples });
   gtao.blendIntensity = AO.blendIntensity;
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
+  const bloomUvBounds = new THREE.Vector4();
+  const projectedCorner = new THREE.Vector3();
   let bloom;
 
+  function updateBloomBounds({ min, max }) {
+    camera.updateWorldMatrix(true, false);
+    bloomUvBounds.set(Infinity, Infinity, -Infinity, -Infinity);
+    for (let corner = 0; corner < 8; corner++) {
+      projectedCorner.set(
+        (corner & 1) ? max.x : min.x,
+        (corner & 2) ? max.y : min.y,
+        (corner & 4) ? max.z : min.z,
+      ).project(camera);
+      bloomUvBounds.x = Math.min(bloomUvBounds.x, projectedCorner.x);
+      bloomUvBounds.y = Math.min(bloomUvBounds.y, projectedCorner.y);
+      bloomUvBounds.z = Math.max(bloomUvBounds.z, projectedCorner.x);
+      bloomUvBounds.w = Math.max(bloomUvBounds.w, projectedCorner.y);
+    }
+    bloomUvBounds.multiplyScalar(0.5).addScalar(0.5);
+  }
+
   return {
-    render({ updateShadows = true, updateMoveLightShadow = false, bloomStrength = 0 } = {}) {
+    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1 } = {}) {
+      const bloomStrength = moveLightBloom?.strength ?? 0;
       if (bloomStrength && !bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
+        const highPass = bloom.materialHighPassFilter;
+        highPass.uniforms.moveLightUvBounds = { value: bloomUvBounds };
+        highPass.fragmentShader = highPass.fragmentShader.replace('void main() {', `
+          uniform vec4 moveLightUvBounds;
+
+          void main() {
+            if (any(lessThan(vUv, moveLightUvBounds.xy)) || any(greaterThan(vUv, moveLightUvBounds.zw))) {
+              gl_FragColor = vec4(0.0);
+              return;
+            }
+        `);
         composer.insertPass(bloom, composer.passes.length - 1);
       }
       if (bloom) {
         bloom.enabled = bloomStrength > 0;
         bloom.strength = bloomStrength;
+        if (bloom.enabled) updateBloomBounds(moveLightBloom.bounds);
       }
+      gtao.gtaoMaterial.uniforms.radius.value = AO.radius * ambientOcclusionScale;
+      gtao.gtaoMaterial.uniforms.thickness.value = AO.thickness * ambientOcclusionScale;
       scene.updateMatrixWorld(true);
       if (updateShadows) {
-        for (const light of lights.children) {
-          if (light.castShadow) light.shadow.needsUpdate = true;
-        }
+        for (const light of shadowLights) light.shadow.needsUpdate = true;
       }
       renderer.shadowMap.needsUpdate = updateShadows || updateMoveLightShadow;
-      floorReflection?.render(renderer, scene, camera);
       composer.render();
     },
     setSize(width, height, pixelRatio = 1) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
-      floorReflection?.setSize(width * pixelRatio, height * pixelRatio);
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
     },
@@ -145,7 +182,6 @@ export function createGameRendering(renderer, scene, camera, roots, floorReflect
       };
     },
     dispose() {
-      floorReflection?.dispose();
       lights.removeFromParent();
       lights.children.forEach(light => { if (light.isLight) light.dispose(); });
       scene.environment = null;

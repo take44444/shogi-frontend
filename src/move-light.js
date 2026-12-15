@@ -7,6 +7,7 @@ const GOLD = new THREE.Color(0xffb350);
 const VERMILION = new THREE.Color(0xff6849);
 const HEIGHT = 2.55;
 const RADIUS = 0.50;
+const BEAM_BASE_Y = 0.035;
 const PROJECTOR_HEIGHT = 11;
 const PROJECTOR_RESOLUTION = 1024;
 const PROJECTOR_SCALE = PROJECTOR_HEIGHT / HEIGHT;
@@ -26,6 +27,7 @@ export function createMoveLights(renderer, scene) {
   const goboCamera = new THREE.OrthographicCamera();
   const footprint = new THREE.Box2();
   const goboPoint = new THREE.Vector2();
+  const bloom = { strength: 0, bounds: new THREE.Box3() };
 
   const light = new THREE.SpotLight(0xffffff, 0, 4.5 * PROJECTOR_SCALE, Math.PI / 4, 0.06);
   light.visible = false;
@@ -147,7 +149,7 @@ export function createMoveLights(renderer, scene) {
     goboScene.add(pattern);
 
     const beam = new THREE.Mesh(beamGeometry, beamMaterial.clone());
-    beam.position.y = 0.035;
+    beam.position.y = BEAM_BASE_Y;
     beam.layers.set(MOVE_LIGHT_LAYER);
 
     const dust = new THREE.InstancedMesh(dustGeometry, dustMaterial.clone(), PARTICLES);
@@ -165,14 +167,15 @@ export function createMoveLights(renderer, scene) {
   let activeSlots = 0;
   let elapsed = 0;
   let previousFrame = null;
-  let bloomStrength = 0;
 
   return {
+    bloom,
     aim(squares, selection) {
       activeSlots = squares.length;
       elapsed = 0;
       previousFrame = null;
-      bloomStrength = 0;
+      bloom.strength = 0;
+      bloom.bounds.makeEmpty();
       light.visible = activeSlots > 0;
       light.intensity = 0;
       light.castShadow = squares.some(square => square.capture);
@@ -199,6 +202,8 @@ export function createMoveLights(renderer, scene) {
         slots[index].pattern.visible = false;
       }
       if (light.visible) {
+        bloom.bounds.min.set(footprint.min.x - RADIUS, 0, -footprint.max.y - RADIUS);
+        bloom.bounds.max.set(footprint.max.x + RADIUS, BEAM_BASE_Y + HEIGHT, -footprint.min.y + RADIUS);
         const center = footprint.getCenter(goboPoint);
         light.position.set(center.x, PROJECTOR_HEIGHT, -center.y);
         light.target.position.set(center.x, 0, -center.y);
@@ -212,7 +217,6 @@ export function createMoveLights(renderer, scene) {
         goboCamera.updateProjectionMatrix();
       }
     },
-    get bloomStrength() { return bloomStrength; },
     get needsShadowUpdate() { return light.visible && light.shadow.needsUpdate; },
     animate(now, reducedMotion) {
       if (reducedMotion) previousFrame = null;
@@ -228,7 +232,7 @@ export function createMoveLights(renderer, scene) {
       const breath = reducedMotion ? 1 : 0.95 + 0.07 * Math.sin(moment * 1.8);
       const rotation = (moment * ROTATION_SPEED) % (2 * Math.PI);
 
-      bloomStrength = 0;
+      bloom.strength = 0;
       for (let index = 0; index < activeSlots; index++) {
         const slot = slots[index];
         const age = reducedMotion ? 1.25 : Math.max(0, elapsed - slot.delay);
@@ -241,7 +245,7 @@ export function createMoveLights(renderer, scene) {
         slot.beamUniforms.moment.value = moment;
         slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.61);
         slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.60);
-        bloomStrength = Math.max(bloomStrength, 0.84 * appearing);
+        bloom.strength = Math.max(bloom.strength, 0.84 * appearing);
       }
       const previousTarget = renderer.getRenderTarget();
       renderer.setRenderTarget(gobo);
