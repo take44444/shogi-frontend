@@ -182,6 +182,40 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .resign:hover:enabled { color: var(--resign-copper-text); background: var(--resign-copper); border-color: var(--resign-copper-edge); }
 .resign:active:enabled { transform: translateY(1px); }
 
+.match-readiness {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.5vw, 15px);
+  pointer-events: none;
+}
+.match-readiness:has(p:not(:empty)) {
+  padding: 9px 16px 10px;
+  border-top: 1px solid #ab8c5e;
+  background: var(--match-stone);
+  box-shadow: 0 8px 28px #000b, inset 0 0 0 3px #0d0c0a8c, inset 0 0 0 4px #aa8b6038;
+  color: #fff1dc;
+  font-size: clamp(14px, 1.43vw, 20px);
+  font-weight: 690;
+  letter-spacing: .045em;
+  line-height: 1.4;
+  text-align: center;
+}
+.readiness-signal {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  color: #f6d49a;
+}
+.readiness-signal::before, .readiness-signal::after { content: ''; transform: rotate(45deg); }
+.readiness-signal::before { width: 55%; height: 55%; background: currentColor; box-shadow: 0 0 9px #d7ab6c7a; }
+.readiness-signal::after { position: absolute; inset: 0; border: 1px solid currentColor; opacity: .52; }
+
 #loading {
   position: absolute;
   z-index: 10;
@@ -293,7 +327,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 
 @media (prefers-reduced-motion: no-preference) {
   .loading-track::before { animation: loading-sweep 1.9s ease-in-out infinite alternate; }
+  .readiness-signal::after { animation: readiness-pulse 1.9s ease-in-out infinite; }
   .resign-dialog[open] { animation: resign-dialog-enter .19s ease-out; }
 }
 @keyframes loading-sweep { from { transform: translateX(-65%); } to { transform: translateX(65%); } }
+@keyframes readiness-pulse { 50% { opacity: .14; transform: rotate(45deg) scale(1.22); } }
 @keyframes resign-dialog-enter { from { opacity: .1; scale: .985; } to { opacity: 1; scale: 1; } }

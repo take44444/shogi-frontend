@@ -4,7 +4,7 @@
 <body>
 <main aria-label="対局画面">
   <div class="stage-shell"><div class="match-surface" inert>
-    <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
+    <div id="viewport" inert><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
     <div class="match-stage">
       <section class="player-card local" data-side="sente" aria-label="先手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>
@@ -59,6 +59,10 @@
         <span>投了</span>
       </button>
       <button id="skip-intro" hidden>導入をスキップ</button>
+    </div>
+    <div class="match-readiness">
+      <span class="readiness-signal" aria-hidden="true" hidden></span>
+      <p role="status"></p>
     </div>
   </div>
     <div id="loading">

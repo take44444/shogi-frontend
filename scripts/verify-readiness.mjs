@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const ticketId = 'ca836d0c-7ca5-4dfc-a946-43463577eca4';
+const gameId = 'f122a0c0-2c03-4ae2-8ba9-4e4901c6569f';
+const readyPath = `/matchmaking/tickets/${ticketId}/ready`;
+const currentPath = '/matchmaking/me';
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+await server.listen();
+let browser;
+
+try {
+  browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(120000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const matched = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'matched', ready: true };
+  let deadline;
+  let ticketState = 'matched';
+  let confirms = 0;
+  let polls = 0;
+
+  await page.route(`**${readyPath}`, async route => {
+    assert.equal(route.request().method(), 'POST');
+    confirms += 1;
+    if (confirms === 1) return route.fulfill({ status: 503 });
+    if (ticketState === 'voided') return route.fulfill({ json: { ticket_id: ticketId, state: 'voided', pool: 'ten_minute_30' } });
+    deadline = Date.now() + 15000;
+    return route.fulfill({ json: { ...matched, ready_deadline: deadline } });
+  });
+  await page.route(`**${currentPath}`, async route => {
+    assert.equal(route.request().method(), 'GET');
+    polls += 1;
+    const ticket = ticketState === 'playing'
+      ? { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' }
+      : { ...matched, ready_deadline: deadline };
+    return route.fulfill({ json: { state: ticket.state, ticket } });
+  });
+
+  const matchUrl = new URL(server.resolvedUrls.local[0]);
+  matchUrl.searchParams.set('ticket_id', ticketId);
+  const name = '相手の準備を待っています';
+  const band = page.getByText(name, { exact: true });
+  const canvas = page.locator('canvas');
+  const resign = page.locator('#resign');
+  const initialTime = page.locator('[data-side=sente] [data-time]');
+  const geometry = () => Promise.all(
+    [canvas, page.locator('[data-side=sente]'), page.locator('[data-side=gote]')].map(node => node.boundingBox()),
+  );
+  await page.goto(matchUrl.href);
+  await page.waitForFunction(() => window.matchPreview);
+  await page.evaluate(() => window.matchPreview.intro.seek(0));
+  assert.equal(await band.isVisible(), false);
+  assert.equal(confirms, 0);
+
+  const firstPoll = page.waitForResponse(response => new URL(response.url()).pathname === currentPath);
+  await page.locator('#skip-intro').press('Enter');
+  await band.waitFor();
+  await firstPoll;
+  assert.equal(confirms, 2);
+  assert.equal(await initialTime.textContent(), '10:00');
+  assert.equal(await resign.isEnabled(), false);
+  assert.equal(await canvas.evaluate(node => !!node.closest('[inert]')), true);
+  assert.equal(await page.locator('[data-side=sente] .player-turn').isVisible(), false);
+
+  const desktopLayout = await geometry();
+  const [desktopBoard] = desktopLayout;
+  let bounds = await band.boundingBox();
+  assert.ok(bounds.y >= desktopBoard.y && bounds.y + bounds.height <= desktopBoard.y + desktopBoard.height);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
+  const portraitLayout = await geometry();
+  const [portraitBoard] = portraitLayout;
+  bounds = await band.boundingBox();
+  assert.ok(bounds.y >= portraitBoard.y && bounds.y + bounds.height <= portraitBoard.y + portraitBoard.height);
+  assert.ok(bounds.width > 160);
+
+  ticketState = 'playing';
+  await band.waitFor({ state: 'hidden' });
+  assert.equal(await resign.isEnabled(), true);
+  assert.equal(await canvas.evaluate(node => !!node.closest('[inert]')), false);
+  assert.equal(await page.locator('[data-side=sente] .player-turn').isVisible(), true);
+  assert.deepEqual(await geometry(), portraitLayout);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
+  assert.deepEqual(await geometry(), desktopLayout);
+  await page.waitForFunction(() => document.querySelector('[data-side=sente] [data-time]').textContent !== '10:00');
+
+  const pollsAtStart = polls;
+  ticketState = 'voided';
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.getByText('対局を開始できませんでした', { exact: false }).waitFor();
+  assert.equal(await band.isVisible(), false);
+  assert.equal(await resign.isEnabled(), false);
+  assert.equal(await initialTime.textContent(), '10:00');
+  assert.equal(polls, pollsAtStart);
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, voided: true }));
+} finally {
+  await browser?.close();
+  await server.close();
+}
