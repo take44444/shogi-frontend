@@ -96,7 +96,7 @@ export async function createGameScene(canvas, onIntroChange) {
     rendering.render({
       updateShadows: shadowsDirty,
       updateMoveLightShadow: moveLightEffect?.needsShadowUpdate,
-      bloomStrength: moveLightEffect?.bloomStrength,
+      moveLightBloom: moveLightEffect?.bloom,
       ambientOcclusionScale,
     });
     shadowsDirty = false;

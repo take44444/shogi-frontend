@@ -100,17 +100,49 @@ export function createGameRendering(renderer, scene, camera, roots) {
   gtao.blendIntensity = AO.blendIntensity;
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
+  const bloomUvBounds = new THREE.Vector4();
+  const projectedCorner = new THREE.Vector3();
   let bloom;
 
+  function updateBloomBounds({ min, max }) {
+    camera.updateWorldMatrix(true, false);
+    bloomUvBounds.set(Infinity, Infinity, -Infinity, -Infinity);
+    for (let corner = 0; corner < 8; corner++) {
+      projectedCorner.set(
+        (corner & 1) ? max.x : min.x,
+        (corner & 2) ? max.y : min.y,
+        (corner & 4) ? max.z : min.z,
+      ).project(camera);
+      bloomUvBounds.x = Math.min(bloomUvBounds.x, projectedCorner.x);
+      bloomUvBounds.y = Math.min(bloomUvBounds.y, projectedCorner.y);
+      bloomUvBounds.z = Math.max(bloomUvBounds.z, projectedCorner.x);
+      bloomUvBounds.w = Math.max(bloomUvBounds.w, projectedCorner.y);
+    }
+    bloomUvBounds.multiplyScalar(0.5).addScalar(0.5);
+  }
+
   return {
-    render({ updateShadows = true, updateMoveLightShadow = false, bloomStrength = 0, ambientOcclusionScale = 1 } = {}) {
+    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1 } = {}) {
+      const bloomStrength = moveLightBloom?.strength ?? 0;
       if (bloomStrength && !bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
+        const highPass = bloom.materialHighPassFilter;
+        highPass.uniforms.moveLightUvBounds = { value: bloomUvBounds };
+        highPass.fragmentShader = highPass.fragmentShader.replace('void main() {', `
+          uniform vec4 moveLightUvBounds;
+
+          void main() {
+            if (any(lessThan(vUv, moveLightUvBounds.xy)) || any(greaterThan(vUv, moveLightUvBounds.zw))) {
+              gl_FragColor = vec4(0.0);
+              return;
+            }
+        `);
         composer.insertPass(bloom, composer.passes.length - 1);
       }
       if (bloom) {
         bloom.enabled = bloomStrength > 0;
         bloom.strength = bloomStrength;
+        if (bloom.enabled) updateBloomBounds(moveLightBloom.bounds);
       }
       gtao.gtaoMaterial.uniforms.radius.value = AO.radius * ambientOcclusionScale;
       gtao.gtaoMaterial.uniforms.thickness.value = AO.thickness * ambientOcclusionScale;
