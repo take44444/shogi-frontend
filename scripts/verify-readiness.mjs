@@ -17,6 +17,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const matched = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'matched', ready: true };
+  const playing = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' };
   let deadline;
   let ticketState = 'matched';
   let confirms = 0;
@@ -27,6 +28,7 @@ try {
     confirms += 1;
     if (confirms === 1) return route.fulfill({ status: 503 });
     if (ticketState === 'voided') return route.fulfill({ json: { ticket_id: ticketId, state: 'voided', pool: 'ten_minute_30' } });
+    if (ticketState === 'playing') return route.fulfill({ json: playing });
     deadline = Date.now() + 15000;
     return route.fulfill({ json: { ...matched, ready_deadline: deadline } });
   });
@@ -34,7 +36,7 @@ try {
     assert.equal(route.request().method(), 'GET');
     polls += 1;
     const ticket = ticketState === 'playing'
-      ? { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' }
+      ? playing
       : { ...matched, ready_deadline: deadline };
     return route.fulfill({ json: { state: ticket.state, ticket } });
   });
@@ -43,6 +45,7 @@ try {
   matchUrl.searchParams.set('ticket_id', ticketId);
   const name = '相手の準備を待っています';
   const band = page.getByText(name, { exact: true });
+  const start = page.getByRole('status').filter({ hasText: /^対局開始$/ });
   const canvas = page.locator('canvas');
   const resign = page.locator('#resign');
   const initialTime = page.locator('[data-side=sente] [data-time]');
@@ -59,6 +62,7 @@ try {
   await page.locator('#skip-intro').press('Enter');
   await band.waitFor();
   await firstPoll;
+  assert.equal(await start.isVisible(), false);
   assert.equal(confirms, 2);
   assert.equal(await initialTime.textContent(), '10:00');
   assert.equal(await resign.isEnabled(), false);
@@ -78,11 +82,15 @@ try {
   assert.ok(bounds.width > 160);
 
   ticketState = 'playing';
+  await start.waitFor();
+  const startBounds = await start.boundingBox();
+  assert.ok(Math.abs(startBounds.y + startBounds.height / 2 - portraitBoard.y - portraitBoard.height / 2) < 2);
   await band.waitFor({ state: 'hidden' });
   assert.equal(await resign.isEnabled(), true);
   assert.equal(await canvas.evaluate(node => !!node.closest('[inert]')), false);
   assert.equal(await page.locator('[data-side=sente] .player-turn').isVisible(), true);
   assert.deepEqual(await geometry(), portraitLayout);
+  await start.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
   assert.deepEqual(await geometry(), desktopLayout);
@@ -94,11 +102,19 @@ try {
   await page.reload();
   await page.getByText('対局を開始できませんでした', { exact: false }).waitFor();
   assert.equal(await band.isVisible(), false);
+  assert.equal(await start.isVisible(), false);
   assert.equal(await resign.isEnabled(), false);
   assert.equal(await initialTime.textContent(), '10:00');
   assert.equal(polls, pollsAtStart);
+
+  ticketState = 'playing';
+  await page.reload();
+  await start.waitFor();
+  assert.equal(await resign.isEnabled(), true);
+  assert.equal(polls, pollsAtStart);
+  await start.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, voided: true }));
+  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, startNotice: true, readyPostStartsMatch: true, voided: true }));
 } finally {
   await browser?.close();
   await server.close();
