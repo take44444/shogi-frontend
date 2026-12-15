@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY, approachBackZ, ceilingY, boardFocus }, finalPose, onUpdate, onChange = () => {}) {
   const apexTime = 4745;
-  const descentDuration = 1500;
+  const descentDuration = 1000;
   const apexProgress = 0.73;
   const timeline = { status: 'paused', progress: 0, duration: apexTime + descentDuration };
   const { lerp, smoothstep } = THREE.MathUtils;

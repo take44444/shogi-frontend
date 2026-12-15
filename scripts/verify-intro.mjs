@@ -37,7 +37,7 @@ async function verifyIntro() {
   const overheadTime = 4745;
   const descentDuration = first.intro.duration - overheadTime;
   const overheadProgress = overheadTime / first.intro.duration;
-  assert.ok(descentDuration >= 1400 && descentDuration <= 1600, 'The descent takes about one and a half seconds');
+  assert.ok(descentDuration >= 950 && descentDuration <= 1050, 'The descent takes about one second');
   assert.ok(first.depthOfField?.strength > 0);
 
   const seek = async progress => {
@@ -79,7 +79,7 @@ async function verifyIntro() {
   assert.ok(focusPoint.distanceTo(board) < .001, 'The lens focuses on the board from overhead');
   assert.ok(overhead.fitCorners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1), 'The overhead view reveals the whole game set');
 
-  const upperDescent = await seek(.8);
+  const upperDescent = await seek(.85);
   const settle = await seek(.9);
   const descent = new Line3(cameraPosition, new Vector3(...naturalEnd.camera.position));
   const settlePosition = new Vector3(...settle.camera.position);
