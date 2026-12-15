@@ -120,36 +120,44 @@ try {
         const cardBounds = boundsOf(card);
         const name = card.querySelector('[data-name]');
         const side = card.querySelector('.identity-side');
-        const frame = card.querySelector('.player-frame');
+        const turn = side.querySelector('.player-turn');
         const emblem = card.querySelector('[data-rank]');
         const rating = card.querySelector('.rating-value');
         const mount = card.querySelector('[data-character-slot]');
         const portrait = mount.querySelector('img');
         const timer = card.querySelector('[role=timer]');
+        const time = timer.querySelector('[data-time]');
+        const period = timer.querySelector('.period');
+        const track = timer.querySelector('.clock-track');
         const identityBounds = boundsOf(card.querySelector('.identity'));
         const emblemBounds = boundsOf(emblem);
         const ratingBounds = boundsOf(rating);
         const mountBounds = boundsOf(mount);
         const timerBounds = boundsOf(timer);
-        const expected = card.dataset.side === 'sente'
-          ? { tier: 'gold', division: 1, rank: 'ゴールド 1', character: 'koharu' }
-          : { tier: 'diamond', division: 2, rank: 'ダイヤモンド 2', character: 'ren' };
+        const isSente = card.dataset.side === 'sente';
+        const expected = isSente
+          ? { emblem: 'gold-1', rank: 'ゴールド 1', character: 'koharu' }
+          : { emblem: 'diamond-2', rank: 'ダイヤモンド 2', character: 'ren' };
+        const timerLabel = timer.getAttribute('aria-label');
         return {
           contained: [identityBounds, emblemBounds, ratingBounds, timerBounds].every(rect => inside(rect, cardBounds))
             && [cardBounds, mountBounds].every(rect => inside(rect, stage)),
-          grouped: mountBounds.right <= identityBounds.left && mountBounds.bottom <= emblemBounds.top
-            && identityBounds.bottom < emblemBounds.top && emblemBounds.right < ratingBounds.left
+          grouped: identityBounds.bottom < emblemBounds.top && emblemBounds.right < ratingBounds.left
             && Math.abs((emblemBounds.top + emblemBounds.bottom - ratingBounds.top - ratingBounds.bottom) / 2) < 12 * scale,
+          outwardPortrait: mountBounds.top < cardBounds.top && mountBounds.bottom < timerBounds.top
+            && (isSente
+              ? mountBounds.left >= Math.max(identityBounds.right, ratingBounds.right) && mountBounds.right > cardBounds.right
+              : mountBounds.right <= Math.min(identityBounds.left, emblemBounds.left) && mountBounds.left < cardBounds.left),
           clear: [cardBounds, mountBounds].every(rect => [...surfaces, button].every(area => separate(rect, area))),
           nameFits: name.scrollWidth <= name.clientWidth,
-          tierPairing: card.dataset.tier === expected.tier
-            && frame.getAttribute('src') === `/artwork/player-hud/frames/${expected.tier}.png`
-            && emblem.getAttribute('src') === `/artwork/player-hud/emblems/${expected.tier}-${expected.division}.png`,
-          loaded: frame.complete && frame.naturalWidth > 0 && emblem.complete && emblem.naturalWidth > 0,
-          accessible: frame.alt === '' && emblem.alt === expected.rank && name.title === name.textContent
+          rank: emblem.getAttribute('src') === `/artwork/player-hud/emblems/${expected.emblem}.png`
+            && emblem.complete && emblem.naturalWidth > 0 && emblem.alt === expected.rank
             && !card.innerText.includes(expected.rank),
-          sideLabel: side.textContent,
-          portrait: portrait?.getAttribute('src') === `/artwork/player-hud/characters/${expected.character}.webp`
+          accessibleName: name.title === name.textContent,
+          sideLabel: side.innerText.replace(/\s/g, ''),
+          turn: turn.textContent === '手番' && (boundsOf(turn).width > 0) === isSente
+            && timerLabel?.endsWith('、手番') === isSente,
+          portrait: portrait.getAttribute('src') === `/artwork/player-hud/characters/${expected.character}.webp`
             && portrait.complete && portrait.naturalWidth > 0 && portrait.alt === ''
             && mount.getAttribute('aria-hidden') === 'true'
             && [boundsOf(portrait).width, boundsOf(portrait).height].every(size => size > 0)
@@ -157,8 +165,11 @@ try {
           unavailableRating: rating.querySelector('[aria-hidden=true]')?.textContent === '—'
             && rating.querySelector('.visually-hidden')?.textContent === '未取得',
           independentTimer: timerBounds.top > Math.max(emblemBounds.bottom, ratingBounds.bottom)
-            && boundsOf(timer.querySelector('.clock-track')).width > 0 && !!timer.getAttribute('aria-label'),
-          shadowlessText: [side, name, rating, timer.querySelector('[data-time]'), timer.querySelector('.period')].every(node => getComputedStyle(node).textShadow === 'none'),
+            && boundsOf(time).right < boundsOf(period).left
+            && boundsOf(track).top > Math.max(boundsOf(time).bottom, boundsOf(period).bottom)
+            && boundsOf(track).width > 0 && period.textContent === '秒読み 30″'
+            && !!timerLabel,
+          shadowlessText: [side, name, rating, time, period].every(node => getComputedStyle(node).textShadow === 'none'),
         };
       });
       return { buttonClear: surfaces.every(area => separate(button, area)), players };
@@ -167,7 +178,7 @@ try {
     assert.equal(hud.players.length, 2);
     for (const [index, { sideLabel, ...checks }] of hud.players.entries()) {
       for (const [property, passed] of Object.entries(checks)) assert.ok(passed, `${label}: player ${index} ${property}`);
-      assert.equal(sideLabel, index === 0 ? '先手 SENTE' : '後手 GOTE');
+      assert.equal(sideLabel, index === 0 ? '先手手番' : '後手');
     }
     for (const node of await page.locator('[data-name]').all()) {
       const longName = await node.evaluate(node => {
@@ -226,10 +237,10 @@ try {
     assert.deepEqual(cleared.moveLights, [], `${label}: clearing selection removes the destination lights`);
   }
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
-  for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), false);
+  for (const item of await page.locator('.player-card, [data-character-slot]').all()) assert.equal(await item.isVisible(), false);
   assert.equal(await page.locator('#resign').isEnabled(), false);
   await page.locator('#skip-intro').click();
-  for (const card of await page.locator('.player-card').all()) assert.equal(await card.isVisible(), true);
+  for (const item of await page.locator('.player-card, [data-character-slot]').all()) assert.equal(await item.isVisible(), true);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   const localClock = page.locator('.local [data-time]');
   const gaugeRatio = side => page.locator(`[data-side=${side}] .clock-progress`).evaluate(gauge =>

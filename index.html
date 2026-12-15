@@ -6,13 +6,13 @@
   <div class="stage-shell"><div class="match-surface">
     <div id="viewport"><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
     <div class="match-stage">
-      <section class="player-card local" data-side="sente" data-tier="gold" aria-label="先手の対局者">
-        <img class="player-frame" src="/artwork/player-hud/frames/gold.png" alt="">
+      <section class="player-card local" data-side="sente" aria-label="先手の対局者">
+        <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="sente" aria-hidden="true">
-          <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="142" height="142">
+          <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">先手 <span lang="en">SENTE</span></p>
+          <p class="identity-side">先手<span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="桜庭 こはる">桜庭 こはる</h3>
         </div>
         <div class="status-row">
@@ -23,18 +23,20 @@
           </dl>
         </div>
         <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
-          <div class="time-number" data-time>10:00</div>
-          <div class="period"><svg class="hourglass" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1h10M3 17h10M4 2c0 5 1 5 4 7-3 2-4 2-4 7M12 2c0 5-1 5-4 7 3 2 4 2 4 7"/></svg><span>30″</span></div>
+          <div class="time-row">
+            <div class="time-number" data-time>10:00</div>
+            <div class="period">秒読み <span>30″</span></div>
+          </div>
           <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
         </div>
       </section>
-      <section class="player-card opponent" data-side="gote" data-tier="diamond" aria-label="後手の対局者">
-        <img class="player-frame" src="/artwork/player-hud/frames/diamond.png" alt="">
+      <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
+        <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="gote" aria-hidden="true">
-          <img src="/artwork/player-hud/characters/ren.webp" alt="" width="142" height="142">
+          <img src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">後手 <span lang="en">GOTE</span></p>
+          <p class="identity-side">後手<span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="篝 れん">篝 れん</h3>
         </div>
         <div class="status-row">
@@ -45,8 +47,10 @@
           </dl>
         </div>
         <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
-          <div class="time-number" data-time>10:00</div>
-          <div class="period"><svg class="hourglass" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1h10M3 17h10M4 2c0 5 1 5 4 7-3 2-4 2-4 7M12 2c0 5-1 5-4 7 3 2 4 2 4 7"/></svg><span>30″</span></div>
+          <div class="time-row">
+            <div class="time-number" data-time>10:00</div>
+            <div class="period">秒読み <span>30″</span></div>
+          </div>
           <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
         </div>
       </section>
