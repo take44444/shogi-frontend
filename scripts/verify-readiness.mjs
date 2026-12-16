@@ -18,7 +18,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const gameRequests = [];
   const recordGameRequest = url => {
-    if (/^\/(matchmaking|ws\/games|models)\//.test(new URL(url).pathname)) gameRequests.push(url);
+    if (/^\/(matchmaking|ws\/games|models|artwork\/player-hud|users)\/|^\/me$/.test(new URL(url).pathname)) gameRequests.push(url);
   };
   page.on('request', request => recordGameRequest(request.url()));
   page.on('websocket', socket => recordGameRequest(socket.url()));
@@ -36,6 +36,8 @@ try {
   let ticketState = 'matched';
   let confirms = 0;
 
+  await page.route(url => url.pathname === '/me', route => route.fulfill({ json: { id: 'alice', display_name: '灯里' } }));
+  await page.route('**/users/*/ratings', route => route.fulfill({ status: 503 }));
   await page.route(`**${readyPath}`, async route => {
     assert.equal(route.request().method(), 'POST');
     assert.equal(await page.evaluate(() => window.matchPreview?.intro.snapshot().status), 'complete');
@@ -81,6 +83,9 @@ try {
   await page.goto(matchUrl.href);
   await band.waitFor();
   await firstPoll;
+  await page.getByText('灯里', { exact: true }).waitFor();
+  assert.equal(await page.getByText('対戦相手', { exact: true }).isVisible(), true);
+  assert.equal(gameRequests.some(url => new URL(url).pathname.startsWith('/users/')), false);
   assert.equal(await start.isVisible(), false);
   assert.equal(confirms, 2);
   assert.equal(await initialTime.textContent(), '10:00');
@@ -105,6 +110,7 @@ try {
   const startBounds = await start.boundingBox();
   assert.ok(Math.abs(startBounds.y + startBounds.height / 2 - portraitBoard.y - portraitBoard.height / 2) < 2);
   await band.waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.locator('[data-player-rating] [aria-hidden=true]').allTextContents(), ['-', '-']);
   assert.equal(await resign.isEnabled(), true);
   assert.equal(await canvas.evaluate(node => !!node.closest('[inert]')), false);
   assert.equal(await page.locator('[data-side=sente] .player-turn').isVisible(), true);

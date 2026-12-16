@@ -1,6 +1,7 @@
 import './main-menu.css';
 import { fitStage } from './stage-layout.js';
 import { isTicketId } from './matchmaking-ticket.js';
+import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
 
 const rankedPool = 'ten_minute_30';
 const storageKey = 'shogi.matchmaking.pending';
@@ -66,7 +67,7 @@ function startMatchmaking() {
     state.busy = busy;
     ranked.setAttribute('aria-disabled', String(busy));
     label.textContent = phase === 'waiting' || phase === 'cancelling' ? '検索をキャンセル'
-      : phase === 'error' ? '再試行'
+      : phase === 'error' || phase === 'auth-required' ? '再試行'
         : 'ランクマッチ';
     if (status.textContent !== message) status.textContent = message;
   }
@@ -90,7 +91,7 @@ function startMatchmaking() {
 
   function showError(error, quiet = false) {
     if (error.status === 401) {
-      render('error', 'ランクマッチにはログインが必要です。');
+      render('auth-required', 'ランクマッチにはログインが必要です。');
       const login = document.createElement('a');
       login.href = '/auth/google/start';
       login.target = '_blank';
@@ -184,6 +185,10 @@ function startMatchmaking() {
 
   ranked.addEventListener('click', () => {
     if (state.busy) return;
+    if (state.phase === 'auth-required') {
+      location.reload();
+      return;
+    }
     if (state.phase === 'waiting') {
       setPending('cancel', state.ticket);
     } else if (state.phase === 'error') {
@@ -233,4 +238,6 @@ fitStage(surface, shell);
 window.addEventListener('resize', () => fitStage(surface, shell));
 
 startMatchmaking();
+const playerCard = document.querySelector('.menu-player-card');
+void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuCharacter();

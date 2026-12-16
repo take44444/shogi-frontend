@@ -23,10 +23,29 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(120000);
-  await openRankedMatch(page, server.resolvedUrls.local[0]);
+  const ratingRequests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/ratings')) ratingRequests.push(path);
+  });
+  let releaseRatings;
+  const ratingsReady = new Promise(resolve => { releaseRatings = resolve; });
+  await openRankedMatch(page, server.resolvedUrls.local[0], { side: 'white', pool: 'byoyomi_30', ratingsReady });
+  const local = page.locator('.player-card.local[data-side=gote]');
+  const opponent = page.locator('.player-card.opponent[data-side=sente]');
+  await local.getByRole('heading', { name: '千景' }).waitFor();
+  await opponent.getByRole('heading', { name: '対戦相手' }).waitFor();
+  await page.locator('#resign:enabled').waitFor();
+  assert.deepEqual(await page.locator('[data-player-rating] [aria-hidden=true]').allTextContents(), ['-', '-']);
+  releaseRatings();
+  await local.getByText('1617', { exact: true }).waitFor();
+  assert.equal(await opponent.locator('[data-player-rating] [aria-hidden=true]').textContent(), '-');
+  const expectedRequests = ['/users/alice/ratings', '/users/bob/ratings'];
+  assert.deepEqual(ratingRequests.toSorted(), expectedRequests);
   await page.locator('#resign:enabled').click();
   await page.getByRole('button', { name: '投了する', exact: true }).click();
   await page.getByText('あなたの負け（投了）', { exact: true }).waitFor();
+  assert.deepEqual(ratingRequests.toSorted(), expectedRequests);
   assert.equal(await page.evaluate(() => 'matchPreview' in window), false);
   console.log('本番ビルドで検証 API を公開せず、対局開始と投了を確認しました。');
 } finally {

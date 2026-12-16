@@ -20,14 +20,44 @@ try {
   const origin = server.resolvedUrls.local[0];
   let ticket = null;
   let matchOnHeartbeat = false;
+  let authenticated = true;
+  let secondAccount = false;
+  let unauthenticatedJoin;
+  let releaseRatings;
+  const heldRatings = new Promise(resolve => { releaseRatings = resolve; });
   const joins = [];
   const heartbeats = [];
   let releaseHeartbeat;
   const heldHeartbeat = new Promise(resolve => { releaseHeartbeat = resolve; });
   const cancellations = [];
+  await page.route(url => url.pathname === '/me', route => authenticated
+    ? route.fulfill({ json: secondAccount
+      ? { id: 'bob', display_name: '千景' }
+      : { id: 'alice', display_name: '灯里' },
+    })
+    : route.fulfill({ status: 401 }));
+  await page.route('**/users/alice/ratings', async route => {
+    await heldRatings;
+    return route.fulfill({ json: {
+      ten_minute_30: { rating: 1482, completed_rated_games: 1 },
+      byoyomi_30: { rating: 1657, completed_rated_games: 2 },
+    } });
+  });
+  await page.route('**/users/bob/ratings', route => route.fulfill({ json: {
+    ten_minute_30: { rating: null, completed_rated_games: 0 },
+    byoyomi_30: { rating: 1617, completed_rated_games: 1 },
+  } }));
+  await page.context().route('**/auth/google/start', route => {
+    authenticated = true;
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>ログイン完了</title>' });
+  });
   await page.route('**/matchmaking/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
+    if (!authenticated) {
+      if (request.method() === 'PUT') unauthenticatedJoin = pathname.split('/').at(-1);
+      return route.fulfill({ status: 401 });
+    }
     if (pathname === '/matchmaking/me') {
       return route.fulfill({ json: { state: ticket?.state ?? 'idle', ticket } });
     }
@@ -74,6 +104,10 @@ try {
   await page.goto(new URL('/?ticket_id=00000000-0000-4000-8000-000000000001', origin).href);
   await ranked.waitFor();
   await casual.waitFor();
+  await page.getByText('灯里', { exact: true }).waitFor();
+  assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
+  assert.equal(await page.locator('.menu-player-avatar img').getAttribute('src'), '/artwork/player-hud/characters/koharu.webp');
+  assert.equal(await page.locator('.menu-player-details img, .menu-player-emblem').count(), 0);
   assert.equal(await page.getByRole('button').count(), 2);
   assert.equal(await casual.isDisabled(), true);
   assert.match(await casual.textContent(), /準備中/);
@@ -124,9 +158,11 @@ try {
   await ranked.focus();
   await ranked.press('Enter');
   await page.getByRole('button', { name: '再試行' }).waitFor();
+  releaseRatings();
   await page.reload();
   const cancel = page.getByRole('button', { name: '検索をキャンセル' });
   await cancel.waitFor();
+  await page.getByText('1482', { exact: true }).waitFor();
   assert.deepEqual(joins, [joins[0], joins[0]]);
   await page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/heartbeat'));
   assert.equal(await cancel.isEnabled(), true);
@@ -148,9 +184,42 @@ try {
   assert.notEqual(joins[0], joins[2]);
   assert.ok(heartbeats.length > 0);
 
+  authenticated = false;
+  ticket = null;
+  const anonymousResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/me');
+  await page.goto(origin);
+  assert.equal((await anonymousResponse).status(), 401);
+  assert.equal(await page.locator('.menu-player-name').textContent(), 'プレイヤー名');
+  assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
+
+  async function signInAndRetry(name) {
+    const [loginPage] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.getByRole('link', { name: /Google でログイン/ }).click(),
+    ]);
+    assert.equal(await loginPage.title(), 'ログイン完了');
+    await loginPage.close();
+    await page.getByRole('button', { name: '再試行' }).click();
+    await page.getByText(name, { exact: true }).waitFor();
+  }
+
+  await signInAndRetry('灯里');
+  await page.getByText('1482', { exact: true }).waitFor();
+  await ranked.waitFor();
+  authenticated = false;
+  matchOnHeartbeat = false;
+  secondAccount = true;
+  await ranked.click();
+  const secondRatings = page.waitForResponse(response => new URL(response.url()).pathname === '/users/bob/ratings');
+  await signInAndRetry('千景');
+  await secondRatings;
+  assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
+  await cancel.waitFor();
+  assert.equal(joins.at(-1), unauthenticatedJoin);
+
   assert.equal(coreRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Fixed 16:9 main screen layout, artwork, ranked join recovery and in-flight cancellation, and recovered ticket renewal and handoff verified.');
+  console.log('Main menu profile, pool rating, layout, ranked join recovery and cancellation, and ticket handoff verified.');
 } finally {
   await browser?.close();
   await server.close();
