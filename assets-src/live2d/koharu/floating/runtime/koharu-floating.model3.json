@@ -1,0 +1,17 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "koharu-floating.moc3",
+    "Textures": [
+      "koharu-floating.2048/texture_00.png"
+    ],
+    "DisplayInfo": "koharu-floating.cdi3.json",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "motions/koharu-floating-idle.motion3.json"
+        }
+      ]
+    }
+  }
+}
