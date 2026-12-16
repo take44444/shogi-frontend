@@ -1,5 +1,6 @@
 @import './typography.css';
 @import './match-start.css';
+@import './player-plaque.css';
 
 :root {
   color-scheme: dark;
@@ -25,7 +26,6 @@ button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 4px; }
 #viewport { position: absolute; inset: 0; }
 canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
 .player-card {
-  --plaque-cut: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
   --portrait-offset: -9px;
   --copy-inset: 21px;
   --portrait-inset: 174px;
@@ -42,28 +42,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .player-card[data-side=sente] { right: 33px; top: 294px; }
 .player-card[data-active=true] {
   --divider: linear-gradient(90deg, transparent, #94734d 25%, #edc888 50%, #94734d 75%, transparent);
-}
-.player-plaque {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  clip-path: var(--plaque-cut);
-  background: linear-gradient(132deg, #b69c73, #746553 19%, #888077 36%, #493b30 71%, #a3937c);
-}
-.player-plaque::before, .player-plaque::after {
-  content: '';
-  position: absolute;
-  clip-path: var(--plaque-cut);
-}
-.player-plaque::before {
-  inset: 1px;
-  background: linear-gradient(143deg, #55504a, #242323 45%, #302a24);
-}
-.player-plaque::after {
-  inset: 6px;
-  background: linear-gradient(120deg, #292722cc, #17181bd9 58%, #201c19e3),
-    url('/artwork/player-hud/dark-rock-02.webp') center / 400px auto;
-  box-shadow: inset 0 0 0 1px #b4a38a55;
 }
 .character {
   position: absolute;

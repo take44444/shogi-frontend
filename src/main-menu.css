@@ -1,4 +1,5 @@
 @import './typography.css';
+@import './player-plaque.css';
 
 body {
   margin: 0;
@@ -7,13 +8,116 @@ body {
 }
 
 .main-menu {
+  --menu-player-top: max(1rem, env(safe-area-inset-top));
+  --menu-player-avatar-size: clamp(5.75rem, 26vw, 8rem);
+  --menu-player-clearance: calc(var(--menu-player-top) + max(7rem, var(--menu-player-avatar-size)) + 1rem);
+  position: relative;
   box-sizing: border-box;
   display: grid;
   min-block-size: 100svh;
   align-content: center;
   justify-items: end;
-  padding: 24svh max(7vw, env(safe-area-inset-right)) 0 1rem;
+  padding: max(24svh, var(--menu-player-clearance)) max(7vw, env(safe-area-inset-right)) 0 1rem;
   background: url('../assets-src/main-backgrounds/rainbow-lantern-town.webp') center / cover no-repeat;
+}
+
+.menu-player-card {
+  --menu-player-overlap: clamp(1.75rem, 7vw, 2.25rem);
+  position: absolute;
+  isolation: isolate;
+  inset-block-start: var(--menu-player-top);
+  inset-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: calc(var(--menu-player-avatar-size) - var(--menu-player-overlap)) minmax(0, 1fr);
+  align-items: center;
+  max-inline-size: min(23.5rem, 80vw);
+  color: #fff6e8;
+}
+
+.menu-player-avatar,
+.menu-player-details {
+  position: relative;
+  isolation: isolate;
+}
+
+.menu-player-avatar {
+  --plaque-cut: circle(50%);
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: var(--menu-player-avatar-size);
+  aspect-ratio: 1;
+  padding: 6px;
+}
+
+.menu-player-avatar img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: var(--menu-player-avatar-focus, center);
+}
+
+.menu-player-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .15rem;
+  padding-block: .65rem;
+  padding-inline: calc(var(--menu-player-overlap) + .8rem) clamp(.75rem, 2.5vw, 1.2rem);
+}
+
+.menu-player-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(1.125rem, 4.4vw, 1.5rem);
+  font-weight: 680;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-player-standing {
+  display: flex;
+  align-items: center;
+  gap: clamp(.375rem, 1.75vw, .5rem);
+}
+
+.menu-player-emblem {
+  box-sizing: border-box;
+  inline-size: clamp(2rem, 8vw, 2.5rem);
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.menu-player-emblem:empty {
+  border: 1px dashed #b4a38a55;
+  border-radius: .35rem;
+}
+
+.menu-player-emblem img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.menu-player-rating-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .15rem .3rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: #d9ccba;
+  font-size: .8rem;
+  white-space: nowrap;
+}
+
+.menu-player-rating {
+  margin: 0;
+  color: #fff6e8;
+  font: 570 clamp(1.375rem, 5.4vw, 1.75rem)/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 
 .matchmaking-actions {
@@ -41,6 +145,7 @@ body {
   display: block;
   inline-size: 100%;
   block-size: auto;
+  mask-image: radial-gradient(ellipse 30% 29%, rgb(0 0 0 / .86) 55%, #000 100%);
 }
 
 .matchmaking-button:enabled:not([aria-disabled='true']):hover img {
@@ -96,7 +201,7 @@ body {
   .main-menu {
     align-content: end;
     justify-items: center;
-    padding: 1rem 1rem max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
+    padding: var(--menu-player-clearance) 1rem max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
     background-position: 60% center;
   }
 
