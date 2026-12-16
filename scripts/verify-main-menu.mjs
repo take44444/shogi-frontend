@@ -75,7 +75,7 @@ try {
   assert.match(await casual.textContent(), /準備中/);
   await page.waitForFunction(() => {
     const images = performance.getEntriesByType('resource').map(({ name }) => name);
-    return ['rainbow-lantern-town', 'lacquer-ranked', 'lacquer-casual-blue-v3'].every(asset => images.some(name => name.includes(asset)));
+    return ['rainbow-lantern-town', 'ranked-match', 'casual-match'].every(asset => images.some(name => name.includes(asset)));
   });
 
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
