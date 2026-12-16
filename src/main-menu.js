@@ -83,17 +83,22 @@ function startMatchmaking() {
     void sendPending();
   }
 
-  function scheduleHeartbeat() {
-    heartbeatTimer = setTimeout(heartbeat, heartbeatInterval);
+  function scheduleHeartbeat(delay = heartbeatInterval) {
+    heartbeatTimer = setTimeout(heartbeat, delay);
   }
 
   function showError(error, quiet = false) {
-    if (quiet) {
-      render('idle');
-      return;
-    }
     if (error.status === 401) {
-      render('error', 'ランクマッチにはログインが必要です');
+      render('error', 'ランクマッチにはログインが必要です。');
+      const login = document.createElement('a');
+      login.href = '/auth/google/start';
+      login.target = '_blank';
+      login.rel = 'noopener';
+      login.style.color = 'inherit';
+      login.textContent = 'Google でログイン（新しいタブ）';
+      status.append(' ', login);
+    } else if (quiet) {
+      render('idle');
     } else if (error.status === 403) {
       render('error', 'ランクマッチへの接続が拒否されました');
     } else {
@@ -102,7 +107,7 @@ function startMatchmaking() {
     }
   }
 
-  function acceptTicket(ticket, { renewNow = false } = {}) {
+  function acceptTicket(ticket, { renewNow = false, joined = false } = {}) {
     if (!ticketIdPattern.test(ticket?.ticket_id)
       || (state.ticket && state.ticket.id !== ticket.ticket_id)) {
       throw new Error('Unexpected matchmaking ticket');
@@ -118,7 +123,7 @@ function startMatchmaking() {
       });
       render('waiting', '対戦相手を探しています');
       if (renewNow) heartbeat();
-      else scheduleHeartbeat();
+      else scheduleHeartbeat(joined ? 1000 : heartbeatInterval);
     } else if (ticket.state === 'matched' || ticket.state === 'playing') {
       setPending(null, null);
       render('matched', '対局画面に移動しています', true);
@@ -163,7 +168,7 @@ function startMatchmaking() {
         setPending(null, null);
         await recover({ idleMessage: '検索を開始できませんでした。もう一度お試しください。' });
       } else {
-        acceptTicket(result);
+        acceptTicket(result, { joined: action === 'join' });
       }
     } catch (error) {
       if (state.action !== action || state.ticket !== ticket) return;

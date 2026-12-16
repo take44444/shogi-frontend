@@ -12,7 +12,7 @@
           <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">先手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <p class="identity-side"><span class="identity-side-label">先手</span><span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="桜庭 こはる">桜庭 こはる</h3>
         </div>
         <div class="status-row">
@@ -36,7 +36,7 @@
           <img src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">後手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <p class="identity-side"><span class="identity-side-label">後手</span><span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="篝 れん">篝 れん</h3>
         </div>
         <div class="status-row">
@@ -62,7 +62,11 @@
     </div>
     <div class="match-readiness">
       <span class="readiness-signal" aria-hidden="true" hidden></span>
-      <p role="status"></p>
+      <p role="status" tabindex="-1"></p>
+      <div class="match-recovery" hidden>
+        <button id="match-retry" type="button" hidden>再試行</button>
+        <a id="match-return" href="/">メニューに戻る</a>
+      </div>
     </div>
     <div class="match-start">
       <div class="match-start-ribbon" aria-hidden="true"></div>
