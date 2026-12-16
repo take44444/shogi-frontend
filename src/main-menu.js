@@ -227,15 +227,10 @@ function startMenuCharacter() {
   syncMotion();
 }
 
-const page = new URL(location.href);
-if (page.searchParams.has('ticket_id')) {
-  location.replace(`/match.html${page.search}${page.hash}`);
-} else {
-  const surface = document.querySelector('.menu-surface');
-  const shell = document.querySelector('.stage-shell');
-  fitStage(surface, shell);
-  window.addEventListener('resize', () => fitStage(surface, shell));
+const surface = document.querySelector('.menu-surface');
+const shell = document.querySelector('.stage-shell');
+fitStage(surface, shell);
+window.addEventListener('resize', () => fitStage(surface, shell));
 
-  startMatchmaking();
-  startMenuCharacter();
-}
+startMatchmaking();
+startMenuCharacter();

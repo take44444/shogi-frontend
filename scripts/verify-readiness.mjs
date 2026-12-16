@@ -66,7 +66,7 @@ try {
     }));
   });
 
-  const matchUrl = new URL(server.resolvedUrls.local[0]);
+  const matchUrl = new URL('/match.html', server.resolvedUrls.local[0]);
   matchUrl.searchParams.set('ticket_id', ticketId);
   const name = '相手の準備を待っています';
   const band = page.getByText(name, { exact: true });
