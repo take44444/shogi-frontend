@@ -195,9 +195,36 @@ function startMatchmaking() {
   else void recover({ quiet: true });
 }
 
+function startMenuCharacter() {
+  const stage = document.querySelector('.menu-character');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let animation;
+
+  function syncMotion() {
+    animation?.abort();
+    if (reducedMotion.matches) return;
+
+    animation = new AbortController();
+    const { signal } = animation;
+    const load = async () => {
+      if (signal.aborted) return;
+      try {
+        const { mountMenuCharacter } = await import('./menu-character.js');
+        if (!signal.aborted) await mountMenuCharacter(stage, signal);
+      } catch {}
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1000 });
+    else setTimeout(load, 0);
+  }
+
+  reducedMotion.addEventListener('change', syncMotion);
+  syncMotion();
+}
+
 const page = new URL(location.href);
 if (page.searchParams.has('ticket_id')) {
   location.replace(`/match.html${page.search}${page.hash}`);
 } else {
   startMatchmaking();
+  startMenuCharacter();
 }

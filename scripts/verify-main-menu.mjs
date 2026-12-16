@@ -8,10 +8,14 @@ let browser;
 
 try {
   browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  let coreRequested = false;
+  page.on('request', request => {
+    if (request.url().includes('/live2dcubismcore.min.js')) coreRequested = true;
+  });
 
   const origin = server.resolvedUrls.local[0];
   let ticket = null;
@@ -77,6 +81,13 @@ try {
     const images = performance.getEntriesByType('resource').map(({ name }) => name);
     return ['rainbow-lantern-town', 'ranked-match', 'casual-match'].every(asset => images.some(name => name.includes(asset)));
   });
+  const portrait = page.getByRole('img', { name: 'こはる', exact: true });
+  await portrait.waitFor();
+  assert.equal(await portrait.evaluate(async image => {
+    await image.decode();
+    return image.naturalWidth > 0;
+  }), true);
+  assert.equal(await page.locator('.menu-character canvas').count(), 0);
 
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
@@ -124,6 +135,7 @@ try {
   const redirected = new URL(page.url());
   assert.equal(redirected.search, legacy.search);
   assert.equal(redirected.hash, legacy.hash);
+  assert.equal(coreRequested, false);
   assert.deepEqual(errors, []);
   console.log('Main screen layout, artwork, ranked join recovery and in-flight cancellation, recovered ticket renewal and handoff, and legacy URLs verified.');
 } finally {
