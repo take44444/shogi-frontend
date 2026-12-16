@@ -6,7 +6,7 @@ const ticketId = 'ca836d0c-7ca5-4dfc-a946-43463577eca4';
 const gameId = 'f122a0c0-2c03-4ae2-8ba9-4e4901c6569f';
 const readyPath = `/matchmaking/tickets/${ticketId}/ready`;
 const currentPath = '/matchmaking/me';
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ mode: 'verification', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 

@@ -63,7 +63,7 @@ async function assertMoveLightAppearance(page, before, after) {
   assert.ok(destinations.every(gain => gain > 20), `All four destinations must glow. Brightness increases were ${destinations.map(gain => gain.toFixed(1))}`);
 }
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ mode: 'verification', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {

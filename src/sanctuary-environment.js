@@ -105,8 +105,12 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
   if (!floor || !ceiling) throw new Error('聖所の床と天井を読み込めませんでした');
 
   const scale = boardWidth / BOARD_WIDTH_METERS;
-  const tierBounds = tierMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
-  const localSupportY = tierBounds.at(-1).max.y;
+  const firstStep = new THREE.Box3().setFromObject(tierMeshes[0]);
+  const localSupportY = new THREE.Box3().setFromObject(tierMeshes.at(-1)).max.y;
+  const tiers = __MATCH_VERIFICATION__ && tierMeshes.map(mesh => {
+    const box = new THREE.Box3().setFromObject(mesh);
+    return { name: mesh.name, min: box.min.toArray(), max: box.max.toArray() };
+  });
   const groundY = supportY - localSupportY * scale;
   root.scale.setScalar(scale);
   root.position.y = groundY;
@@ -131,11 +135,6 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
   const ambient = new THREE.HemisphereLight(0xd3d8e1, 0x5d5951, 0.58);
   const visibility = { value: 1 };
   const shafts = createDaylightShafts(source, supportY, scale, visibility);
-  const tiers = tierBounds.map((box, index) => ({
-    name: TIER_NAMES[index],
-    min: box.min.toArray(),
-    max: box.max.toArray(),
-  }));
 
   return {
     root,
@@ -143,8 +142,8 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
     introApproach: {
       scale,
       groundY,
-      stepFrontZ: tierBounds[0].max.z * scale,
-      stepTopY: tierBounds[0].max.y * scale + groundY,
+      stepFrontZ: firstStep.max.z * scale,
+      stepTopY: firstStep.max.y * scale + groundY,
       approachBackZ,
       ceilingY,
     },
@@ -153,18 +152,20 @@ export function createSanctuaryEnvironment(asset, boardWidth, supportY) {
       shafts.visible = progress < 0.83;
       visibility.value = 1 - THREE.MathUtils.smoothstep(progress, 0.62, 0.83);
     },
-    snapshot() {
-      return {
-        asset: SANCTUARY_ASSET,
-        metersToWorld: scale,
-        supportY,
-        groundY,
-        approachBackZ,
-        ceilingY,
-        daylight: source.toArray(),
-        shaftsVisible: shafts.visible,
-        tiers,
-      };
-    },
+    ...(__MATCH_VERIFICATION__ && {
+      snapshot() {
+        return {
+          asset: SANCTUARY_ASSET,
+          metersToWorld: scale,
+          supportY,
+          groundY,
+          approachBackZ,
+          ceilingY,
+          daylight: source.toArray(),
+          shaftsVisible: shafts.visible,
+          tiers,
+        };
+      },
+    }),
   };
 }

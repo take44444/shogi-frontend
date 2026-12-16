@@ -117,5 +117,10 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   apply();
-  return { play, seek, skip, snapshot };
+  return {
+    play,
+    skip,
+    isComplete: () => timeline.status === 'complete',
+    ...(__MATCH_VERIFICATION__ && { seek, snapshot }),
+  };
 }

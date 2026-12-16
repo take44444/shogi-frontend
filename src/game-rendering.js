@@ -199,29 +199,31 @@ export function createGameRendering(renderer, scene, camera, roots) {
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
     },
-    snapshot() {
-      const cubeSize = environment.height / 4;
-      const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
-        const pixel = new Uint16Array(4);
-        renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
-        return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
-      });
-      return {
-        passes: composer.passes.map(pass => {
-          if (pass instanceof GTAOPass) return 'GTAOPass';
-          if (pass instanceof RenderPass) return 'RenderPass';
-          if (pass instanceof OutputPass) return 'OutputPass';
-          if (pass instanceof UnrealBloomPass) return 'UnrealBloomPass';
-          if (pass === bokeh) return 'BokehShader';
-          return 'Unknown';
-        }),
-        outputSize: [gtao.width, gtao.height],
-        samples: target.samples,
-        halfFloat: target.texture.type === THREE.HalfFloatType,
-        perspectiveAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 1,
-        world: { inputSize: [world.image.width, world.image.height], expectedLinear: worldColor, diffuseFaceRadiance },
-      };
-    },
+    ...(__MATCH_VERIFICATION__ && {
+      snapshot() {
+        const cubeSize = environment.height / 4;
+        const diffuseFaceRadiance = Array.from({ length: 6 }, (_, face) => {
+          const pixel = new Uint16Array(4);
+          renderer.readRenderTargetPixels(environment, 6 * 48 + face % 3 * 16 + 8, 4 * (cubeSize - 16) + (face > 2 ? 16 : 0) + 8, 1, 1, pixel);
+          return Array.from(pixel.slice(0, 3), THREE.DataUtils.fromHalfFloat);
+        });
+        return {
+          passes: composer.passes.map(pass => {
+            if (pass instanceof GTAOPass) return 'GTAOPass';
+            if (pass instanceof RenderPass) return 'RenderPass';
+            if (pass instanceof OutputPass) return 'OutputPass';
+            if (pass instanceof UnrealBloomPass) return 'UnrealBloomPass';
+            if (pass === bokeh) return 'BokehShader';
+            return 'Unknown';
+          }),
+          outputSize: [gtao.width, gtao.height],
+          samples: target.samples,
+          halfFloat: target.texture.type === THREE.HalfFloatType,
+          perspectiveAO: gtao.gtaoMaterial.defines.PERSPECTIVE_CAMERA === 1,
+          world: { inputSize: [world.image.width, world.image.height], expectedLinear: worldColor, diffuseFaceRadiance },
+        };
+      },
+    }),
     dispose() {
       lights.removeFromParent();
       lights.children.forEach(light => { if (light.isLight) light.dispose(); });

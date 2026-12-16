@@ -27,6 +27,10 @@ export function shareCommonPieceMaterials(roots) {
     }
     material.dispose();
   }
+  return canonical;
+}
+
+export function countSharedPieceResources(canonical) {
   const textures = new Set();
   for (const material of canonical.values()) {
     for (const texture of [material.map, material.roughnessMap, material.normalMap]) {

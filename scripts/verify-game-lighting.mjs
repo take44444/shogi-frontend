@@ -9,6 +9,7 @@ const expectedDisks = [
 ];
 const diagnosticModule = '/lighting-verification.js';
 const server = await createServer({
+  mode: 'verification',
   server: { host: '127.0.0.1', port: 0 },
   logLevel: 'error',
   plugins: [{

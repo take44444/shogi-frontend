@@ -17,7 +17,7 @@ const stoneMaterials = asset.materials.filter(material =>
   && material.pbrMetallicRoughness.metallicRoughnessTexture && material.occlusionTexture);
 assert.ok(stoneMaterials.length >= 2, 'Rock and masonry retain color, normal, roughness and ambient occlusion maps');
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ mode: 'verification', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {

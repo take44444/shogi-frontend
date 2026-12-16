@@ -169,7 +169,9 @@ async function startRankedMatch(ticketId) {
   const { createGameScene } = await import('./game-scene.js');
   game = await createGameScene(document.querySelector('canvas'), updateIntro);
   skipIntro.addEventListener('click', () => game.intro.skip());
-  window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
+  if (__MATCH_VERIFICATION__) {
+    window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
+  }
   loading.hidden = true;
   surface.inert = false;
   presentIntro();
