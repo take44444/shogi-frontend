@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { openRankedMatch } from './fixtures/ranked-match.mjs';
 import { assertGameFraming } from './verify-game-framing.mjs';
 
 const glb = await readFile(new URL('../public/models/environment/sanctuary.glb', import.meta.url));
@@ -31,9 +32,10 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
+  await openRankedMatch(page, server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
   assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
+  await page.locator('#resign:enabled').waitFor();
 
   const playback = await page.evaluate(() => [0, 0.68, 0.73, 0.84, 0.94, 0.98, 1].map(progress => {
     window.matchPreview.intro.seek(progress);

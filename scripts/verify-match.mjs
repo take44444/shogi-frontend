@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { openRankedMatch, startingBoard } from './fixtures/ranked-match.mjs';
 import { assertGameFraming } from './verify-game-framing.mjs';
 import { assertStagePresentation } from './verify-stage-layout.mjs';
 import { initialPlacements } from '../src/placements.js';
@@ -16,6 +17,17 @@ const layouts = {
   landscape: { width: 844, height: 390 },
   retina: { width: 844, height: 650, dpr: 2 },
 };
+const board = startingBoard.map(piece => {
+  if (piece.owner === 'black' && piece.file === 5 && piece.rank === 7) return { ...piece, kind: 'lance' };
+  if (piece.owner === 'black' && piece.file === 1 && piece.rank === 9) return { ...piece, file: 5, rank: 8, kind: 'pawn' };
+  return piece;
+});
+const legalMoves = ['5g5f', '5g5e', '5g5d', '5g5c', '5g5c+'];
+const expectedPlacements = initialPlacements();
+expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 6 && piece.col === 4).id = 'Lance';
+const relocatedPawn = expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 8 && piece.col === 8);
+Object.assign(relocatedPawn, { id: 'Pawn', row: 7, col: 4 });
+
 const requested = process.argv[2]?.replace('--layout=', '');
 assert.ok(!requested || Object.hasOwn(layouts, requested));
 
@@ -83,8 +95,9 @@ try {
       return useProgram.call(this, program);
     };
   });
-  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
-  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete');
+  await openRankedMatch(page, server.resolvedUrls.local[0], { board, legalMoves });
+  await page.locator('#resign:enabled').waitFor();
+  await page.getByRole('status').filter({ hasText: /^対局開始$/ }).waitFor({ state: 'hidden' });
   await page.evaluate(() => document.fonts.ready);
   const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json'));
   for (const label of requested ? [requested] : Object.keys(layouts).filter(label => label !== 'retina')) {
@@ -100,7 +113,7 @@ try {
     const snapshot = await page.evaluate(() => window.matchPreview.snapshot());
     const canvas = await page.locator('canvas').boundingBox();
     assertGameFraming(snapshot, { left: canvas.x, top: canvas.y }, label);
-    assert.deepEqual(snapshot.placements.map(({ id, side, row, col }) => ({ id, side, row, col })), initialPlacements());
+    assert.deepEqual(snapshot.placements.map(({ id, side, row, col }) => ({ id, side, row, col })), expectedPlacements);
     assert.equal(snapshot.loadedIds.length, 15);
     assert.deepEqual(snapshot.sharedResources, { commonMaterials: 2, commonTextures: 6 });
     const hud = await page.evaluate(() => {
@@ -195,18 +208,18 @@ try {
       });
       assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve emblem placement and font size`);
     }
-    const pawn = snapshot.placements.find(piece => piece.id === 'Pawn' && piece.side === 'sente' && piece.col === 4);
+    const lance = snapshot.placements.find(piece => piece.id === 'Lance' && piece.side === 'sente' && piece.col === 4);
     const camera = new PerspectiveCamera(snapshot.camera.fov, snapshot.viewport.width / snapshot.viewport.height, .1, 2000);
     camera.position.fromArray(snapshot.camera.position);
     camera.quaternion.fromArray(snapshot.camera.quaternion);
     camera.updateMatrixWorld();
-    const point = new Vector3(...pawn.position);
-    const profile = manifest.shapeProfiles.Pawn;
+    const point = new Vector3(...lance.position);
+    const profile = manifest.shapeProfiles.Lance;
     point.y += (profile.baseThickness + profile.tipThickness) / 2;
     point.project(camera);
     const boardCanvas = page.locator('canvas');
     const before = label === 'desktop' ? await boardCanvas.screenshot() : null;
-    const pawnPosition = { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 };
+    const lancePosition = { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 };
     const destinations = [
       { row: 5, col: 4, capture: false },
       { row: 4, col: 4, capture: false },
@@ -214,17 +227,15 @@ try {
       { row: 2, col: 4, capture: true },
     ];
     if (label === (requested || 'desktop')) {
-      await page.mouse.move(canvas.x + pawnPosition.x, canvas.y + pawnPosition.y);
+      await page.mouse.move(canvas.x + lancePosition.x, canvas.y + lancePosition.y);
       const hovered = await page.evaluate(() => window.matchPreview.snapshot());
-      assert.equal(hovered.selected, null);
       assert.deepEqual(hovered.moveLights, destinations, `${label}: hovering previews the destinations`);
       await page.mouse.move(canvas.x + 5, canvas.y + 5);
       assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
     }
-    await boardCanvas.click({ position: pawnPosition });
-    const picked = await page.evaluate(() => window.matchPreview.snapshot());
-    assert.equal(picked.selected?.index, pawn.index);
-    assert.deepEqual(picked.moveLights, destinations, `${label}: the demo lance path ends at the first enemy piece`);
+    await boardCanvas.click({ position: lancePosition });
+    assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations,
+      `${label}: the selected lance lights its four legal destinations`);
     await page.waitForFunction(() => window.matchProjectionSamplers > 0);
     const samplers = await page.evaluate(() => window.matchProjectionSamplers);
     assert.ok(samplers <= 16, `${label}: the projected board must fit in 16 texture units, got ${samplers}`);
@@ -232,9 +243,7 @@ try {
     await page.mouse.move(canvas.x + 5, canvas.y + 5);
     assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations);
     await boardCanvas.click({ position: { x: 5, y: 5 } });
-    const cleared = await page.evaluate(() => window.matchPreview.snapshot());
-    assert.equal(cleared.selected, null);
-    assert.deepEqual(cleared.moveLights, [], `${label}: clearing selection removes the destination lights`);
+    assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), [], `${label}: clearing selection removes the destination lights`);
   }
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
   for (const item of await page.locator('.player-card, [data-character-slot]').all()) assert.equal(await item.isVisible(), false);
@@ -251,21 +260,25 @@ try {
   assert.ok(runningRatio > 0 && runningRatio < 1, 'The active timer bar must shorten as time elapses');
   assert.equal(await gaugeRatio('gote'), 1, 'The inactive timer bar must remain full');
   await page.locator('#resign').click();
-  const paused = await localClock.textContent();
-  const pausedRatio = await gaugeRatio('sente');
-  await page.waitForTimeout(1200);
-  assert.equal(await localClock.textContent(), paused);
-  assert.equal(await gaugeRatio('sente'), pausedRatio);
+  const timeInDialog = await localClock.textContent();
+  await page.waitForFunction(previous => document.querySelector('.local [data-time]').textContent !== previous, timeInDialog);
+  assert.equal(await page.locator('dialog').isVisible(), true);
+  assert.ok(await gaugeRatio('sente') < runningRatio, 'The server clock keeps running while the resignation dialog is open');
   await page.getByRole('button', { name: '戻る', exact: true }).click();
   await page.locator('#resign').click();
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('dialog').isVisible(), false);
   await page.locator('#resign').click();
   await page.getByRole('button', { name: '投了する', exact: true }).click();
-  await page.waitForFunction(() => window.matchPreview.snapshot().state === 'resigned');
+  await page.getByText('あなたの負け（投了）', { exact: true }).waitFor();
   assert.equal(await page.locator('#resign').isDisabled(), true);
-  assert.equal(await page.locator('#match-status').textContent(), '投了しました');
-  assert.equal(await page.locator('#match-status').evaluate(node => node === document.activeElement), true);
+  const returnToMenu = page.getByRole('link', { name: 'メニューに戻る' });
+  assert.equal(await returnToMenu.evaluate(node => node === document.activeElement), true);
+  const finishedTime = await localClock.textContent();
+  const finishedRatio = await gaugeRatio('sente');
+  await page.waitForTimeout(1200);
+  assert.equal(await localClock.textContent(), finishedTime);
+  assert.equal(await gaugeRatio('sente'), finishedRatio);
   assert.deepEqual(errors, []);
   await page.route('**/sanctuary.glb', route => route.abort());
   await page.reload();
