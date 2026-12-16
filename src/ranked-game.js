@@ -1,4 +1,7 @@
 const protocol = 'shogi.realtime.v1';
+const requestIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const dropPattern = /^([PLNSGBR])\*([1-9][a-i])$/;
+const movePattern = /^([1-9][a-i])([1-9][a-i])(\+)?$/;
 const responseTimeout = 6000;
 const loadingMessage = '対局に接続しています';
 const reconnectMessage = '対局に再接続しています';
@@ -37,8 +40,8 @@ function adjustHand(hands, player, piece, delta) {
 function applyMove(snapshot, usi) {
   const { board, turn: owner } = snapshot;
   const hands = [...snapshot.hands];
-  const drop = /^([PLNSGBR])\*([1-9][a-i])$/.exec(usi);
-  const move = /^([1-9][a-i])([1-9][a-i])(\+)?$/.exec(usi);
+  const drop = dropPattern.exec(usi);
+  const move = movePattern.exec(usi);
   if (!drop && !move) return null;
 
   const to = readSquare((drop ?? move)[2]);
@@ -83,14 +86,28 @@ function parseSequence(seq) {
   return typeof seq === 'string' && /^(0|[1-9][0-9]*)$/.test(seq) ? BigInt(seq) : null;
 }
 
-export function connectRankedGame(gameId, onUpdate) {
+function readCommand(key) {
+  if (!key) return;
+  try {
+    const command = JSON.parse(sessionStorage.getItem(key));
+    if (!requestIdPattern.test(command?.request_id) || parseSequence(command.expected_seq) === null) return;
+    if (command.type === 'resign' || (command.type === 'move' && typeof command.usi === 'string'
+      && (movePattern.test(command.usi) || dropPattern.test(command.usi)))) return command;
+  } catch {}
+}
+
+export function connectRankedGame(gameId, onUpdate, localSide) {
+  const storageKey = ['black', 'white'].includes(localSide)
+    ? `shogi.ranked.pending:${encodeURIComponent(gameId)}:${localSide}`
+    : null;
+  const saved = readCommand(storageKey);
   const endpoint = new URL(`/ws/games/${encodeURIComponent(gameId)}`, location.href);
   endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
 
   let socket;
   let snapshot = null;
   let synced = false;
-  let pending;
+  let pending = saved && { command: saved, acceptedSeq: null };
   let stopped = false;
   let attempts = 0;
   let retryTimer;
@@ -126,8 +143,17 @@ export function connectRankedGame(gameId, onUpdate) {
     responseTimer = setTimeout(reconnect, responseTimeout);
   }
 
+  function forgetCommand() {
+    if (!storageKey || !pending) return;
+    if (readCommand(storageKey)?.request_id !== pending.command.request_id) return;
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+
   function settle(message = '') {
     if (snapshot.result) {
+      forgetCommand();
       pending = undefined;
       close();
       update('finished');
@@ -200,6 +226,7 @@ export function connectRankedGame(gameId, onUpdate) {
         reconnect();
         return;
       }
+      forgetCommand();
       pending.acceptedSeq = seq;
       settle();
     } else if (pending && data?.type === 'error'
@@ -209,6 +236,7 @@ export function connectRankedGame(gameId, onUpdate) {
         reconnect();
         return;
       }
+      forgetCommand();
       pending = undefined;
       if (data.code === 'stale_seq' || data.code === 'rejected') {
         reconnect(data.code === 'rejected' ? commandErrors.rejected : '局面を更新しています');
@@ -243,6 +271,11 @@ export function connectRankedGame(gameId, onUpdate) {
       command: { type, request_id: crypto.randomUUID(), expected_seq: snapshot.seq, ...fields },
       acceptedSeq: null,
     };
+    if (storageKey) {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(pending.command));
+      } catch {}
+    }
     update('pending', '操作を確認しています');
     if (!stopped) sendPending();
     return true;
