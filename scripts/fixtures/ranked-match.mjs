@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 
 const ticketId = 'ca836d0c-7ca5-4dfc-a946-43463577eca4';
 const gameId = 'f122a0c0-2c03-4ae2-8ba9-4e4901c6569f';
-const mainMs = 600_000;
 const byoyomiMs = 30_000;
 const backRank = ['lance', 'knight', 'silver', 'gold', 'king', 'gold', 'silver', 'knight', 'lance'];
 
@@ -16,10 +15,26 @@ export const startingBoard = ['white', 'black'].flatMap(owner => {
   ];
 });
 
-export async function openRankedMatch(page, baseURL, { board = startingBoard, legalMoves = ['5g5f'] } = {}) {
-  const ticket = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30' };
+export async function openRankedMatch(page, baseURL, {
+  board = startingBoard, legalMoves = ['5g5f'], side = 'black', pool = 'ten_minute_30', ratingsReady,
+} = {}) {
+  const ticket = { ticket_id: ticketId, game_id: gameId, side, pool };
+  const mainMs = pool === 'byoyomi_30' ? 0 : 600_000;
   let state = 'matched';
   let finish;
+  await page.route(url => url.pathname === '/me', route => route.fulfill({ json: side === 'black'
+    ? { id: 'alice', display_name: '灯里' }
+    : { id: 'bob', display_name: '千景' },
+  }));
+  await page.route('**/users/*/ratings', async route => {
+    const id = new URL(route.request().url()).pathname.split('/')[2];
+    assert.ok(['alice', 'bob'].includes(id));
+    await ratingsReady;
+    return route.fulfill({ json: {
+      ten_minute_30: { rating: id === 'alice' ? 1482 : null, completed_rated_games: id === 'alice' ? 1 : 0 },
+      byoyomi_30: { rating: id === 'bob' ? 1617 : null, completed_rated_games: id === 'bob' ? 1 : 0 },
+    } });
+  });
   await page.route('**/matchmaking/me', route => {
     assert.equal(route.request().method(), 'GET');
     return route.fulfill({ json: { state, ticket: { ...ticket, state } } });
@@ -43,7 +58,7 @@ export async function openRankedMatch(page, baseURL, { board = startingBoard, le
       const stoppedAt = Date.now();
       const elapsed = stoppedAt - now;
       finish = {
-        seq: '1', result: { winner: 'white', reason: 'resignation' },
+        seq: '1', result: { winner: side === 'black' ? 'white' : 'black', reason: 'resignation' },
         clock: {
           state: 'stopped', main_remaining_ms: [Math.max(0, mainMs - elapsed), mainMs],
           byoyomi_remaining_ms: [Math.max(0, byoyomiMs - Math.max(0, elapsed - mainMs)), byoyomiMs],

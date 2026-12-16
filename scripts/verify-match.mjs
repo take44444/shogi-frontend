@@ -97,6 +97,8 @@ try {
   });
   await openRankedMatch(page, server.resolvedUrls.local[0], { board, legalMoves });
   await page.locator('#resign:enabled').waitFor();
+  await page.getByText('灯里', { exact: true }).waitFor();
+  await page.getByText('1482', { exact: true }).waitFor();
   await page.getByRole('status').filter({ hasText: /^対局開始$/ }).waitFor({ state: 'hidden' });
   await page.evaluate(() => document.fonts.ready);
   const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json'));
@@ -118,7 +120,6 @@ try {
     assert.deepEqual(snapshot.sharedResources, { commonMaterials: 2, commonTextures: 6 });
     const hud = await page.evaluate(() => {
       const stage = document.querySelector('.match-stage').getBoundingClientRect();
-      const scale = stage.width / 1600;
       const surfaces = window.matchPreview.snapshot().interactionSurfaces.map(({ polygon }) => ({
         left: Math.min(...polygon.map(([x]) => x)),
         right: Math.max(...polygon.map(([x]) => x)),
@@ -131,10 +132,9 @@ try {
       const button = boundsOf(document.querySelector('#resign'));
       const players = [...document.querySelectorAll('.player-card')].map(card => {
         const cardBounds = boundsOf(card);
-        const name = card.querySelector('[data-name]');
+        const name = card.querySelector('.identity h3');
         const side = card.querySelector('.identity-side');
         const turn = side.querySelector('.player-turn');
-        const emblem = card.querySelector('[data-rank]');
         const rating = card.querySelector('.rating-value');
         const mount = card.querySelector('[data-character-slot]');
         const portrait = mount.querySelector('img');
@@ -143,41 +143,36 @@ try {
         const period = timer.querySelector('.period');
         const track = timer.querySelector('.clock-track');
         const identityBounds = boundsOf(card.querySelector('.identity'));
-        const emblemBounds = boundsOf(emblem);
+        const ratingLineBounds = boundsOf(card.querySelector('.rating-line'));
         const ratingBounds = boundsOf(rating);
         const mountBounds = boundsOf(mount);
         const timerBounds = boundsOf(timer);
         const isSente = card.dataset.side === 'sente';
-        const expected = isSente
-          ? { emblem: 'gold-1', rank: 'ゴールド 1', character: 'koharu' }
-          : { emblem: 'diamond-2', rank: 'ダイヤモンド 2', character: 'ren' };
         const timerLabel = timer.getAttribute('aria-label');
         return {
-          contained: [identityBounds, emblemBounds, ratingBounds, timerBounds].every(rect => inside(rect, cardBounds))
+          contained: [identityBounds, ratingLineBounds, ratingBounds, timerBounds].every(rect => inside(rect, cardBounds))
             && [cardBounds, mountBounds].every(rect => inside(rect, stage)),
-          grouped: identityBounds.bottom < emblemBounds.top && emblemBounds.right < ratingBounds.left
-            && Math.abs((emblemBounds.top + emblemBounds.bottom - ratingBounds.top - ratingBounds.bottom) / 2) < 12 * scale,
+          grouped: identityBounds.bottom < ratingLineBounds.top && identityBounds.left === ratingLineBounds.left,
           outwardPortrait: mountBounds.top < cardBounds.top && mountBounds.bottom < timerBounds.top
             && (isSente
               ? mountBounds.left >= Math.max(identityBounds.right, ratingBounds.right) && mountBounds.right > cardBounds.right
-              : mountBounds.right <= Math.min(identityBounds.left, emblemBounds.left) && mountBounds.left < cardBounds.left),
+              : mountBounds.right <= identityBounds.left && mountBounds.left < cardBounds.left),
           clear: [cardBounds, mountBounds].every(rect => [...surfaces, button].every(area => separate(rect, area))),
           nameFits: name.scrollWidth <= name.clientWidth,
-          rank: emblem.getAttribute('src') === `/artwork/player-hud/emblems/${expected.emblem}.png`
-            && emblem.complete && emblem.naturalWidth > 0 && emblem.alt === expected.rank
-            && !card.innerText.includes(expected.rank),
-          accessibleName: name.title === name.textContent,
+          name: isSente ? name.textContent === '灯里' && name.title === '灯里' : name.textContent === '対戦相手',
+          noEmblems: card.querySelectorAll('img').length === 1,
           sideLabel: side.innerText.replace(/\s/g, ''),
           turn: turn.textContent === '手番' && (boundsOf(turn).width > 0) === isSente
             && timerLabel?.endsWith('、手番') === isSente,
-          portrait: portrait.getAttribute('src') === `/artwork/player-hud/characters/${expected.character}.webp`
+          portrait: portrait.getAttribute('src') === '/artwork/player-hud/characters/koharu.webp'
             && portrait.complete && portrait.naturalWidth > 0 && portrait.alt === ''
             && mount.getAttribute('aria-hidden') === 'true'
             && [boundsOf(portrait).width, boundsOf(portrait).height].every(size => size > 0)
             && inside(boundsOf(portrait), mountBounds),
-          unavailableRating: rating.querySelector('[aria-hidden=true]')?.textContent === '—'
-            && rating.querySelector('.visually-hidden')?.textContent === '未取得',
-          independentTimer: timerBounds.top > Math.max(emblemBounds.bottom, ratingBounds.bottom)
+          rating: isSente ? rating.textContent === '1482'
+            : rating.querySelector('[aria-hidden=true]')?.textContent === '-'
+              && rating.querySelector('.visually-hidden')?.textContent === 'レートなし',
+          independentTimer: timerBounds.top > ratingBounds.bottom
             && boundsOf(time).right < boundsOf(period).left
             && boundsOf(track).top > Math.max(boundsOf(time).bottom, boundsOf(period).bottom)
             && boundsOf(track).width > 0 && period.textContent === '秒読み 30″'
@@ -193,21 +188,19 @@ try {
       for (const [property, passed] of Object.entries(checks)) assert.ok(passed, `${label}: player ${index} ${property}`);
       assert.equal(sideLabel, index === 0 ? '先手手番' : '後手');
     }
-    for (const node of await page.locator('[data-name]').all()) {
-      const longName = await node.evaluate(node => {
-        const original = node.textContent;
-        const emblem = node.closest('.player-card').querySelector('[data-rank]');
-        const originalEmblem = emblem.getBoundingClientRect().toJSON();
-        const originalFontSize = getComputedStyle(node).fontSize;
-        node.textContent = node.title = 'とても長い対局者名の表示を確認します';
-        const truncated = node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === 'ellipsis' && getComputedStyle(node).overflow === 'hidden';
-        const fullName = node.title === node.textContent;
-        const stableLayout = JSON.stringify(emblem.getBoundingClientRect().toJSON()) === JSON.stringify(originalEmblem) && getComputedStyle(node).fontSize === originalFontSize;
-        node.textContent = node.title = original;
-        return truncated && fullName && stableLayout;
-      });
-      assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve emblem placement and font size`);
-    }
+    const longName = await page.locator('[data-player-name]').evaluate(node => {
+      const original = node.textContent;
+      const rating = node.closest('.player-card').querySelector('.rating-line');
+      const originalRating = rating.getBoundingClientRect().toJSON();
+      const originalFontSize = getComputedStyle(node).fontSize;
+      node.textContent = node.title = 'とても長い対局者名の表示を確認します';
+      const truncated = node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === 'ellipsis' && getComputedStyle(node).overflow === 'hidden';
+      const fullName = node.title === node.textContent;
+      const stableLayout = JSON.stringify(rating.getBoundingClientRect().toJSON()) === JSON.stringify(originalRating) && getComputedStyle(node).fontSize === originalFontSize;
+      node.textContent = node.title = original;
+      return truncated && fullName && stableLayout;
+    });
+    assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve rating placement and font size`);
     const lance = snapshot.placements.find(piece => piece.id === 'Lance' && piece.side === 'sente' && piece.col === 4);
     const camera = new PerspectiveCamera(snapshot.camera.fov, snapshot.viewport.width / snapshot.viewport.height, .1, 2000);
     camera.position.fromArray(snapshot.camera.position);
