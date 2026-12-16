@@ -1,4 +1,5 @@
 import './match.css';
+import { startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { createMatchClock } from './match-clock.js';
 import { waitForMatchStart } from './match-readiness.js';
@@ -30,6 +31,7 @@ async function startRankedMatch(ticketId) {
   window.addEventListener('resize', () => fitStage(surface, shell));
 
   const clock = createMatchClock(document.querySelector('.match-stage'));
+  const audio = document.querySelector('#match-bgm');
   const resign = document.querySelector('#resign');
   const dialog = document.querySelector('dialog');
   const skipIntro = document.querySelector('#skip-intro');
@@ -52,6 +54,9 @@ async function startRankedMatch(ticketId) {
   let ticket;
   let connection;
   let snapshot;
+  let musicInteraction;
+  let fadeTimer;
+  let pageHidden = false;
   let serverMessage = '';
   let introComplete = false;
   let shortenIntro = false;
@@ -122,6 +127,25 @@ async function startRankedMatch(ticketId) {
     presentIntro();
   }
 
+  function fadeMusic() {
+    musicInteraction?.abort();
+    if (audio.paused) return;
+    if (!audio.played.length) {
+      audio.pause();
+      return;
+    }
+    const volume = audio.volume;
+    const started = performance.now();
+    fadeTimer = setInterval(() => {
+      const remaining = Math.max(0, 1 - (performance.now() - started) / 2000);
+      audio.volume = volume * remaining;
+      if (remaining === 0) {
+        clearInterval(fadeTimer);
+        audio.pause();
+      }
+    }, 50);
+  }
+
   function updateRankedGame(update) {
     const previousState = state;
     state = update.phase;
@@ -132,7 +156,9 @@ async function startRankedMatch(ticketId) {
         const [localId, opponentId] = ticket.side === 'black' ? [black, white] : [white, black];
         void loadPlayerRating(localPlayer, localId, ticket.pool);
         void loadPlayerRating(opponent, opponentId, ticket.pool);
+        if (!update.snapshot.result) musicInteraction = startBgm(audio);
       }
+      if (update.snapshot.result && !snapshot?.result) fadeMusic();
       snapshot = update.snapshot;
       clock.setSnapshot(snapshot);
     }
@@ -150,6 +176,7 @@ async function startRankedMatch(ticketId) {
   renderMatch();
   void loadLocalPlayer(localPlayer);
   void waitForMatchStart(ticketId, waitForIntro, showTicket).then(current => {
+    if (pageHidden) return;
     if (!current) {
       if (ticket === undefined) showTicket(null);
       state = 'failure';
@@ -163,7 +190,13 @@ async function startRankedMatch(ticketId) {
     renderMatch();
     connection = connectRankedGame(ticket.game_id, updateRankedGame, ticket.side);
   });
-  window.addEventListener('pagehide', () => connection?.close());
+  window.addEventListener('pagehide', () => {
+    pageHidden = true;
+    connection?.close();
+    musicInteraction?.abort();
+    clearInterval(fadeTimer);
+    audio.pause();
+  });
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   resign.addEventListener('click', () => {

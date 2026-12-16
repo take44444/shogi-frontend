@@ -119,8 +119,8 @@ body {
 .menu-character {
   position: absolute;
   inset-block-start: calc(var(--menu-player-clearance) - 28px);
-  inset-inline-start: 164px;
-  block-size: 880px;
+  inset-inline-start: 32px;
+  block-size: 1280px;
   aspect-ratio: 1055 / 1491;
   pointer-events: none;
 }
