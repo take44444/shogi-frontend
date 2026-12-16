@@ -18,27 +18,39 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const matched = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'matched', ready: true };
   const playing = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' };
-  let deadline;
+  const deadline = Date.now() + 15000;
+  let ready = false;
   let ticketState = 'matched';
   let confirms = 0;
-  let polls = 0;
 
   await page.route(`**${readyPath}`, async route => {
     assert.equal(route.request().method(), 'POST');
+    assert.equal(await page.evaluate(() => window.matchPreview?.intro.snapshot().status), 'complete');
     confirms += 1;
     if (confirms === 1) return route.fulfill({ status: 503 });
     if (ticketState === 'voided') return route.fulfill({ json: { ticket_id: ticketId, state: 'voided', pool: 'ten_minute_30' } });
     if (ticketState === 'playing') return route.fulfill({ json: playing });
-    deadline = Date.now() + 15000;
+    ready = true;
     return route.fulfill({ json: { ...matched, ready_deadline: deadline } });
   });
   await page.route(`**${currentPath}`, async route => {
     assert.equal(route.request().method(), 'GET');
-    polls += 1;
-    const ticket = ticketState === 'playing'
-      ? playing
-      : { ...matched, ready_deadline: deadline };
+    const ticket = ticketState === 'matched'
+      ? { ...matched, ready, ready_deadline: deadline }
+      : { ...playing, state: ticketState };
     return route.fulfill({ json: { state: ticket.state, ticket } });
+  });
+
+  await page.routeWebSocket(`**/ws/games/${gameId}`, socket => {
+    const now = Date.now();
+    socket.send(JSON.stringify({
+      type: 'snapshot', game_id: gameId, seq: '0', turn: 'black',
+      board: [{ file: 7, rank: 7, owner: 'black', kind: 'pawn' }],
+      hands: [], legal_moves: ['7g7f'], in_check: false, result: null,
+      black_user_id: 'alice', white_user_id: 'bob', server_now_ms: now,
+      time_control: { initial_main_ms: 600000, byoyomi_ms: 30000 },
+      clock: { state: 'running', main_remaining_ms: [600000, 600000], turn_started_at_ms: now, deadline_at_ms: now + 630000 },
+    }));
   });
 
   const matchUrl = new URL(server.resolvedUrls.local[0]);
@@ -52,14 +64,8 @@ try {
   const geometry = () => Promise.all(
     [canvas, page.locator('[data-side=sente]'), page.locator('[data-side=gote]')].map(node => node.boundingBox()),
   );
+  const firstPoll = page.waitForResponse(response => ready && new URL(response.url()).pathname === currentPath);
   await page.goto(matchUrl.href);
-  await page.waitForFunction(() => window.matchPreview);
-  await page.evaluate(() => window.matchPreview.intro.seek(0));
-  assert.equal(await band.isVisible(), false);
-  assert.equal(confirms, 0);
-
-  const firstPoll = page.waitForResponse(response => new URL(response.url()).pathname === currentPath);
-  await page.locator('#skip-intro').press('Enter');
   await band.waitFor();
   await firstPoll;
   assert.equal(await start.isVisible(), false);
@@ -96,7 +102,7 @@ try {
   assert.deepEqual(await geometry(), desktopLayout);
   await page.waitForFunction(() => document.querySelector('[data-side=sente] [data-time]').textContent !== '10:00');
 
-  const pollsAtStart = polls;
+  const confirmsAtStart = confirms;
   ticketState = 'voided';
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
@@ -105,16 +111,16 @@ try {
   assert.equal(await start.isVisible(), false);
   assert.equal(await resign.isEnabled(), false);
   assert.equal(await initialTime.textContent(), '10:00');
-  assert.equal(polls, pollsAtStart);
+  assert.equal(confirms, confirmsAtStart);
 
   ticketState = 'playing';
   await page.reload();
-  await start.waitFor();
+  await page.waitForFunction(() => !document.querySelector('#resign').disabled);
   assert.equal(await resign.isEnabled(), true);
-  assert.equal(polls, pollsAtStart);
+  assert.equal(confirms, confirmsAtStart);
   await start.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, startNotice: true, readyPostStartsMatch: true, voided: true }));
+  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, startNotice: true, automaticReady: true, voided: true }));
 } finally {
   await browser?.close();
   await server.close();

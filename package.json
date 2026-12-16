@@ -11,6 +11,7 @@
     "verify:main-menu": "node scripts/verify-main-menu.mjs",
     "verify:match": "node scripts/verify-match.mjs",
     "verify:readiness": "node scripts/verify-readiness.mjs",
+    "verify:ranked": "node scripts/verify-ranked-match.mjs",
     "verify:intro": "node scripts/verify-intro.mjs",
     "verify:lighting": "node scripts/verify-game-lighting.mjs",
     "verify:materials": "node assets-src/blender/verify_environment_materials.mjs"
