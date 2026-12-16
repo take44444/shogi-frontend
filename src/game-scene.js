@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createGameRendering } from './game-rendering.js';
 import { shareCommonPieceMaterials } from './piece-materials.js';
 import { createSanctuaryEnvironment, SANCTUARY_ASSET } from './sanctuary-environment.js';
-import { CELL_DEPTH } from './placements.js';
+import { CELL_DEPTH, initialPlacements } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
 import { createRankedBoard } from './ranked-board.js';
@@ -19,11 +19,6 @@ const STAND_FINISHES = {
   frame: { tint: [1.17, 2.13, 1.35], roughnessScale: 0.75 },
 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
-
-function isDemoPawn(piece) {
-  const placement = piece?.userData.placement;
-  return placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
-}
 
 export async function createGameScene(canvas, onIntroChange) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -87,12 +82,8 @@ export async function createGameScene(canvas, onIntroChange) {
   const cache = new Map(templates);
   const pieces = new THREE.Group();
   scene.add(pieces);
-  let selected = null;
-  let hovered = null;
-  let moveLightPiece = null;
   let moveLightEffect;
   let moveLights = [];
-  let moveLightEnabled = true;
   let rankedBoard;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let shadowsDirty = true;
@@ -133,43 +124,14 @@ export async function createGameScene(canvas, onIntroChange) {
     framingMeshes.push({ name: object.name, vertices });
   });
 
-  function moveDestinations(piece) {
-    if (!piece) return [];
-    const { row: sourceRow, col, side } = piece.userData.placement;
-    const file = new Map(pieces.children.map(piece => piece.userData.placement)
-      .filter(piece => piece.col === col).map(piece => [piece.row, piece]));
-    const destinations = [];
-    for (let row = sourceRow - 1; row >= 0; row--) {
-      const occupant = file.get(row);
-      if (occupant?.side === side) break;
-      destinations.push({ row, col, capture: Boolean(occupant) });
-      if (occupant) break;
-    }
-    return destinations;
-  }
-
-  function updateMoveLights() {
-    let piece = null;
-    if (moveLightEnabled) {
-      if (isDemoPawn(selected)) piece = selected;
-      else if (isDemoPawn(hovered)) piece = hovered;
-    }
-    if (piece === moveLightPiece) return;
-
-    moveLightPiece = piece;
-    showMoveLights(moveDestinations(piece));
-  }
-
   function showMoveLights(destinations) {
     moveLights = destinations;
-    if (destinations.length) moveLightEffect ??= createMoveLights(renderer, scene);
     moveLightEffect?.aim(destinations);
     render();
   }
 
   function prepareMoveLight() {
-    const destinations = moveDestinations(pieces.children.find(isDemoPawn));
-    if (!destinations.length) return;
+    const destinations = [5, 4, 3, 2].map(row => ({ row, col: 4, capture: row === 2 }));
     moveLightEffect = createMoveLights(renderer, scene);
     const { position, quaternion } = camera;
     const savedPosition = position.clone();
@@ -202,12 +164,6 @@ export async function createGameScene(canvas, onIntroChange) {
       pieces.add(piece);
     }
     pieces.updateMatrixWorld(true);
-    selected = null;
-    hovered = null;
-    if (!rankedBoard) {
-      if (moveLightEnabled && !moveLightEffect) prepareMoveLight();
-      updateMoveLights();
-    }
     render();
   }
 
@@ -233,10 +189,6 @@ export async function createGameScene(canvas, onIntroChange) {
     render();
   }, state => {
     rankedBoard?.setReady(state.status === 'complete');
-    if (state.status !== 'complete' && hovered) {
-      hovered = null;
-      updateMoveLights();
-    }
     onIntroChange?.(state);
   });
   const raycaster = new THREE.Raycaster();
@@ -262,51 +214,24 @@ export async function createGameScene(canvas, onIntroChange) {
   }
 
   canvas.addEventListener('pointermove', event => {
-    if (!moveLightEnabled || event.pointerType === 'touch' || intro.snapshot().status !== 'complete') return;
-    if (rankedBoard) {
-      rankedBoard.hoverSquare(squareAtPointer(event));
-      return;
-    }
-    const piece = pieceAtPointer(event);
-    if (piece === hovered) return;
-    hovered = piece;
-    updateMoveLights();
+    if (event.pointerType === 'touch' || intro.snapshot().status !== 'complete') return;
+    rankedBoard?.hoverSquare(squareAtPointer(event));
   });
-  canvas.addEventListener('pointerleave', () => {
-    if (rankedBoard) {
-      rankedBoard.hoverSquare(null);
-      return;
-    }
-    hovered = null;
-    updateMoveLights();
-  });
+  canvas.addEventListener('pointerleave', () => rankedBoard?.hoverSquare(null));
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || intro.snapshot().status !== 'complete') return;
-    if (rankedBoard) {
-      rankedBoard.selectSquare(squareAtPointer(event));
-      return;
-    }
-    selected = pieceAtPointer(event);
-    hovered = moveLightEnabled && event.pointerType !== 'touch' ? selected : null;
-    updateMoveLights();
+    rankedBoard?.selectSquare(squareAtPointer(event));
   });
+
+  setPlacements(initialPlacements());
+  prepareMoveLight();
 
   return {
     intro,
-    disableMoveLight() {
-      moveLightEnabled = false;
-      hovered = null;
-      if (rankedBoard) showMoveLights([]);
-      else updateMoveLights();
-    },
-    setPlacements,
     setRankedPosition(snapshot, side, enabled, onMove) {
       if (!rankedBoard) {
-        rankedBoard = createRankedBoard(canvas.parentElement, destinations => {
-          if (moveLightEnabled) showMoveLights(destinations);
-        });
+        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights);
         rankedBoard.setReady(intro.snapshot().status === 'complete');
-        showMoveLights([]);
       }
       const placements = rankedBoard.setPosition(snapshot, side, enabled, onMove);
       if (placements) setPlacements(placements, side === 'white' ? 'gote' : 'sente');
@@ -348,7 +273,6 @@ export async function createGameScene(canvas, onIntroChange) {
       }
       const direction = camera.getWorldDirection(new THREE.Vector3());
       return {
-        selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
         moveLights: moveLights.map(destination => ({ ...destination })),
         loadedIds: [...cache.keys()],
         sharedResources,

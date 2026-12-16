@@ -1,4 +1,5 @@
-const ticketIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+import { isTicketId } from './matchmaking-ticket.js';
+
 const requestAttempts = 4;
 const requestTimeout = 5000;
 const pollInterval = 750;
@@ -31,7 +32,7 @@ async function matchmakingJson(path, method, attempts = requestAttempts) {
 }
 
 export async function waitForMatchStart(ticketId, waitForIntro, showTicket) {
-  if (!ticketIdPattern.test(ticketId)) return null;
+  if (!isTicketId(ticketId)) return null;
 
   const readyPath = `/matchmaking/tickets/${ticketId}/ready`;
   async function confirm() {

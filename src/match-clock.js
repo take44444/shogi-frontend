@@ -8,8 +8,6 @@ export function createMatchClock(root) {
     timer: card.querySelector('[role=timer]'),
   }));
   let turn;
-  let running = false;
-  let previous = performance.now();
   let frame;
   let snapshot;
 
@@ -37,16 +35,6 @@ export function createMatchClock(root) {
     clock.periodMs = Math.max(0, clock.periodMs - elapsed + consumed);
   }
 
-  function tick(now) {
-    const elapsed = Math.max(0, now - previous);
-    previous = now;
-    const clock = clocks.find(({ card }) => card.dataset.side === 'sente');
-    consume(clock, elapsed);
-    render();
-    running = clock.mainMs > 0 || clock.periodMs > 0;
-    if (running) frame = requestAnimationFrame(tick);
-  }
-
   function renderSnapshot() {
     const time = snapshot.clock;
     turn = time.state === 'running' ? (snapshot.turn === 'black' ? 'sente' : 'gote') : undefined;
@@ -66,23 +54,6 @@ export function createMatchClock(root) {
 
   render();
   return {
-    start() {
-      if (running) return;
-      if (!turn) {
-        turn = 'sente';
-        render();
-      }
-      running = true;
-      previous = performance.now();
-      frame = requestAnimationFrame(tick);
-    },
-    pause() {
-      cancelAnimationFrame(frame);
-      if (!running) return;
-      tick(performance.now());
-      running = false;
-      cancelAnimationFrame(frame);
-    },
     setLocalSide(localSide) {
       for (const { card } of clocks) {
         const black = card.classList.contains('local') === (localSide === 'black');

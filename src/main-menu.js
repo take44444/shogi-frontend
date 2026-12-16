@@ -1,8 +1,8 @@
 import './main-menu.css';
 import { fitStage } from './stage-layout.js';
+import { isTicketId } from './matchmaking-ticket.js';
 
 const rankedPool = 'ten_minute_30';
-const ticketIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const storageKey = 'shogi.matchmaking.pending';
 const heartbeatInterval = 5000;
 const operations = {
@@ -21,7 +21,7 @@ function readPending() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (Object.hasOwn(operations, saved?.action)
-      && ticketIdPattern.test(saved?.ticket?.id)
+      && isTicketId(saved?.ticket?.id)
       && typeof saved.ticket.pool === 'string'
       && Number.isSafeInteger(saved.ticket.sequence)
       && saved.ticket.sequence >= 0) return saved;
@@ -109,7 +109,7 @@ function startMatchmaking() {
   }
 
   function acceptTicket(ticket, { renewNow = false, joined = false } = {}) {
-    if (!ticketIdPattern.test(ticket?.ticket_id)
+    if (!isTicketId(ticket?.ticket_id)
       || (state.ticket && state.ticket.id !== ticket.ticket_id)) {
       throw new Error('Unexpected matchmaking ticket');
     }

@@ -300,7 +300,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 #loading:has(.loading-error) { align-content: center; gap: 16px; }
 
 #skip-intro { position: absolute; right: 30px; bottom: 30px; }
-#match-status:not(:empty) { max-width: 1600px; padding: 13px 30px; margin: auto; font-size: 11px; line-height: 1.8; color: #82968f; }
 .resign-dialog {
   --dialog-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
