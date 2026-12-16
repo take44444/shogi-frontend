@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createGameRendering } from './game-rendering.js';
-import { shareCommonPieceMaterials } from './piece-materials.js';
+import { countSharedPieceResources, shareCommonPieceMaterials } from './piece-materials.js';
 import { createSanctuaryEnvironment, SANCTUARY_ASSET } from './sanctuary-environment.js';
-import { CELL_DEPTH } from './placements.js';
+import { CELL_DEPTH, initialPlacements } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
+import { createRankedBoard } from './ranked-board.js';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
@@ -18,11 +19,6 @@ const STAND_FINISHES = {
   frame: { tint: [1.17, 2.13, 1.35], roughnessScale: 0.75 },
 };
 const isFramedMesh = object => object.isMesh && (object.name.startsWith('Board_') || object.name.startsWith('Stand_'));
-
-function isDemoPawn(piece) {
-  const placement = piece?.userData.placement;
-  return placement?.id === 'Pawn' && placement.side === 'sente' && placement.row === 6 && placement.col === 4;
-}
 
 export async function createGameScene(canvas, onIntroChange) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -81,22 +77,19 @@ export async function createGameScene(canvas, onIntroChange) {
     object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
   const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
-  const sharedResources = shareCommonPieceMaterials(templates.map(([, root]) => root));
+  const sharedMaterials = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
   const pieces = new THREE.Group();
   scene.add(pieces);
-  let selected = null;
-  let hovered = null;
-  let moveLightPiece = null;
   let moveLightEffect;
   let moveLights = [];
-  let moveLightEnabled = true;
+  let rankedBoard;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let shadowsDirty = true;
   let ambientOcclusionScale = 1;
   let depthOfField;
-  const framingMeshes = [];
+  const framingMeshes = __MATCH_VERIFICATION__ ? [] : undefined;
 
   let renderFrame = null;
   function renderScene(now) {
@@ -120,51 +113,27 @@ export async function createGameScene(canvas, onIntroChange) {
   }
   reducedMotion.addEventListener('change', () => { if (moveLights.length) render(); });
 
-  scene.updateMatrixWorld(true);
-  blockout.scene.traverse(object => {
-    if (!isFramedMesh(object)) return;
-    const vertices = [];
-    const position = object.geometry.attributes.position;
-    for (let i = 0; i < position.count; i++) {
-      vertices.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld));
-    }
-    framingMeshes.push({ name: object.name, vertices });
-  });
-
-  function moveDestinations(piece) {
-    if (!piece) return [];
-    const { row: sourceRow, col, side } = piece.userData.placement;
-    const file = new Map(pieces.children.map(piece => piece.userData.placement)
-      .filter(piece => piece.col === col).map(piece => [piece.row, piece]));
-    const destinations = [];
-    for (let row = sourceRow - 1; row >= 0; row--) {
-      const occupant = file.get(row);
-      if (occupant?.side === side) break;
-      destinations.push({ row, col, capture: Boolean(occupant) });
-      if (occupant) break;
-    }
-    return destinations;
+  if (__MATCH_VERIFICATION__) {
+    scene.updateMatrixWorld(true);
+    blockout.scene.traverse(object => {
+      if (!isFramedMesh(object)) return;
+      const vertices = [];
+      const position = object.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        vertices.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld));
+      }
+      framingMeshes.push({ name: object.name, vertices });
+    });
   }
 
-  function updateMoveLights() {
-    let piece = null;
-    if (moveLightEnabled) {
-      if (isDemoPawn(selected)) piece = selected;
-      else if (isDemoPawn(hovered)) piece = hovered;
-    }
-    if (piece === moveLightPiece) return;
-
-    moveLightPiece = piece;
-    const destinations = moveDestinations(piece);
+  function showMoveLights(destinations) {
     moveLights = destinations;
-    if (destinations.length) moveLightEffect ??= createMoveLights(renderer, scene);
     moveLightEffect?.aim(destinations);
     render();
   }
 
   function prepareMoveLight() {
-    const destinations = moveDestinations(pieces.children.find(isDemoPawn));
-    if (!destinations.length) return;
+    const destinations = [5, 4, 3, 2].map(row => ({ row, col: 4, capture: row === 2 }));
     moveLightEffect = createMoveLights(renderer, scene);
     const { position, quaternion } = camera;
     const savedPosition = position.clone();
@@ -184,7 +153,7 @@ export async function createGameScene(canvas, onIntroChange) {
     }
   }
 
-  function setPlacements(placements) {
+  function setPlacements(placements, nearSide = 'sente') {
     shadowsDirty = true;
     pieces.clear();
     for (const placement of placements) {
@@ -192,15 +161,11 @@ export async function createGameScene(canvas, onIntroChange) {
       if (!template) throw new Error(`不明な駒: ${placement.id}`);
       const piece = template.clone(true);
       piece.position.set(placement.col - 4, 0.025, (placement.row - 4) * CELL_DEPTH);
-      piece.rotation.y = placement.side === 'gote' ? Math.PI : 0;
+      piece.rotation.y = placement.side === nearSide ? 0 : Math.PI;
       piece.userData.placement = { ...placement };
       pieces.add(piece);
     }
     pieces.updateMatrixWorld(true);
-    if (moveLightEnabled && !moveLightEffect) prepareMoveLight();
-    selected = null;
-    hovered = null;
-    updateMoveLights();
     render();
   }
 
@@ -225,14 +190,13 @@ export async function createGameScene(canvas, onIntroChange) {
     depthOfField = blur > 0 ? { focusDistance, strength: blur } : undefined;
     render();
   }, state => {
-    if (state.status !== 'complete' && hovered) {
-      hovered = null;
-      updateMoveLights();
-    }
+    rankedBoard?.setReady(state.status === 'complete');
     onIntroChange?.(state);
   });
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const boardPoint = new THREE.Vector3();
   function pieceAtPointer(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
@@ -242,91 +206,98 @@ export async function createGameScene(canvas, onIntroChange) {
     return hit ?? null;
   }
 
-  canvas.addEventListener('pointermove', event => {
-    if (!moveLightEnabled || event.pointerType === 'touch' || intro.snapshot().status !== 'complete') return;
+  function squareAtPointer(event) {
     const piece = pieceAtPointer(event);
-    if (piece === hovered) return;
-    hovered = piece;
-    updateMoveLights();
+    if (piece) return piece.userData.placement;
+    if (!raycaster.ray.intersectPlane(boardPlane, boardPoint)) return null;
+    const row = Math.floor(boardPoint.z / CELL_DEPTH + 4.5);
+    const col = Math.floor(boardPoint.x + 4.5);
+    return row >= 0 && row < 9 && col >= 0 && col < 9 ? { row, col } : null;
+  }
+
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || !intro.isComplete()) return;
+    rankedBoard?.hoverSquare(squareAtPointer(event));
   });
-  canvas.addEventListener('pointerleave', () => {
-    hovered = null;
-    updateMoveLights();
-  });
+  canvas.addEventListener('pointerleave', () => rankedBoard?.hoverSquare(null));
   canvas.addEventListener('pointerdown', event => {
-    if (intro.snapshot().status !== 'complete') return;
-    selected = pieceAtPointer(event);
-    hovered = moveLightEnabled && event.pointerType !== 'touch' ? selected : null;
-    updateMoveLights();
+    if (event.button !== 0 || !intro.isComplete()) return;
+    rankedBoard?.selectSquare(squareAtPointer(event));
   });
+
+  setPlacements(initialPlacements());
+  prepareMoveLight();
 
   return {
     intro,
-    disableMoveLight() {
-      moveLightEnabled = false;
-      hovered = null;
-      updateMoveLights();
-    },
-    setPlacements,
-    snapshot() {
-      scene.updateMatrixWorld(true);
-      const rect = canvas.getBoundingClientRect();
-      const framedMeshes = framingMeshes.map(({ name, vertices }) => {
-        const bounds = new THREE.Box3().setFromPoints(vertices.map(point => point.clone().project(camera)));
-        const corners = [];
-        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
-          corners.push([x, y, z]);
-        }
-        return { name, corners };
-      });
-      const fitCorners = framedMeshes.flatMap(mesh => mesh.corners);
-      pieces.traverse(object => {
-        if (!object.isMesh) return;
-        const bounds = new THREE.Box3().setFromObject(object);
-        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
-          fitCorners.push(new THREE.Vector3(x, y, z).project(camera).toArray());
-        }
-      });
-      const projectSurface = (name, corners) => ({ name, polygon: corners.map(([x, y, z]) => {
-        const point = new THREE.Vector3(x, y, z).project(camera);
-        return [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2];
-      }) });
-      const interactionSurfaces = [projectSurface('board-playing-plane', [
-        [-4.5, 0, -4.5 * CELL_DEPTH], [4.5, 0, -4.5 * CELL_DEPTH],
-        [4.5, 0, 4.5 * CELL_DEPTH], [-4.5, 0, 4.5 * CELL_DEPTH],
-      ])];
-      for (const side of ['White', 'Black']) {
-        const name = `Stand_${side}_Top_Blockout`;
-        const bounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName(name));
-        interactionSurfaces.push(projectSurface(name, [
-          [bounds.min.x, bounds.max.y, bounds.min.z], [bounds.max.x, bounds.max.y, bounds.min.z],
-          [bounds.max.x, bounds.max.y, bounds.max.z], [bounds.min.x, bounds.max.y, bounds.max.z],
-        ]));
+    setRankedPosition(snapshot, side, enabled, onMove) {
+      if (!rankedBoard) {
+        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights);
+        rankedBoard.setReady(intro.isComplete());
       }
-      const direction = camera.getWorldDirection(new THREE.Vector3());
-      return {
-        selected: selected ? { ...selected.userData.placement, index: pieces.children.indexOf(selected) } : null,
-        moveLights: moveLights.map(destination => ({ ...destination })),
-        loadedIds: [...cache.keys()],
-        sharedResources,
-        clearAlpha: renderer.getClearAlpha(),
-        intro: intro.snapshot(),
-        depthOfField: depthOfField ? { ...depthOfField } : null,
-        camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov, zoom: camera.zoom, view: camera.view },
-        boardBounds: { min: boardBounds.min.toArray(), max: boardBounds.max.toArray() },
-        environment: environment.snapshot(),
-        elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
-        projection: 'perspective',
-        fitCorners,
-        framedMeshes,
-        interactionSurfaces,
-        boardFrontFace: projectSurface('board-front-face', [
-          [boardBounds.min.x, boardBounds.max.y, boardBounds.max.z], [boardBounds.max.x, boardBounds.max.y, boardBounds.max.z],
-          [boardBounds.max.x, boardBounds.min.y, boardBounds.max.z], [boardBounds.min.x, boardBounds.min.y, boardBounds.max.z],
-        ]),
-        placements: pieces.children.map((piece, index) => ({ ...piece.userData.placement, index, position: piece.position.toArray() })),
-        viewport: { width: rect.width, height: rect.height },
-      };
+      const placements = rankedBoard.setPosition(snapshot, side, enabled, onMove);
+      if (placements) setPlacements(placements, side === 'white' ? 'gote' : 'sente');
     },
+    ...(__MATCH_VERIFICATION__ && {
+      snapshot() {
+        scene.updateMatrixWorld(true);
+        const rect = canvas.getBoundingClientRect();
+        const framedMeshes = framingMeshes.map(({ name, vertices }) => {
+          const bounds = new THREE.Box3().setFromPoints(vertices.map(point => point.clone().project(camera)));
+          const corners = [];
+          for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
+            corners.push([x, y, z]);
+          }
+          return { name, corners };
+        });
+        const fitCorners = framedMeshes.flatMap(mesh => mesh.corners);
+        pieces.traverse(object => {
+          if (!object.isMesh) return;
+          const bounds = new THREE.Box3().setFromObject(object);
+          for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
+            fitCorners.push(new THREE.Vector3(x, y, z).project(camera).toArray());
+          }
+        });
+        const projectSurface = (name, corners) => ({ name, polygon: corners.map(([x, y, z]) => {
+          const point = new THREE.Vector3(x, y, z).project(camera);
+          return [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2];
+        }) });
+        const interactionSurfaces = [projectSurface('board-playing-plane', [
+          [-4.5, 0, -4.5 * CELL_DEPTH], [4.5, 0, -4.5 * CELL_DEPTH],
+          [4.5, 0, 4.5 * CELL_DEPTH], [-4.5, 0, 4.5 * CELL_DEPTH],
+        ])];
+        for (const side of ['White', 'Black']) {
+          const name = `Stand_${side}_Top_Blockout`;
+          const bounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName(name));
+          interactionSurfaces.push(projectSurface(name, [
+            [bounds.min.x, bounds.max.y, bounds.min.z], [bounds.max.x, bounds.max.y, bounds.min.z],
+            [bounds.max.x, bounds.max.y, bounds.max.z], [bounds.min.x, bounds.max.y, bounds.max.z],
+          ]));
+        }
+        const direction = camera.getWorldDirection(new THREE.Vector3());
+        return {
+          moveLights: moveLights.map(destination => ({ ...destination })),
+          loadedIds: [...cache.keys()],
+          sharedResources: countSharedPieceResources(sharedMaterials),
+          clearAlpha: renderer.getClearAlpha(),
+          intro: intro.snapshot(),
+          depthOfField: depthOfField ? { ...depthOfField } : null,
+          camera: { position: camera.position.toArray(), quaternion: camera.quaternion.toArray(), fov: camera.fov, zoom: camera.zoom, view: camera.view },
+          boardBounds: { min: boardBounds.min.toArray(), max: boardBounds.max.toArray() },
+          environment: environment.snapshot(),
+          elevation: THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))),
+          projection: 'perspective',
+          fitCorners,
+          framedMeshes,
+          interactionSurfaces,
+          boardFrontFace: projectSurface('board-front-face', [
+            [boardBounds.min.x, boardBounds.max.y, boardBounds.max.z], [boardBounds.max.x, boardBounds.max.y, boardBounds.max.z],
+            [boardBounds.max.x, boardBounds.min.y, boardBounds.max.z], [boardBounds.min.x, boardBounds.min.y, boardBounds.max.z],
+          ]),
+          placements: pieces.children.map((piece, index) => ({ ...piece.userData.placement, index, position: piece.position.toArray() })),
+          viewport: { width: rect.width, height: rect.height },
+        };
+      },
+    }),
   };
 }

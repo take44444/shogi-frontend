@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  define: { __MATCH_VERIFICATION__: command === 'serve' && mode === 'verification' },
   build: {
     rollupOptions: {
       input: {
@@ -10,4 +11,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

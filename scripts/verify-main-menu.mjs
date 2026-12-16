@@ -71,7 +71,7 @@ try {
 
   const ranked = page.getByRole('button', { name: /^ランクマッチ/ });
   const casual = page.getByRole('button', { name: /^カジュアルマッチ/ });
-  await page.goto(origin);
+  await page.goto(new URL('/?ticket_id=00000000-0000-4000-8000-000000000001', origin).href);
   await ranked.waitFor();
   await casual.waitFor();
   assert.equal(await page.getByRole('button').count(), 2);
@@ -148,18 +148,9 @@ try {
   assert.notEqual(joins[0], joins[2]);
   assert.ok(heartbeats.length > 0);
 
-  const legacy = new URL(origin);
-  legacy.searchParams.set('ticket_id', joins[2]);
-  legacy.searchParams.set('test', 'keep');
-  legacy.hash = '#match';
-  await page.goto(legacy.href);
-  await page.waitForURL(url => url.pathname === '/match.html');
-  const redirected = new URL(page.url());
-  assert.equal(redirected.search, legacy.search);
-  assert.equal(redirected.hash, legacy.hash);
   assert.equal(coreRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Fixed 16:9 main screen layout, artwork, ranked join recovery and in-flight cancellation, recovered ticket renewal and handoff, and legacy URLs verified.');
+  console.log('Fixed 16:9 main screen layout, artwork, ranked join recovery and in-flight cancellation, and recovered ticket renewal and handoff verified.');
 } finally {
   await browser?.close();
   await server.close();

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { Line3, Quaternion, Vector3 } from 'three';
 import { createServer } from 'vite';
+import { openRankedMatch } from './fixtures/ranked-match.mjs';
 import { assertGameFraming, assertMatchCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 
@@ -9,7 +10,7 @@ async function openMatch(options) {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(120000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
+  await openRankedMatch(page, server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'));
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   return page;
@@ -22,7 +23,7 @@ async function verifyIntro() {
     const { left, top } = node.getBoundingClientRect();
     return { left, top };
   });
-  await page.waitForFunction(() => window.matchPreview.intro.snapshot().status === 'complete');
+  await page.locator('#resign:enabled').waitFor();
   const naturalEnd = await snapshot();
   assertMatchCamera(naturalEnd, 'match natural completion');
   assert.equal(await page.locator('#resign').isEnabled(), true);
@@ -124,6 +125,7 @@ async function verifyIntro() {
 
   const reduced = await openMatch({ viewport: resizedViewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await assertStagePresentation(reduced, 'reduced motion retina');
+  await reduced.locator('#resign:enabled').waitFor();
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
   assert.equal(reducedState.intro.status, 'complete');
   assertMatchCamera(reducedState, 'match reduced motion');
@@ -138,7 +140,7 @@ async function verifyIntro() {
   await reduced.close();
 }
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ mode: 'verification', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 const errors = [];

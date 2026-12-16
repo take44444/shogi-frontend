@@ -1,11 +1,13 @@
-const ticketIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+import { isTicketId } from './matchmaking-ticket.js';
+
 const requestAttempts = 4;
-const requestTimeout = 4000;
+const requestTimeout = 5000;
 const pollInterval = 750;
 const waitForNextPoll = () => new Promise(resolve => setTimeout(resolve, pollInterval));
 
-async function matchmakingJson(path, method) {
-  for (let attempt = 1; attempt <= requestAttempts; attempt++) {
+async function matchmakingJson(path, method, attempts = requestAttempts) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const startedAt = performance.now();
     const response = await fetch(path, {
       method,
       credentials: 'same-origin',
@@ -15,30 +17,55 @@ async function matchmakingJson(path, method) {
     }).catch(() => null);
     if (response && response.status < 500 && ![408, 429].includes(response.status)) {
       if (!response.ok) return null;
-      const body = await response.text().catch(() => null);
-      if (body !== null) return JSON.parse(body);
+      const data = await response.json().catch(() => null);
+      const ticket = data?.ticket ?? data;
+      if (ticket?.state === 'matched' && Number.isFinite(ticket.ready_deadline)) {
+        const serverDate = Date.parse(response.headers.get('Date'));
+        const remaining = ticket.ready_deadline - (Number.isFinite(serverDate) ? serverDate + 1000 : Date.now());
+        ticket.introDeadline = startedAt + Math.min(15000, remaining);
+      }
+      return data;
     }
-    if (attempt < requestAttempts) await waitForNextPoll();
+    if (attempt < attempts) await waitForNextPoll();
   }
   return null;
 }
 
-export async function waitForMatchStart(ticketId) {
-  if (!ticketIdPattern.test(ticketId)) return false;
+export async function waitForMatchStart(ticketId, waitForIntro, showTicket) {
+  if (!isTicketId(ticketId)) return null;
 
-  try {
-    let ticket = await matchmakingJson(`/matchmaking/tickets/${ticketId}/ready`, 'POST');
-    while (ticket?.ticket_id === ticketId) {
-      if (ticket.state === 'playing') return true;
-      if (ticket.state !== 'matched' || ticket.ready !== true) return false;
-
-      await waitForNextPoll();
-      const current = await matchmakingJson('/matchmaking/me', 'GET');
-      if (current?.state !== current?.ticket?.state) return false;
-      ticket = current?.ticket;
-    }
-  } catch {
-    return false;
+  const readyPath = `/matchmaking/tickets/${ticketId}/ready`;
+  async function confirm() {
+    const response = await matchmakingJson(readyPath, 'POST');
+    return response ?? await current();
   }
-  return false;
+  async function current(attempts) {
+    const result = await matchmakingJson('/matchmaking/me', 'GET', attempts);
+    return result?.state === result?.ticket?.state && result?.ticket?.ticket_id === ticketId
+      ? result.ticket : null;
+  }
+
+  let ticket = await current(1);
+  if (ticket?.ticket_id === ticketId && ticket.state === 'matched' && !ticket.ready) {
+    showTicket(ticket);
+    await waitForIntro(ticket.introDeadline);
+    ticket = await confirm();
+  } else if (!ticket) {
+    showTicket(null);
+    await waitForIntro();
+    ticket = await confirm();
+  }
+  if (ticket?.ticket_id === ticketId) showTicket(ticket);
+
+  while (ticket?.ticket_id === ticketId) {
+    if (ticket.state === 'playing' || ticket.state === 'finished') {
+      return typeof ticket.game_id === 'string' && ticket.game_id && ['black', 'white'].includes(ticket.side)
+        ? ticket : null;
+    }
+    if (ticket.state !== 'matched' || ticket.ready !== true) break;
+
+    await waitForNextPoll();
+    ticket = await current() ?? await confirm();
+  }
+  return null;
 }

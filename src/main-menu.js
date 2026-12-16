@@ -1,8 +1,8 @@
 import './main-menu.css';
 import { fitStage } from './stage-layout.js';
+import { isTicketId } from './matchmaking-ticket.js';
 
 const rankedPool = 'ten_minute_30';
-const ticketIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const storageKey = 'shogi.matchmaking.pending';
 const heartbeatInterval = 5000;
 const operations = {
@@ -21,7 +21,7 @@ function readPending() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (Object.hasOwn(operations, saved?.action)
-      && ticketIdPattern.test(saved?.ticket?.id)
+      && isTicketId(saved?.ticket?.id)
       && typeof saved.ticket.pool === 'string'
       && Number.isSafeInteger(saved.ticket.sequence)
       && saved.ticket.sequence >= 0) return saved;
@@ -84,17 +84,22 @@ function startMatchmaking() {
     void sendPending();
   }
 
-  function scheduleHeartbeat() {
-    heartbeatTimer = setTimeout(heartbeat, heartbeatInterval);
+  function scheduleHeartbeat(delay = heartbeatInterval) {
+    heartbeatTimer = setTimeout(heartbeat, delay);
   }
 
   function showError(error, quiet = false) {
-    if (quiet) {
-      render('idle');
-      return;
-    }
     if (error.status === 401) {
-      render('error', 'ランクマッチにはログインが必要です');
+      render('error', 'ランクマッチにはログインが必要です。');
+      const login = document.createElement('a');
+      login.href = '/auth/google/start';
+      login.target = '_blank';
+      login.rel = 'noopener';
+      login.style.color = 'inherit';
+      login.textContent = 'Google でログイン（新しいタブ）';
+      status.append(' ', login);
+    } else if (quiet) {
+      render('idle');
     } else if (error.status === 403) {
       render('error', 'ランクマッチへの接続が拒否されました');
     } else {
@@ -103,8 +108,8 @@ function startMatchmaking() {
     }
   }
 
-  function acceptTicket(ticket, { renewNow = false } = {}) {
-    if (!ticketIdPattern.test(ticket?.ticket_id)
+  function acceptTicket(ticket, { renewNow = false, joined = false } = {}) {
+    if (!isTicketId(ticket?.ticket_id)
       || (state.ticket && state.ticket.id !== ticket.ticket_id)) {
       throw new Error('Unexpected matchmaking ticket');
     }
@@ -119,7 +124,7 @@ function startMatchmaking() {
       });
       render('waiting', '対戦相手を探しています');
       if (renewNow) heartbeat();
-      else scheduleHeartbeat();
+      else scheduleHeartbeat(joined ? 1000 : heartbeatInterval);
     } else if (ticket.state === 'matched' || ticket.state === 'playing') {
       setPending(null, null);
       render('matched', '対局画面に移動しています', true);
@@ -164,7 +169,7 @@ function startMatchmaking() {
         setPending(null, null);
         await recover({ idleMessage: '検索を開始できませんでした。もう一度お試しください。' });
       } else {
-        acceptTicket(result);
+        acceptTicket(result, { joined: action === 'join' });
       }
     } catch (error) {
       if (state.action !== action || state.ticket !== ticket) return;
@@ -222,15 +227,10 @@ function startMenuCharacter() {
   syncMotion();
 }
 
-const page = new URL(location.href);
-if (page.searchParams.has('ticket_id')) {
-  location.replace(`/match.html${page.search}${page.hash}`);
-} else {
-  const surface = document.querySelector('.menu-surface');
-  const shell = document.querySelector('.stage-shell');
-  fitStage(surface, shell);
-  window.addEventListener('resize', () => fitStage(surface, shell));
+const surface = document.querySelector('.menu-surface');
+const shell = document.querySelector('.stage-shell');
+fitStage(surface, shell);
+window.addEventListener('resize', () => fitStage(surface, shell));
 
-  startMatchmaking();
-  startMenuCharacter();
-}
+startMatchmaking();
+startMenuCharacter();

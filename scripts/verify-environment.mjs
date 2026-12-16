@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { openRankedMatch } from './fixtures/ranked-match.mjs';
 import { assertGameFraming } from './verify-game-framing.mjs';
 
 const glb = await readFile(new URL('../public/models/environment/sanctuary.glb', import.meta.url));
@@ -16,7 +17,7 @@ const stoneMaterials = asset.materials.filter(material =>
   && material.pbrMetallicRoughness.metallicRoughnessTexture && material.occlusionTexture);
 assert.ok(stoneMaterials.length >= 2, 'Rock and masonry retain color, normal, roughness and ambient occlusion maps');
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ mode: 'verification', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser;
 try {
@@ -31,9 +32,10 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
+  await openRankedMatch(page, server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
   assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
+  await page.locator('#resign:enabled').waitFor();
 
   const playback = await page.evaluate(() => [0, 0.68, 0.73, 0.84, 0.94, 0.98, 1].map(progress => {
     window.matchPreview.intro.seek(progress);

@@ -38,8 +38,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   height: 192px;
   color: var(--paper);
 }
-.player-card[data-side=gote] { left: 39px; top: 372px; }
-.player-card[data-side=sente] { right: 33px; top: 294px; }
+.player-card.opponent { left: 39px; top: 372px; }
+.player-card.local { right: 33px; top: 294px; }
 .player-card[data-active=true] {
   --divider: linear-gradient(90deg, transparent, #94734d 25%, #edc888 50%, #94734d 75%, transparent);
 }
@@ -50,7 +50,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   width: 165px;
   height: 165px;
 }
-.player-card[data-side=sente] .character { left: auto; right: var(--portrait-offset); }
+.player-card.local .character { left: auto; right: var(--portrait-offset); }
 .character img {
   display: block;
   width: 100%;
@@ -68,7 +68,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
     linear-gradient(#b3a282a8 0 1px, #23201deb 1px, transparent);
 }
 .identity, .status-row { position: absolute; left: var(--portrait-inset); right: var(--copy-inset); }
-.player-card[data-side=sente] :is(.identity, .status-row) { left: var(--copy-inset); right: var(--portrait-inset); }
+.player-card.local :is(.identity, .status-row) { left: var(--copy-inset); right: var(--portrait-inset); }
 .identity { top: 25px; }
 .identity-side {
   display: flex;
@@ -198,11 +198,24 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   position: absolute;
   inset: auto 0 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: clamp(10px, 1.5vw, 15px);
   pointer-events: none;
 }
+.match-recovery { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+.match-recovery :is(a, button) {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 1px solid #9b987e;
+  background: #29231c;
+  color: #fff1dc;
+  font-size: 14px;
+}
+.match-recovery :is(a, button):focus-visible { outline: 2px solid #ffe5a5; outline-offset: 2px; }
 .match-readiness:has(p:not(:empty)) {
   padding: 9px 16px 10px;
   border-top: 1px solid #ab8c5e;
@@ -284,9 +297,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   background: linear-gradient(90deg, transparent, #dbbd83, transparent);
 }
 .loading-error { width: min(460px, 100%); color: #f0ddc8; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
+#loading:has(.loading-error) { align-content: center; gap: 16px; }
 
 #skip-intro { position: absolute; right: 30px; bottom: 30px; }
-#match-status:not(:empty) { max-width: 1600px; padding: 13px 30px; margin: auto; font-size: 11px; line-height: 1.8; color: #82968f; }
 .resign-dialog {
   --dialog-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);

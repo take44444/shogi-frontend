@@ -6,17 +6,17 @@
   <div class="stage-shell"><div class="match-surface" inert>
     <div id="viewport" inert><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
     <div class="match-stage">
-      <section class="player-card local" data-side="sente" aria-label="先手の対局者">
+      <section class="player-card local" hidden data-side="sente" aria-label="先手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="sente" aria-hidden="true">
-          <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
+          <img data-src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">先手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <p class="identity-side"><span class="identity-side-label">先手</span><span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="桜庭 こはる">桜庭 こはる</h3>
         </div>
         <div class="status-row">
-          <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/gold-1.png" alt="ゴールド 1">
+          <img class="rank-emblem" data-rank data-src="/artwork/player-hud/emblems/gold-1.png" alt="ゴールド 1">
           <dl class="rating-line">
             <dt>レート</dt>
             <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
@@ -30,17 +30,17 @@
           <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
         </div>
       </section>
-      <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
+      <section class="player-card opponent" hidden data-side="gote" aria-label="後手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="gote" aria-hidden="true">
-          <img src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
+          <img data-src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
-          <p class="identity-side">後手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <p class="identity-side"><span class="identity-side-label">後手</span><span class="player-turn" aria-hidden="true">手番</span></p>
           <h3 data-name title="篝 れん">篝 れん</h3>
         </div>
         <div class="status-row">
-          <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/diamond-2.png" alt="ダイヤモンド 2">
+          <img class="rank-emblem" data-rank data-src="/artwork/player-hud/emblems/diamond-2.png" alt="ダイヤモンド 2">
           <dl class="rating-line">
             <dt>レート</dt>
             <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
@@ -54,7 +54,7 @@
           <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
         </div>
       </section>
-      <button class="resign match-operation" id="resign" type="button" aria-haspopup="dialog" disabled>
+      <button class="resign match-operation" id="resign" type="button" aria-haspopup="dialog" disabled hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h2v20H4zM8 4c5-3 8 4 13 0v10c-5 4-8-3-13 0z"/></svg>
         <span>投了</span>
       </button>
@@ -62,7 +62,11 @@
     </div>
     <div class="match-readiness">
       <span class="readiness-signal" aria-hidden="true" hidden></span>
-      <p role="status"></p>
+      <p role="status" tabindex="-1"></p>
+      <div class="match-recovery" hidden>
+        <button id="match-retry" type="button" hidden>再試行</button>
+        <a id="match-return" href="/">メニューに戻る</a>
+      </div>
     </div>
     <div class="match-start">
       <div class="match-start-ribbon" aria-hidden="true"></div>
@@ -71,7 +75,7 @@
     </div>
   </div>
     <div id="loading">
-      <div class="loading-pending">
+      <div class="loading-pending" hidden>
         <div class="loading-card">
           <div class="loading-emblem" aria-hidden="true"><span></span></div>
           <div class="loading-copy" role="status">
@@ -83,7 +87,6 @@
       </div>
     </div>
   </div>
-  <p id="match-status" role="status"></p>
 </main>
 <dialog class="resign-dialog" aria-labelledby="resign-title" aria-describedby="resign-description">
   <form method="dialog">
