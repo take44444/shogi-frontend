@@ -1,6 +1,7 @@
 /node_modules
 /dist/
 /.audit/
+/prototypes/live2d/local/
 /test-results/
 /playwright-report/
 /.env
