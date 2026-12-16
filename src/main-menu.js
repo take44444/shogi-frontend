@@ -1,4 +1,5 @@
 import './main-menu.css';
+import { startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
@@ -241,3 +242,4 @@ startMatchmaking();
 const playerCard = document.querySelector('.menu-player-card');
 void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuCharacter();
+startBgm(document.querySelector('#menu-bgm'));
