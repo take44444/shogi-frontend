@@ -1,0 +1,66 @@
+.miara-preview {
+  position: absolute;
+  inset: 2rem 39% 0 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  margin: 0;
+  pointer-events: none;
+}
+
+.main-menu:has(.miara-preview) :is(.menu-player-card, .matchmaking-actions) {
+  z-index: 1;
+}
+
+.miara-stage {
+  --miara-center: .445;
+  --miara-height-zoom: 2.27;
+  --miara-lift: 73px;
+  position: relative;
+}
+
+.miara-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: scaleX(-1);
+}
+
+.miara-preview figcaption {
+  position: absolute;
+  inset: auto auto .65rem 1rem;
+  justify-self: center;
+  max-inline-size: 100%;
+  padding: .2rem .45rem;
+  border-radius: .25rem;
+  background: #221849e6;
+  font-size: .65rem;
+  text-align: center;
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 650px) {
+  .main-menu:has(.miara-preview) {
+    grid-template-rows: minmax(8rem, 1fr) auto;
+    align-content: stretch;
+    gap: .75rem;
+  }
+
+  .miara-preview {
+    position: relative;
+    inset: auto;
+    inline-size: min(calc(100% + 2rem), 33rem);
+  }
+
+  .miara-stage {
+    --miara-center: .51;
+    --miara-height-zoom: 2.59;
+    --miara-lift: 52px;
+  }
+
+  .miara-stage canvas {
+    mask-image: linear-gradient(#000 90%, transparent);
+  }
+
+  .miara-preview figcaption {
+    position: static;
+  }
+}

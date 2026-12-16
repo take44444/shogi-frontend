@@ -10,4 +10,6 @@
 
 メイン画面の表示、検索の再試行と取消、対局画面への移動をブラウザーで検証するには、`npm run verify:main-menu` を実行します。
 
+[メイン画面のLive2D試作](prototypes/live2d/README.md)に、ローカルでの再現手順とオリジナルモデルの制作に引き継ぐ仕様を記載しています。
+
 待機帯をブラウザーで検証するには `npm run verify:readiness` を実行します。
