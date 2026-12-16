@@ -16,6 +16,19 @@ try {
   page.setDefaultTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  const gameRequests = [];
+  const recordGameRequest = url => {
+    if (/^\/(matchmaking|ws\/games|models)\//.test(new URL(url).pathname)) gameRequests.push(url);
+  };
+  page.on('request', request => recordGameRequest(request.url()));
+  page.on('websocket', socket => recordGameRequest(socket.url()));
+  for (const query of ['', '?ticket_id=', '?ticket_id=invalid']) {
+    await page.goto(new URL(`/match.html${query}`, server.resolvedUrls.local[0]).href);
+    await page.getByText('対局を開始できませんでした', { exact: true }).waitFor({ timeout: 5000 });
+    assert.equal(await page.getByRole('link', { name: 'メニューに戻る' }).getAttribute('href'), '/');
+    assert.equal(await page.locator('#resign').isEnabled(), false);
+    assert.deepEqual(gameRequests, []);
+  }
   const matched = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'matched', ready: true };
   const playing = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' };
   const deadline = Date.now() + 15000;
