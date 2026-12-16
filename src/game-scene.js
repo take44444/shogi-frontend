@@ -7,6 +7,7 @@ import { createSanctuaryEnvironment, SANCTUARY_ASSET } from './sanctuary-environ
 import { CELL_DEPTH } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
+import { createRankedBoard } from './ranked-board.js';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
@@ -92,6 +93,7 @@ export async function createGameScene(canvas, onIntroChange) {
   let moveLightEffect;
   let moveLights = [];
   let moveLightEnabled = true;
+  let rankedBoard;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let shadowsDirty = true;
   let ambientOcclusionScale = 1;
@@ -155,7 +157,10 @@ export async function createGameScene(canvas, onIntroChange) {
     if (piece === moveLightPiece) return;
 
     moveLightPiece = piece;
-    const destinations = moveDestinations(piece);
+    showMoveLights(moveDestinations(piece));
+  }
+
+  function showMoveLights(destinations) {
     moveLights = destinations;
     if (destinations.length) moveLightEffect ??= createMoveLights(renderer, scene);
     moveLightEffect?.aim(destinations);
@@ -184,7 +189,7 @@ export async function createGameScene(canvas, onIntroChange) {
     }
   }
 
-  function setPlacements(placements) {
+  function setPlacements(placements, nearSide = 'sente') {
     shadowsDirty = true;
     pieces.clear();
     for (const placement of placements) {
@@ -192,15 +197,17 @@ export async function createGameScene(canvas, onIntroChange) {
       if (!template) throw new Error(`不明な駒: ${placement.id}`);
       const piece = template.clone(true);
       piece.position.set(placement.col - 4, 0.025, (placement.row - 4) * CELL_DEPTH);
-      piece.rotation.y = placement.side === 'gote' ? Math.PI : 0;
+      piece.rotation.y = placement.side === nearSide ? 0 : Math.PI;
       piece.userData.placement = { ...placement };
       pieces.add(piece);
     }
     pieces.updateMatrixWorld(true);
-    if (moveLightEnabled && !moveLightEffect) prepareMoveLight();
     selected = null;
     hovered = null;
-    updateMoveLights();
+    if (!rankedBoard) {
+      if (moveLightEnabled && !moveLightEffect) prepareMoveLight();
+      updateMoveLights();
+    }
     render();
   }
 
@@ -225,6 +232,7 @@ export async function createGameScene(canvas, onIntroChange) {
     depthOfField = blur > 0 ? { focusDistance, strength: blur } : undefined;
     render();
   }, state => {
+    rankedBoard?.setReady(state.status === 'complete');
     if (state.status !== 'complete' && hovered) {
       hovered = null;
       updateMoveLights();
@@ -233,6 +241,8 @@ export async function createGameScene(canvas, onIntroChange) {
   });
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const boardPoint = new THREE.Vector3();
   function pieceAtPointer(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
@@ -242,19 +252,40 @@ export async function createGameScene(canvas, onIntroChange) {
     return hit ?? null;
   }
 
+  function squareAtPointer(event) {
+    const piece = pieceAtPointer(event);
+    if (piece) return piece.userData.placement;
+    if (!raycaster.ray.intersectPlane(boardPlane, boardPoint)) return null;
+    const row = Math.floor(boardPoint.z / CELL_DEPTH + 4.5);
+    const col = Math.floor(boardPoint.x + 4.5);
+    return row >= 0 && row < 9 && col >= 0 && col < 9 ? { row, col } : null;
+  }
+
   canvas.addEventListener('pointermove', event => {
     if (!moveLightEnabled || event.pointerType === 'touch' || intro.snapshot().status !== 'complete') return;
+    if (rankedBoard) {
+      rankedBoard.hoverSquare(squareAtPointer(event));
+      return;
+    }
     const piece = pieceAtPointer(event);
     if (piece === hovered) return;
     hovered = piece;
     updateMoveLights();
   });
   canvas.addEventListener('pointerleave', () => {
+    if (rankedBoard) {
+      rankedBoard.hoverSquare(null);
+      return;
+    }
     hovered = null;
     updateMoveLights();
   });
   canvas.addEventListener('pointerdown', event => {
-    if (intro.snapshot().status !== 'complete') return;
+    if (event.button !== 0 || intro.snapshot().status !== 'complete') return;
+    if (rankedBoard) {
+      rankedBoard.selectSquare(squareAtPointer(event));
+      return;
+    }
     selected = pieceAtPointer(event);
     hovered = moveLightEnabled && event.pointerType !== 'touch' ? selected : null;
     updateMoveLights();
@@ -265,9 +296,21 @@ export async function createGameScene(canvas, onIntroChange) {
     disableMoveLight() {
       moveLightEnabled = false;
       hovered = null;
-      updateMoveLights();
+      if (rankedBoard) showMoveLights([]);
+      else updateMoveLights();
     },
     setPlacements,
+    setRankedPosition(snapshot, side, enabled, onMove) {
+      if (!rankedBoard) {
+        rankedBoard = createRankedBoard(canvas.parentElement, destinations => {
+          if (moveLightEnabled) showMoveLights(destinations);
+        });
+        rankedBoard.setReady(intro.snapshot().status === 'complete');
+        showMoveLights([]);
+      }
+      const placements = rankedBoard.setPosition(snapshot, side, enabled, onMove);
+      if (placements) setPlacements(placements, side === 'white' ? 'gote' : 'sente');
+    },
     snapshot() {
       scene.updateMatrixWorld(true);
       const rect = canvas.getBoundingClientRect();

@@ -1,0 +1,93 @@
+.ranked-board-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ranked-hand, .ranked-promotion {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+}
+
+.ranked-hand {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+}
+
+.ranked-hand[data-relation=opponent] { left: 16%; top: 18%; }
+.ranked-hand[data-relation=local] { left: 87.6%; top: 78%; }
+
+.ranked-hand-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: #41270f;
+  background: transparent;
+  font-weight: 700;
+}
+
+button.ranked-hand-piece { pointer-events: auto; }
+button.ranked-hand-piece:disabled { opacity: 1; }
+button.ranked-hand-piece:is(:focus-visible, [aria-pressed=true]) {
+  outline: 2px solid #ffe5a5;
+  outline-offset: 0;
+  background: #ffe5a538;
+}
+
+.ranked-hand-face {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 53px;
+  padding-top: 6px;
+  clip-path: polygon(50% 0, 87% 15%, 100% 100%, 0 100%, 13% 15%);
+  background: linear-gradient(135deg, #f6d6a1, #d4a369);
+  font: 700 31px/1 serif;
+}
+
+.ranked-hand[data-relation=opponent] .ranked-hand-face { rotate: 180deg; }
+
+.ranked-hand-count {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  min-width: 19px;
+  padding: 1px 3px;
+  border: 1px solid #d5ab71;
+  border-radius: 4px;
+  color: #fff0d5;
+  background: #422b18;
+  font-size: 14px;
+  text-align: center;
+}
+
+.ranked-promotion {
+  left: 50%;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: calc(100% - 10px);
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #9b7c4f;
+  border-radius: 6px;
+  background: #1d1813;
+  box-shadow: 0 10px 35px #140d0ca8;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.ranked-promotion button {
+  min-height: 48px;
+  color: #fff0d5;
+  background: #49321d;
+  white-space: nowrap;
+}
