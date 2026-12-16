@@ -3,34 +3,55 @@
 
 body {
   margin: 0;
-  background: #221849;
+  background: #111719;
   color: #fff3d7;
 }
 
-.main-menu {
-  --menu-player-top: max(1rem, env(safe-area-inset-top));
-  --menu-player-avatar-size: clamp(5.75rem, 26vw, 8rem);
-  --menu-player-clearance: calc(var(--menu-player-top) + max(7rem, var(--menu-player-avatar-size)) + 1rem);
+.stage-shell {
   position: relative;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.menu-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(1600px * var(--stage-scale, 1));
+  height: calc(900px * var(--stage-scale, 1));
+  overflow: clip;
+}
+
+.main-menu {
+  --menu-player-top: 1rem;
+  --menu-player-avatar-size: 8rem;
+  --menu-player-clearance: calc(var(--menu-player-top) + var(--menu-player-avatar-size) + 1rem);
+  position: absolute;
+  top: 0;
+  left: 0;
   box-sizing: border-box;
+  width: 1600px;
+  height: 900px;
+  transform: scale(var(--stage-scale, 1));
+  transform-origin: top left;
   display: grid;
-  min-block-size: 100svh;
   align-content: center;
   justify-items: end;
-  padding: max(24svh, var(--menu-player-clearance)) max(7vw, env(safe-area-inset-right)) 0 1rem;
+  padding: 216px 112px 0 1rem;
   background: url('../assets-src/main-backgrounds/rainbow-lantern-town.webp') center / cover no-repeat;
 }
 
 .menu-player-card {
-  --menu-player-overlap: clamp(1.75rem, 7vw, 2.25rem);
+  --menu-player-overlap: 2.25rem;
   position: absolute;
+  z-index: 1;
   isolation: isolate;
   inset-block-start: var(--menu-player-top);
-  inset-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  inset-inline: 1rem;
   display: grid;
   grid-template-columns: calc(var(--menu-player-avatar-size) - var(--menu-player-overlap)) minmax(0, 1fr);
   align-items: center;
-  max-inline-size: min(23.5rem, 80vw);
+  max-inline-size: 23.5rem;
   color: #fff6e8;
 }
 
@@ -63,13 +84,13 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: .15rem;
   padding-block: .65rem;
-  padding-inline: calc(var(--menu-player-overlap) + .8rem) clamp(.75rem, 2.5vw, 1.2rem);
+  padding-inline: calc(var(--menu-player-overlap) + .8rem) 1.2rem;
 }
 
 .menu-player-name {
   margin: 0;
   overflow: hidden;
-  font-size: clamp(1.125rem, 4.4vw, 1.5rem);
+  font-size: 1.5rem;
   font-weight: 680;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -79,12 +100,12 @@ body {
 .menu-player-standing {
   display: flex;
   align-items: center;
-  gap: clamp(.375rem, 1.75vw, .5rem);
+  gap: .5rem;
 }
 
 .menu-player-emblem {
   box-sizing: border-box;
-  inline-size: clamp(2rem, 8vw, 2.5rem);
+  inline-size: 2.5rem;
   aspect-ratio: 1;
   flex: none;
 }
@@ -116,15 +137,42 @@ body {
 .menu-player-rating {
   margin: 0;
   color: #fff6e8;
-  font: 570 clamp(1.375rem, 5.4vw, 1.75rem)/1 var(--font-display);
+  font: 570 1.75rem/1 var(--font-display);
   font-variant-numeric: tabular-nums;
+}
+
+.menu-character {
+  position: absolute;
+  inset-block-start: calc(var(--menu-player-clearance) - 28px);
+  inset-inline-start: 164px;
+  block-size: 880px;
+  aspect-ratio: 1055 / 1491;
+  pointer-events: none;
+}
+
+.menu-character img,
+.menu-character canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.menu-character img {
+  object-fit: contain;
+}
+
+.menu-character[data-animated] img {
+  opacity: 0;
 }
 
 .matchmaking-actions {
   position: relative;
+  z-index: 1;
   display: grid;
   gap: .35rem;
-  inline-size: min(42vw, 75svh, 44rem);
+  inline-size: 672px;
   container-type: inline-size;
 }
 
@@ -195,17 +243,4 @@ body {
 
 .matchmaking-status:empty {
   padding: 0;
-}
-
-@media (max-aspect-ratio: 1/1), (max-width: 650px) {
-  .main-menu {
-    align-content: end;
-    justify-items: center;
-    padding: var(--menu-player-clearance) 1rem max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
-    background-position: 60% center;
-  }
-
-  .matchmaking-actions {
-    inline-size: min(100%, 31rem, max(13rem, 95svh));
-  }
 }
