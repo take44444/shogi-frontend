@@ -13,15 +13,12 @@
         </div>
         <div class="identity">
           <p class="identity-side"><span class="identity-side-label">先手</span><span class="player-turn" aria-hidden="true">手番</span></p>
-          <h3 data-name title="桜庭 こはる">桜庭 こはる</h3>
+          <h3 data-player-name dir="auto">あなた</h3>
         </div>
-        <div class="status-row">
-          <img class="rank-emblem" data-rank data-src="/artwork/player-hud/emblems/gold-1.png" alt="ゴールド 1">
-          <dl class="rating-line">
-            <dt>レート</dt>
-            <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
-          </dl>
-        </div>
+        <dl class="rating-line">
+          <dt>レート</dt>
+          <dd class="rating-value" data-player-rating><span aria-hidden="true">-</span><span class="visually-hidden">レートなし</span></dd>
+        </dl>
         <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
           <div class="time-row">
             <div class="time-number" data-time>10:00</div>
@@ -33,19 +30,16 @@
       <section class="player-card opponent" hidden data-side="gote" aria-label="後手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="gote" aria-hidden="true">
-          <img data-src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
+          <img data-src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
         </div>
         <div class="identity">
           <p class="identity-side"><span class="identity-side-label">後手</span><span class="player-turn" aria-hidden="true">手番</span></p>
-          <h3 data-name title="篝 れん">篝 れん</h3>
+          <h3>対戦相手</h3>
         </div>
-        <div class="status-row">
-          <img class="rank-emblem" data-rank data-src="/artwork/player-hud/emblems/diamond-2.png" alt="ダイヤモンド 2">
-          <dl class="rating-line">
-            <dt>レート</dt>
-            <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
-          </dl>
-        </div>
+        <dl class="rating-line">
+          <dt>レート</dt>
+          <dd class="rating-value" data-player-rating><span aria-hidden="true">-</span><span class="visually-hidden">レートなし</span></dd>
+        </dl>
         <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
           <div class="time-row">
             <div class="time-number" data-time>10:00</div>

@@ -4,6 +4,7 @@ import { createMatchClock } from './match-clock.js';
 import { waitForMatchStart } from './match-readiness.js';
 import { connectRankedGame } from './ranked-game.js';
 import { isTicketId } from './matchmaking-ticket.js';
+import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
 
 const loading = document.querySelector('#loading');
 const pending = loading.querySelector('.loading-pending');
@@ -41,6 +42,8 @@ async function startRankedMatch(ticketId) {
   const matchStartDuration = 975;
   matchStart.style.setProperty('--match-start-duration', `${matchStartDuration}ms`);
   const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
+  const localPlayer = document.querySelector('.player-card.local');
+  const opponent = document.querySelector('.player-card.opponent');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finishReasons = { checkmate: '詰み', resignation: '投了', timeout: '時間切れ' };
   const readinessMargin = 5000;
@@ -124,6 +127,12 @@ async function startRankedMatch(ticketId) {
     state = update.phase;
     serverMessage = update.message;
     if (update.snapshot) {
+      if (!snapshot) {
+        const { black_user_id: black, white_user_id: white } = update.snapshot;
+        const [localId, opponentId] = ticket.side === 'black' ? [black, white] : [white, black];
+        void loadPlayerRating(localPlayer, localId, ticket.pool);
+        void loadPlayerRating(opponent, opponentId, ticket.pool);
+      }
       snapshot = update.snapshot;
       clock.setSnapshot(snapshot);
     }
@@ -139,6 +148,7 @@ async function startRankedMatch(ticketId) {
   }
 
   renderMatch();
+  void loadLocalPlayer(localPlayer);
   void waitForMatchStart(ticketId, waitForIntro, showTicket).then(current => {
     if (!current) {
       if (ticket === undefined) showTicket(null);

@@ -67,8 +67,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   background: var(--divider) center top / calc(100% - 20px) 1px no-repeat,
     linear-gradient(#b3a282a8 0 1px, #23201deb 1px, transparent);
 }
-.identity, .status-row { position: absolute; left: var(--portrait-inset); right: var(--copy-inset); }
-.player-card.local :is(.identity, .status-row) { left: var(--copy-inset); right: var(--portrait-inset); }
+.identity, .rating-line { position: absolute; left: var(--portrait-inset); right: var(--copy-inset); }
+.player-card.local :is(.identity, .rating-line) { left: var(--copy-inset); right: var(--portrait-inset); }
 .identity { top: 25px; }
 .identity-side {
   display: flex;
@@ -107,12 +107,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   font-weight: 680;
   line-height: 1.35;
 }
-.status-row { top: 79px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.rank-emblem { width: 37px; height: 37px; margin-left: -2px; object-fit: contain; }
-.rating-line { display: flex; align-items: baseline; gap: 7px; margin: 0; color: var(--label); }
+.rating-line { top: 86px; display: flex; align-items: baseline; gap: 7px; margin: 0; color: var(--label); }
 .rating-line dt { font-size: 12px; }
 .rating-value { margin: 0; color: var(--paper); font: 560 20px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .time-dial { position: absolute; inset: auto 22px 17px; }
 .time-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .time-number { color: #e9e2d7; font: 570 41px/.96 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .035em; }
@@ -154,7 +151,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   .player-card:not([hidden])::after { animation: hud-entrance-fade 245ms var(--hud-entrance-ease) 95ms backwards; }
   .player-card:not([hidden]) .character { animation: hud-entrance-rise 310ms var(--hud-entrance-ease) 75ms backwards; }
   .player-card:not([hidden]) .identity { animation: hud-entrance-rise 290ms var(--hud-entrance-ease) 135ms backwards; }
-  .player-card:not([hidden]) .status-row { animation: hud-entrance-rise 265ms var(--hud-entrance-ease) 180ms backwards; }
+  .player-card:not([hidden]) .rating-line { animation: hud-entrance-rise 265ms var(--hud-entrance-ease) 180ms backwards; }
   .player-card:not([hidden]) .time-dial { animation: hud-entrance-rise 280ms var(--hud-entrance-ease) 255ms backwards; }
   .player-card:not([hidden]) .clock-track { animation: hud-entrance-track 295ms var(--hud-entrance-ease) 310ms backwards; }
 }

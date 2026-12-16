@@ -97,31 +97,6 @@ body {
   white-space: nowrap;
 }
 
-.menu-player-standing {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-}
-
-.menu-player-emblem {
-  box-sizing: border-box;
-  inline-size: 2.5rem;
-  aspect-ratio: 1;
-  flex: none;
-}
-
-.menu-player-emblem:empty {
-  border: 1px dashed #b4a38a55;
-  border-radius: .35rem;
-}
-
-.menu-player-emblem img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: contain;
-}
-
 .menu-player-rating-line {
   display: flex;
   align-items: baseline;
