@@ -14,6 +14,8 @@
 
 待機帯をブラウザーで検証するには `npm run verify:readiness` を実行します。
 
+対局画面の `window.matchPreview` と照明診断は、描画の検証スクリプトが起動する Vite の `verification` モードで有効になります。`npm run verify:production-match` は本番ビルドに診断コードが含まれていないことを確認し、そのビルドで対局開始から投了までを検証します。
+
 ランクマッチでは、駒を選んで光った移動先を押すと着手できます。持ち駒も選択でき、成り・不成りを選べる手では選択肢が表示されます。対局中に再読み込みすると、サーバーの局面と時計から再開します。
 
 フロントエンドを配信するオリジンで、`/matchmaking/*` と `/ws/games/*`（WebSocket Upgrade を含む）を realtime-gateway に、`/auth/*` と `/me` を user-server に転送してください。そのオリジンをゲートウェイと認証サービスの公開 URL に設定します。
