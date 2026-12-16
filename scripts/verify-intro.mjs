@@ -9,7 +9,7 @@ async function openMatch(options) {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(120000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'));
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   return page;

@@ -31,7 +31,7 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role=alert]'));
   assert.equal(await page.locator('[role=alert]').count(), 0, await page.locator('#loading').textContent());
 

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "verify:environment": "node scripts/verify-environment.mjs",
+    "verify:main-menu": "node scripts/verify-main-menu.mjs",
     "verify:match": "node scripts/verify-match.mjs",
     "verify:readiness": "node scripts/verify-readiness.mjs",
     "verify:intro": "node scripts/verify-intro.mjs",
