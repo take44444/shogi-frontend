@@ -8,7 +8,7 @@ let browser;
 
 try {
   browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.25, reducedMotion: 'reduce' });
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -89,13 +89,35 @@ try {
   }), true);
   assert.equal(await page.locator('.menu-character canvas').count(), 0);
 
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  const stage = page.locator('.main-menu');
+  const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual];
+  await page.waitForFunction(() => document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale'));
+  assert.deepEqual(await stage.boundingBox(), { x: 0, y: 0, width: 1600, height: 900 });
+  const reference = await Promise.all(elements.map(element => element.boundingBox()));
+
+  for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 390, height: 845 }]) {
     await page.setViewportSize(viewport);
-    for (const control of [ranked, casual]) {
-      const bounds = await control.boundingBox();
-      assert.ok(bounds.x >= 0 && bounds.y >= 0);
-      assert.ok(bounds.x + bounds.width <= viewport.width + 1);
-      assert.ok(bounds.y + bounds.height <= viewport.height + 1);
+    const scale = Math.min(viewport.width / 1600, viewport.height / 900);
+    await page.waitForFunction(scale => Number(document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale')) === scale, scale);
+    const { x, y, width, height } = await stage.boundingBox();
+    assert.ok(Math.abs(width - 1600 * scale) < .02);
+    assert.ok(Math.abs(height - 900 * scale) < .02);
+    assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < .42);
+    assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < .42);
+
+    const dpr = await page.evaluate(() => devicePixelRatio);
+    for (const origin of [x, y]) {
+      const physical = origin * dpr;
+      assert.ok(Math.abs(physical - Math.round(physical)) < dpr / 64 + .001);
+    }
+
+    const bounds = await Promise.all(elements.map(element => element.boundingBox()));
+    for (const [index, box] of bounds.entries()) {
+      const original = reference[index];
+      assert.ok(Math.abs(box.x - x - original.x * scale) < .02);
+      assert.ok(Math.abs(box.y - y - original.y * scale) < .02);
+      assert.ok(Math.abs(box.width - original.width * scale) < .02);
+      assert.ok(Math.abs(box.height - original.height * scale) < .02);
     }
   }
 
@@ -137,7 +159,7 @@ try {
   assert.equal(redirected.hash, legacy.hash);
   assert.equal(coreRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Main screen layout, artwork, ranked join recovery and in-flight cancellation, recovered ticket renewal and handoff, and legacy URLs verified.');
+  console.log('Fixed 16:9 main screen layout, artwork, ranked join recovery and in-flight cancellation, recovered ticket renewal and handoff, and legacy URLs verified.');
 } finally {
   await browser?.close();
   await server.close();

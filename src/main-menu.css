@@ -3,35 +3,54 @@
 
 body {
   margin: 0;
-  background: #221849;
+  background: #111719;
   color: #fff3d7;
 }
 
-.main-menu {
-  --menu-player-top: max(1rem, env(safe-area-inset-top));
-  --menu-player-avatar-size: clamp(5.75rem, 26vw, 8rem);
-  --menu-player-clearance: calc(var(--menu-player-top) + max(7rem, var(--menu-player-avatar-size)) + 1rem);
+.stage-shell {
   position: relative;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.menu-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(1600px * var(--stage-scale, 1));
+  height: calc(900px * var(--stage-scale, 1));
+}
+
+.main-menu {
+  --menu-player-top: 1rem;
+  --menu-player-avatar-size: 8rem;
+  --menu-player-clearance: calc(var(--menu-player-top) + var(--menu-player-avatar-size) + 1rem);
+  position: absolute;
+  top: 0;
+  left: 0;
   box-sizing: border-box;
+  width: 1600px;
+  height: 900px;
+  transform: scale(var(--stage-scale, 1));
+  transform-origin: top left;
   display: grid;
-  min-block-size: 100svh;
   align-content: center;
   justify-items: end;
-  padding: max(24svh, var(--menu-player-clearance)) max(7vw, env(safe-area-inset-right)) 0 1rem;
+  padding: 216px 112px 0 1rem;
   background: url('../assets-src/main-backgrounds/rainbow-lantern-town.webp') center / cover no-repeat;
 }
 
 .menu-player-card {
-  --menu-player-overlap: clamp(1.75rem, 7vw, 2.25rem);
+  --menu-player-overlap: 2.25rem;
   position: absolute;
   z-index: 1;
   isolation: isolate;
   inset-block-start: var(--menu-player-top);
-  inset-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  inset-inline: 1rem;
   display: grid;
   grid-template-columns: calc(var(--menu-player-avatar-size) - var(--menu-player-overlap)) minmax(0, 1fr);
   align-items: center;
-  max-inline-size: min(23.5rem, 80vw);
+  max-inline-size: 23.5rem;
   color: #fff6e8;
 }
 
@@ -64,13 +83,13 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: .15rem;
   padding-block: .65rem;
-  padding-inline: calc(var(--menu-player-overlap) + .8rem) clamp(.75rem, 2.5vw, 1.2rem);
+  padding-inline: calc(var(--menu-player-overlap) + .8rem) 1.2rem;
 }
 
 .menu-player-name {
   margin: 0;
   overflow: hidden;
-  font-size: clamp(1.125rem, 4.4vw, 1.5rem);
+  font-size: 1.5rem;
   font-weight: 680;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -80,12 +99,12 @@ body {
 .menu-player-standing {
   display: flex;
   align-items: center;
-  gap: clamp(.375rem, 1.75vw, .5rem);
+  gap: .5rem;
 }
 
 .menu-player-emblem {
   box-sizing: border-box;
-  inline-size: clamp(2rem, 8vw, 2.5rem);
+  inline-size: 2.5rem;
   aspect-ratio: 1;
   flex: none;
 }
@@ -117,15 +136,15 @@ body {
 .menu-player-rating {
   margin: 0;
   color: #fff6e8;
-  font: 570 clamp(1.375rem, 5.4vw, 1.75rem)/1 var(--font-display);
+  font: 570 1.75rem/1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
 .menu-character {
   position: absolute;
   inset-block-start: var(--menu-player-clearance);
-  inset-inline-start: max(6vw, env(safe-area-inset-left));
-  inline-size: min(39vw, 30rem);
+  inset-inline-start: 96px;
+  inline-size: 30rem;
   block-size: min(calc(100% - var(--menu-player-clearance) - 1rem), 40rem);
   pointer-events: none;
 }
@@ -152,7 +171,7 @@ body {
   z-index: 1;
   display: grid;
   gap: .35rem;
-  inline-size: min(42vw, 75svh, 44rem);
+  inline-size: 672px;
   container-type: inline-size;
 }
 
@@ -223,53 +242,4 @@ body {
 
 .matchmaking-status:empty {
   padding: 0;
-}
-
-@media (max-aspect-ratio: 1/1), (max-width: 650px) {
-  .main-menu {
-    grid-template-rows: minmax(4rem, 1fr) auto;
-    row-gap: .5rem;
-    justify-items: center;
-    padding: var(--menu-player-clearance) 1rem max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
-    background-position: 60% center;
-  }
-
-  .menu-character {
-    position: relative;
-    inset: auto;
-    align-self: center;
-    inline-size: min(82vw, 23rem);
-    min-block-size: 0;
-    block-size: 100%;
-    max-block-size: 28rem;
-  }
-
-  .matchmaking-actions {
-    inline-size: min(100%, 31rem, max(13rem, 95svh));
-  }
-}
-
-@media (max-width: 650px) and (max-height: 480px) {
-  .main-menu {
-    --menu-player-avatar-size: 4.5rem;
-    --menu-player-clearance: calc(var(--menu-player-top) + var(--menu-player-avatar-size) + .5rem);
-    grid-template-rows: minmax(3rem, 1fr) auto;
-    padding-block-end: max(2.75rem, calc(env(safe-area-inset-bottom) + 2rem));
-  }
-
-  .menu-player-details {
-    padding-block: .4rem;
-  }
-
-  .menu-player-name {
-    font-size: 1.125rem;
-  }
-
-  .menu-player-emblem {
-    inline-size: 2rem;
-  }
-
-  .matchmaking-actions {
-    inline-size: min(100%, 58svh);
-  }
 }

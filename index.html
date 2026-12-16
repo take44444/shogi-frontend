@@ -7,38 +7,42 @@
   <script type="module" src="/src/main-menu.js"></script>
 </head>
 <body>
-  <main class="main-menu" aria-label="対局を選ぶ">
-    <section class="menu-player-card" aria-label="プレイヤー情報">
-      <div class="menu-player-avatar">
-        <div class="player-plaque" aria-hidden="true"></div>
-        <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="568" height="568">
-      </div>
-      <div class="menu-player-details">
-        <div class="player-plaque" aria-hidden="true"></div>
-        <p class="menu-player-name" dir="auto">プレイヤー名</p>
-        <div class="menu-player-standing">
-          <span class="menu-player-emblem"></span>
-          <dl class="menu-player-rating-line">
-            <dt>レート</dt>
-            <dd class="menu-player-rating">—</dd>
-          </dl>
+  <div class="stage-shell">
+    <div class="menu-surface">
+      <main class="main-menu" aria-label="対局を選ぶ">
+        <section class="menu-player-card" aria-label="プレイヤー情報">
+          <div class="menu-player-avatar">
+            <div class="player-plaque" aria-hidden="true"></div>
+            <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="568" height="568">
+          </div>
+          <div class="menu-player-details">
+            <div class="player-plaque" aria-hidden="true"></div>
+            <p class="menu-player-name" dir="auto">プレイヤー名</p>
+            <div class="menu-player-standing">
+              <span class="menu-player-emblem"></span>
+              <dl class="menu-player-rating-line">
+                <dt>レート</dt>
+                <dd class="menu-player-rating">—</dd>
+              </dl>
+            </div>
+          </div>
+        </section>
+        <div class="menu-character">
+          <img src="/assets-src/live2d/koharu/floating/koharu-floating.png" alt="こはる" width="1055" height="1491" fetchpriority="low" decoding="async">
         </div>
-      </div>
-    </section>
-    <div class="menu-character">
-      <img src="/assets-src/live2d/koharu/floating/koharu-floating.png" alt="こはる" width="1055" height="1491" fetchpriority="low" decoding="async">
+        <div class="matchmaking-actions">
+          <button class="matchmaking-button" type="button" id="ranked-match">
+            <img src="/assets-src/matchmaking-buttons/ranked-match-stone.webp" alt="" width="1200" height="366">
+            <span class="matchmaking-label">ランクマッチ</span>
+          </button>
+          <button class="matchmaking-button" type="button" disabled>
+            <img src="/assets-src/matchmaking-buttons/casual-match-stone.webp" alt="" width="1200" height="366">
+            <span class="matchmaking-label">カジュアルマッチ <small>準備中</small></span>
+          </button>
+          <p class="matchmaking-status" role="status"></p>
+        </div>
+      </main>
     </div>
-    <div class="matchmaking-actions">
-      <button class="matchmaking-button" type="button" id="ranked-match">
-        <img src="/assets-src/matchmaking-buttons/ranked-match-stone.webp" alt="" width="1200" height="366">
-        <span class="matchmaking-label">ランクマッチ</span>
-      </button>
-      <button class="matchmaking-button" type="button" disabled>
-        <img src="/assets-src/matchmaking-buttons/casual-match-stone.webp" alt="" width="1200" height="366">
-        <span class="matchmaking-label">カジュアルマッチ <small>準備中</small></span>
-      </button>
-      <p class="matchmaking-status" role="status"></p>
-    </div>
-  </main>
+  </div>
 </body>
 </html>
