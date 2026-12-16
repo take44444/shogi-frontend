@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>将棋</title></head>
+<body>
+<main aria-label="対局画面">
+  <div class="stage-shell"><div class="match-surface" inert>
+    <div id="viewport" inert><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
+    <div class="match-stage">
+      <section class="player-card local" data-side="sente" aria-label="先手の対局者">
+        <div class="player-plaque" aria-hidden="true"></div>
+        <div class="character" data-character-slot="sente" aria-hidden="true">
+          <img src="/artwork/player-hud/characters/koharu.webp" alt="" width="165" height="165">
+        </div>
+        <div class="identity">
+          <p class="identity-side">先手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <h3 data-name title="桜庭 こはる">桜庭 こはる</h3>
+        </div>
+        <div class="status-row">
+          <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/gold-1.png" alt="ゴールド 1">
+          <dl class="rating-line">
+            <dt>レート</dt>
+            <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
+          </dl>
+        </div>
+        <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
+          <div class="time-row">
+            <div class="time-number" data-time>10:00</div>
+            <div class="period">秒読み <span>30″</span></div>
+          </div>
+          <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
+        </div>
+      </section>
+      <section class="player-card opponent" data-side="gote" aria-label="後手の対局者">
+        <div class="player-plaque" aria-hidden="true"></div>
+        <div class="character" data-character-slot="gote" aria-hidden="true">
+          <img src="/artwork/player-hud/characters/ren.webp" alt="" width="165" height="165">
+        </div>
+        <div class="identity">
+          <p class="identity-side">後手<span class="player-turn" aria-hidden="true">手番</span></p>
+          <h3 data-name title="篝 れん">篝 れん</h3>
+        </div>
+        <div class="status-row">
+          <img class="rank-emblem" data-rank src="/artwork/player-hud/emblems/diamond-2.png" alt="ダイヤモンド 2">
+          <dl class="rating-line">
+            <dt>レート</dt>
+            <dd class="rating-value"><span aria-hidden="true">—</span><span class="visually-hidden">未取得</span></dd>
+          </dl>
+        </div>
+        <div class="time-dial" role="timer" aria-label="持ち時間" aria-live="off">
+          <div class="time-row">
+            <div class="time-number" data-time>10:00</div>
+            <div class="period">秒読み <span>30″</span></div>
+          </div>
+          <div class="clock-track" aria-hidden="true"><div class="clock-progress"></div></div>
+        </div>
+      </section>
+      <button class="resign match-operation" id="resign" type="button" aria-haspopup="dialog" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h2v20H4zM8 4c5-3 8 4 13 0v10c-5 4-8-3-13 0z"/></svg>
+        <span>投了</span>
+      </button>
+      <button id="skip-intro" hidden>導入をスキップ</button>
+    </div>
+    <div class="match-readiness">
+      <span class="readiness-signal" aria-hidden="true" hidden></span>
+      <p role="status"></p>
+    </div>
+    <div class="match-start">
+      <div class="match-start-ribbon" aria-hidden="true"></div>
+      <div class="match-start-beams" aria-hidden="true"></div>
+      <p role="status"></p>
+    </div>
+  </div>
+    <div id="loading">
+      <div class="loading-pending">
+        <div class="loading-card">
+          <div class="loading-emblem" aria-hidden="true"><span></span></div>
+          <div class="loading-copy" role="status">
+            <h2>対局を準備しています</h2>
+            <p>盤と駒を読み込んでいます</p>
+          </div>
+          <div class="loading-track" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="match-status" role="status"></p>
+</main>
+<dialog class="resign-dialog" aria-labelledby="resign-title" aria-describedby="resign-description">
+  <form method="dialog">
+    <h2 id="resign-title">投了しますか？</h2>
+    <p id="resign-description">投了するとあなたは負けになります。</p>
+    <div class="dialog-actions">
+      <button value="cancel" autofocus>戻る</button>
+      <button value="resign">投了する</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="/src/match.js"></script>
+</body></html>

@@ -83,7 +83,7 @@ try {
       return useProgram.call(this, program);
     };
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(new URL('/match.html', server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'complete');
   await page.evaluate(() => document.fonts.ready);
   const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json'));

@@ -35,7 +35,7 @@ export async function verifyStageLayouts(browser, baseURL) {
   for (const dpr of [1, 2, 1.25]) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 912 }, deviceScaleFactor: dpr });
     await page.route('**/models/**', route => route.abort());
-    await page.goto(baseURL);
+    await page.goto(new URL('/match.html', baseURL).href);
     await page.waitForFunction(() => document.querySelector('.match-surface').style.getPropertyValue('--stage-scale'));
     await assertStagePresentation(page, `1920×912 DPR${dpr}`, { rendered: false });
     await page.setViewportSize({ width: 844, height: 650 });

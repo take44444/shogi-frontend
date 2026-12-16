@@ -1,0 +1,106 @@
+@import './typography.css';
+
+body {
+  margin: 0;
+  background: #221849;
+  color: #fff3d7;
+}
+
+.main-menu {
+  box-sizing: border-box;
+  display: grid;
+  min-block-size: 100svh;
+  align-content: center;
+  justify-items: end;
+  padding: 24svh max(7vw, env(safe-area-inset-right)) 0 1rem;
+  background: url('../assets-src/main-backgrounds/rainbow-lantern-town.webp') center / cover no-repeat;
+}
+
+.matchmaking-actions {
+  position: relative;
+  display: grid;
+  gap: .35rem;
+  inline-size: min(42vw, 75svh, 44rem);
+  container-type: inline-size;
+}
+
+.matchmaking-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.matchmaking-button img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.matchmaking-button:enabled:not([aria-disabled='true']):hover img {
+  filter: brightness(1.12);
+}
+
+.matchmaking-button:focus-visible {
+  outline: .2rem solid #fff3d7;
+  outline-offset: -.2rem;
+  box-shadow: 0 0 0 .15rem #2c1c43;
+}
+
+.matchmaking-button:disabled,
+.matchmaking-button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.matchmaking-label {
+  position: absolute;
+  display: grid;
+  gap: .2em;
+  justify-items: center;
+  font-size: clamp(.86rem, 6.6cqi, 2.55rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 .09em .2em #100815;
+}
+
+.matchmaking-label small {
+  font-size: .47em;
+  font-weight: 700;
+}
+
+.matchmaking-status {
+  position: absolute;
+  inset: 100% 0 auto;
+  justify-self: center;
+  margin: .4rem 0 0;
+  padding: .45em .85em;
+  border-radius: .5rem;
+  background: #1a102eed;
+  color: #fff3d7;
+  font-size: clamp(.75rem, 3.5cqi, 1rem);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.matchmaking-status:empty {
+  padding: 0;
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 650px) {
+  .main-menu {
+    align-content: end;
+    justify-items: center;
+    padding: 1rem 1rem max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
+    background-position: 60% center;
+  }
+
+  .matchmaking-actions {
+    inline-size: min(100%, 31rem, max(13rem, 95svh));
+  }
+}

@@ -1,0 +1,203 @@
+import './main-menu.css';
+
+const rankedPool = 'ten_minute_30';
+const ticketIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const storageKey = 'shogi.matchmaking.pending';
+const heartbeatInterval = 5000;
+const operations = {
+  join: { method: 'PUT', phase: 'joining', message: 'ランクマッチに接続しています' },
+  heartbeat: { method: 'POST', phase: 'waiting', message: '対戦相手を探しています' },
+  cancel: { method: 'DELETE', phase: 'cancelling', message: '検索をキャンセルしています' },
+};
+const terminalMessages = {
+  cancelled: '検索をキャンセルしました',
+  expired: '検索の有効期限が切れました',
+  voided: 'マッチングが終了しました',
+  finished: '対局は終了しました',
+};
+
+function readPending() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey));
+    if (Object.hasOwn(operations, saved?.action)
+      && ticketIdPattern.test(saved?.ticket?.id)
+      && typeof saved.ticket.pool === 'string'
+      && Number.isSafeInteger(saved.ticket.sequence)
+      && saved.ticket.sequence >= 0) return saved;
+  } catch {}
+  return { action: null, ticket: null };
+}
+
+function savePending(action, ticket) {
+  try {
+    if (action) sessionStorage.setItem(storageKey, JSON.stringify({ action, ticket }));
+    else sessionStorage.removeItem(storageKey);
+  } catch {}
+}
+
+async function matchmaking(path, method, data) {
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(4000),
+    ...(data && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+  });
+  if (!response.ok && response.status !== 409) {
+    throw Object.assign(new Error('Matchmaking request failed'), { status: response.status });
+  }
+  return response.json();
+}
+
+function startMatchmaking() {
+  const ranked = document.querySelector('#ranked-match');
+  const label = ranked.querySelector('.matchmaking-label');
+  const status = document.querySelector('.matchmaking-status');
+  const state = { phase: 'idle', busy: false, ...readPending() };
+  let heartbeatTimer;
+
+  function render(phase, message = '', busy = false) {
+    state.phase = phase;
+    state.busy = busy;
+    ranked.setAttribute('aria-disabled', String(busy));
+    label.textContent = phase === 'waiting' || phase === 'cancelling' ? '検索をキャンセル'
+      : phase === 'error' ? '再試行'
+        : 'ランクマッチ';
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function setPending(action, ticket) {
+    state.action = action;
+    state.ticket = ticket;
+    savePending(action, ticket);
+  }
+
+  function heartbeat() {
+    if (!state.action) {
+      setPending('heartbeat', { ...state.ticket, sequence: state.ticket.sequence + 1 });
+    }
+    void sendPending();
+  }
+
+  function scheduleHeartbeat() {
+    heartbeatTimer = setTimeout(heartbeat, heartbeatInterval);
+  }
+
+  function showError(error, quiet = false) {
+    if (quiet) {
+      render('idle');
+      return;
+    }
+    if (error.status === 401) {
+      render('error', 'ランクマッチにはログインが必要です');
+    } else if (error.status === 403) {
+      render('error', 'ランクマッチへの接続が拒否されました');
+    } else {
+      render('error', '通信に失敗しました。もう一度お試しください。');
+      if (state.action === 'heartbeat') scheduleHeartbeat();
+    }
+  }
+
+  function acceptTicket(ticket, { renewNow = false } = {}) {
+    if (!ticketIdPattern.test(ticket?.ticket_id)
+      || (state.ticket && state.ticket.id !== ticket.ticket_id)) {
+      throw new Error('Unexpected matchmaking ticket');
+    }
+    if (ticket.state === 'waiting') {
+      if (typeof ticket.pool !== 'string' || !Number.isSafeInteger(ticket.heartbeat_sequence)
+        || ticket.heartbeat_sequence < 0) throw new Error('Invalid waiting ticket');
+
+      setPending(null, {
+        id: ticket.ticket_id,
+        pool: ticket.pool,
+        sequence: ticket.heartbeat_sequence,
+      });
+      render('waiting', '対戦相手を探しています');
+      if (renewNow) heartbeat();
+      else scheduleHeartbeat();
+    } else if (ticket.state === 'matched' || ticket.state === 'playing') {
+      setPending(null, null);
+      render('matched', '対局画面に移動しています', true);
+      location.replace(`/match.html?ticket_id=${ticket.ticket_id}`);
+    } else if (Object.hasOwn(terminalMessages, ticket.state)) {
+      setPending(null, null);
+      render('idle', terminalMessages[ticket.state]);
+    } else {
+      throw new Error('Unexpected matchmaking state');
+    }
+  }
+
+  async function recover({ quiet = false, idleMessage = '' } = {}) {
+    render('checking', '', true);
+    try {
+      const result = await matchmaking('/matchmaking/me', 'GET');
+      if (result.state === 'idle') {
+        render('idle', idleMessage);
+      } else {
+        if (result.state !== result.ticket?.state) throw new Error('Invalid matchmaking status');
+        acceptTicket(result.ticket, { renewNow: true });
+      }
+    } catch (error) {
+      showError(error, quiet);
+    }
+  }
+
+  async function sendPending() {
+    clearTimeout(heartbeatTimer);
+    const { action, ticket } = state;
+    const { method, phase, message } = operations[action];
+    render(phase, message, action !== 'heartbeat');
+
+    const endpoint = `/matchmaking/tickets/${ticket.id}`;
+    try {
+      const result = await (action === 'heartbeat'
+        ? matchmaking(`${endpoint}/heartbeat`, method, { sequence: ticket.sequence })
+        : matchmaking(endpoint, method, action === 'join' ? { pool: ticket.pool } : undefined));
+      if (state.action !== action || state.ticket !== ticket) return;
+      if (action === 'join' && ((result.state === 'refused' && result.ticket_id === ticket.id)
+        || result.code === 'pool_conflict')) {
+        setPending(null, null);
+        await recover({ idleMessage: '検索を開始できませんでした。もう一度お試しください。' });
+      } else {
+        acceptTicket(result);
+      }
+    } catch (error) {
+      if (state.action !== action || state.ticket !== ticket) return;
+      if (error.status === 404 && action !== 'join') {
+        setPending(null, null);
+        await recover({ idleMessage: '検索は終了しました' });
+      } else {
+        showError(error);
+      }
+    }
+  }
+
+  ranked.addEventListener('click', () => {
+    if (state.busy) return;
+    if (state.phase === 'waiting') {
+      setPending('cancel', state.ticket);
+    } else if (state.phase === 'error') {
+      if (!state.action) {
+        void recover();
+        return;
+      }
+    } else {
+      setPending('join', { id: crypto.randomUUID(), pool: rankedPool, sequence: 0 });
+    }
+    void sendPending();
+  });
+
+  if (state.action) void sendPending();
+  else void recover({ quiet: true });
+}
+
+const page = new URL(location.href);
+if (page.searchParams.has('ticket_id')) {
+  location.replace(`/match.html${page.search}${page.hash}`);
+} else {
+  startMatchmaking();
+}
