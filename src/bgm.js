@@ -1,10 +1,18 @@
 export function startBgm(audio) {
   if (audio.volume !== 1) audio.volume = 1;
+  return playWhenAllowed(audio);
+}
+
+export function playWhenAllowed(audio, isCurrent = () => true) {
   const interaction = new AbortController();
   const { signal } = interaction;
 
   async function play(event) {
     if (signal.aborted || (event && !event.isTrusted) || !audio.paused) return;
+    if (!isCurrent()) {
+      interaction.abort();
+      return;
+    }
 
     try {
       await audio.play();
