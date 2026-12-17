@@ -245,4 +245,4 @@ startMenuCharacter();
 startBgm(document.querySelector('#menu-bgm'));
 window.setTimeout(() => {
   playWhenAllowed(document.querySelector('#menu-greeting'));
-}, 3000);
+}, 2000);
