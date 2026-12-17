@@ -155,7 +155,7 @@ body {
   border-radius: 22px;
   background: var(--bubble-background);
   color: #fff;
-  font: 700 29px/1.45 var(--font-ui);
+  font: 700 26px/1.45 var(--font-ui);
   white-space: nowrap;
   filter: drop-shadow(0 4px 8px rgb(43 27 33 / .35));
   transform-origin: calc(-1 * var(--bubble-pointer-width)) var(--bubble-pointer-center);
