@@ -35,7 +35,6 @@ async function startRankedMatch(ticketId) {
   const matchAudio = document.querySelector('#match-bgm');
   const resign = document.querySelector('#resign');
   const dialog = document.querySelector('dialog');
-  const skipIntro = document.querySelector('#skip-intro');
   const viewport = document.querySelector('#viewport');
   const readinessStatus = document.querySelector('.match-readiness [role=status]');
   const readinessSignal = document.querySelector('.readiness-signal');
@@ -47,7 +46,6 @@ async function startRankedMatch(ticketId) {
   const matchControls = [...document.querySelectorAll('.player-card, .match-operation')];
   const localPlayer = document.querySelector('.player-card.local');
   const opponent = document.querySelector('.player-card.opponent');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finishReasons = { checkmate: '詰み', resignation: '投了', timeout: '時間切れ' };
   const readinessMargin = 5000;
   let state = 'intro';
@@ -73,9 +71,7 @@ async function startRankedMatch(ticketId) {
     const waiting = introComplete && state === 'waiting';
     const failed = state === 'failure' || state === 'error' || recovery.parentElement === loading;
     const finished = state === 'finished';
-    const focusFromSkip = introComplete && document.activeElement === skipIntro;
     for (const node of matchControls) { node.hidden = !introComplete; node.inert = !introComplete; }
-    skipIntro.hidden = introComplete || !game;
     viewport.inert = !active || dialog.open;
     resign.disabled = !active;
     readinessSignal.hidden = !waiting && (!introComplete || state !== 'connecting');
@@ -95,7 +91,6 @@ async function startRankedMatch(ticketId) {
     if (game && snapshot) {
       game.setRankedPosition(snapshot, ticket.side, active && !dialog.open, usi => connection.move(usi));
     }
-    if (focusFromSkip) (active ? resign : readinessStatus).focus();
   }
 
   function updateIntro(intro) {
@@ -113,7 +108,7 @@ async function startRankedMatch(ticketId) {
 
   function presentIntro() {
     if (!game || introComplete || ticket === undefined) return;
-    if (reducedMotion || shortenIntro || ticket?.state !== 'matched' || ticket.ready) {
+    if (shortenIntro || ticket?.state !== 'matched' || ticket.ready) {
       game.intro.skip();
     } else game.intro.play();
   }
@@ -244,7 +239,6 @@ async function startRankedMatch(ticketId) {
 
   const { createGameScene } = await import('./game-scene.js');
   game = await createGameScene(document.querySelector('canvas'), updateIntro);
-  skipIntro.addEventListener('click', () => game.intro.skip());
   if (__MATCH_VERIFICATION__) {
     window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
   }

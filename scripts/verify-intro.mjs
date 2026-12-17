@@ -98,14 +98,15 @@ async function verifyIntro() {
   assert.ok(settle.depthOfField.strength < overhead.depthOfField.strength, 'The depth of field fades as the camera settles');
   assert.equal(await page.locator('#resign').isEnabled(), false);
   assert.equal(await page.locator('.player-card').first().isVisible(), false);
-  await page.locator('#skip-intro').press('Enter');
+  assert.equal(await page.getByRole('button', { name: '導入をスキップ', includeHidden: true }).count(), 0);
+  await page.evaluate(() => window.matchPreview.intro.play());
+  await page.locator('#resign:enabled').waitFor();
   const end = await snapshot();
   assert.equal(end.intro.status, 'complete');
   assert.equal(end.intro.progress, 1);
   assert.equal(end.environment.shaftsVisible, false);
   assert.equal(end.depthOfField, null);
   assert.deepEqual(end.camera, naturalEnd.camera);
-  assert.equal(await page.locator('#skip-intro').isVisible(), false);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   assertGameFraming(end, await canvasOrigin(), 'intro end');
 
@@ -124,6 +125,7 @@ async function verifyIntro() {
   await page.close();
 
   const reduced = await openMatch({ viewport: resizedViewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  await reduced.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { timeout: 5000 });
   await assertStagePresentation(reduced, 'reduced motion retina');
   await reduced.locator('#resign:enabled').waitFor();
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
@@ -131,12 +133,10 @@ async function verifyIntro() {
   assertMatchCamera(reducedState, 'match reduced motion');
   assert.deepEqual(reducedState.camera, end.camera);
   assert.equal(reducedState.depthOfField, null);
-  assert.equal(await reduced.locator('#skip-intro').isVisible(), false);
   await reduced.route('**/sanctuary.glb', route => route.abort());
   await reduced.reload();
   await reduced.locator('[role="alert"]').waitFor();
   assert.equal(await reduced.locator('#resign').isEnabled(), false);
-  assert.equal(await reduced.locator('#skip-intro').isVisible(), false);
   await reduced.close();
 }
 
@@ -149,7 +149,7 @@ try {
   await verifyStageLayouts(browser, server.resolvedUrls.local[0]);
   await verifyIntro();
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, poses: ['ground approach', 'overhead reveal', 'descent', 'match'], naturalCompletion: true, keyboardSkip: true, resize: true, reducedMotion: true, environmentFailure: true }));
+  console.log(JSON.stringify({ ok: true, poses: ['ground approach', 'overhead reveal', 'descent', 'match'], naturalCompletion: true, noSkipButton: true, resize: true, playsWithReducedMotion: true, environmentFailure: true }));
 } finally {
   await browser?.close();
   await server.close();

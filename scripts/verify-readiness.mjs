@@ -31,7 +31,7 @@ try {
   }
   const matched = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'matched', ready: true };
   const playing = { ticket_id: ticketId, game_id: gameId, side: 'black', pool: 'ten_minute_30', state: 'playing' };
-  const deadline = Date.now() + 15000;
+  let deadline;
   let ready = false;
   let ticketState = 'matched';
   let confirms = 0;
@@ -50,8 +50,9 @@ try {
   });
   await page.route(`**${currentPath}`, async route => {
     assert.equal(route.request().method(), 'GET');
+    deadline ??= Date.now() + 60_000;
     const ticket = ticketState === 'matched'
-      ? { ...matched, ready, ...(ready && { ready_deadline: deadline }) }
+      ? { ...matched, ready, ready_deadline: deadline }
       : { ...playing, state: ticketState };
     return route.fulfill({ json: { state: ticket.state, ticket } });
   });
@@ -87,13 +88,14 @@ try {
     await route.continue();
   }, { times: 1 });
   await page.goto(matchUrl.href);
-  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing');
+  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { polling: 50 });
   assert.equal(silentWhileLoading, true);
-  await page.keyboard.press('Shift');
-  await page.waitForFunction(() => {
+  const playingIntroMusic = page.waitForFunction(() => {
     const audio = document.querySelector('#intro-bgm');
     return window.matchPreview?.intro.snapshot().status === 'playing' && !audio.paused && audio.currentTime > 0;
-  });
+  }, null, { polling: 50 });
+  await page.keyboard.press('Shift');
+  await playingIntroMusic;
   await band.waitFor();
   await firstPoll;
   assert.equal(await introMusic.evaluate(audio => !audio.paused && audio.volume === 1), true);
@@ -144,7 +146,6 @@ try {
 
   const confirmsAtStart = confirms;
   ticketState = 'voided';
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.getByText('対局を開始できませんでした', { exact: false }).waitFor();
   assert.equal(await band.isVisible(), false);
@@ -160,8 +161,25 @@ try {
   assert.equal(await resign.isEnabled(), true);
   assert.equal(confirms, confirmsAtStart);
   await start.waitFor({ state: 'hidden' });
+
+  ticketState = 'matched';
+  ready = false;
+  deadline = undefined;
+  await page.clock.install();
+  await page.reload();
+  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { polling: 50 });
+  await page.evaluate(() => window.matchPreview.intro.seek(.5));
+  await page.clock.fastForward(16_000);
+  assert.equal(await page.evaluate(() => window.matchPreview.intro.snapshot().status), 'paused');
+  assert.equal(confirms, confirmsAtStart);
+  const confirmation = page.waitForResponse(response => new URL(response.url()).pathname === readyPath);
+  await page.clock.fastForward(40_000);
+  await confirmation;
+  await band.waitFor();
+  assert.equal(confirms, confirmsAtStart + 1);
+
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, startNotice: true, automaticReady: true, voided: true }));
+  console.log(JSON.stringify({ ok: true, afterIntro: true, retry: true, fixedBoardAndHud: true, bothReady: true, startNotice: true, automaticReady: true, voided: true, readinessDeadline: true }));
 } finally {
   await browser?.close();
   await server.close();
