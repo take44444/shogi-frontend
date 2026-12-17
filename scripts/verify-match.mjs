@@ -241,7 +241,8 @@ try {
   await page.evaluate(() => window.matchPreview.intro.seek(.35));
   for (const item of await page.locator('.player-card, [data-character-slot]').all()) assert.equal(await item.isVisible(), false);
   assert.equal(await page.locator('#resign').isEnabled(), false);
-  await page.locator('#skip-intro').click();
+  await page.evaluate(() => window.matchPreview.intro.play());
+  await page.locator('#resign:enabled').waitFor();
   for (const item of await page.locator('.player-card, [data-character-slot]').all()) assert.equal(await item.isVisible(), true);
   assert.equal(await page.locator('#resign').isEnabled(), true);
   const localClock = page.locator('.local [data-time]');

@@ -296,7 +296,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .loading-error { width: min(460px, 100%); color: #f0ddc8; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 #loading:has(.loading-error) { align-content: center; gap: 16px; }
 
-#skip-intro { position: absolute; right: 30px; bottom: 30px; }
 .resign-dialog {
   --dialog-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
