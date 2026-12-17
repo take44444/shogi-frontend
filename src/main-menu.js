@@ -243,6 +243,20 @@ const playerCard = document.querySelector('.menu-player-card');
 void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuCharacter();
 startBgm(document.querySelector('#menu-bgm'));
+const greeting = document.querySelector('#menu-greeting');
+const greetingBubble = document.querySelector('.menu-greeting-bubble');
+
+greeting.addEventListener('playing', () => {
+  greetingBubble.hidden = false;
+});
+function hideGreetingBubble() {
+  greetingBubble.hidden = true;
+}
+greeting.addEventListener('pause', hideGreetingBubble);
+greeting.addEventListener('ended', hideGreetingBubble);
+greeting.addEventListener('waiting', hideGreetingBubble);
+greeting.addEventListener('error', hideGreetingBubble);
+
 window.setTimeout(() => {
-  playWhenAllowed(document.querySelector('#menu-greeting'));
+  playWhenAllowed(greeting);
 }, 2000);

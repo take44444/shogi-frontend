@@ -142,6 +142,31 @@ body {
   opacity: 0;
 }
 
+.menu-greeting-bubble {
+  --bubble-background: #fff2d9;
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 102px;
+  inset-inline-start: 494px;
+  margin: 0;
+  padding: 16px 22px;
+  border-radius: 22px;
+  background: var(--bubble-background);
+  color: #452b2e;
+  font: 700 29px/1.45 var(--font-ui);
+  white-space: nowrap;
+  filter: drop-shadow(0 4px 8px rgb(43 27 33 / .35));
+}
+
+.menu-greeting-bubble::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 48px;
+  inset-inline-end: 100%;
+  border-block: 12px solid transparent;
+  border-inline-end: 22px solid var(--bubble-background);
+}
+
 .matchmaking-actions {
   position: relative;
   z-index: 1;
