@@ -1,5 +1,6 @@
 import { isTicketId } from './matchmaking-ticket.js';
 
+const readinessWindow = 60_000;
 const requestAttempts = 4;
 const requestTimeout = 5000;
 const pollInterval = 750;
@@ -22,7 +23,7 @@ async function matchmakingJson(path, method, attempts = requestAttempts) {
       if (ticket?.state === 'matched' && Number.isFinite(ticket.ready_deadline)) {
         const serverDate = Date.parse(response.headers.get('Date'));
         const remaining = ticket.ready_deadline - (Number.isFinite(serverDate) ? serverDate + 1000 : Date.now());
-        ticket.introDeadline = startedAt + Math.min(15000, remaining);
+        ticket.introDeadline = startedAt + Math.min(readinessWindow, remaining);
       }
       return data;
     }
