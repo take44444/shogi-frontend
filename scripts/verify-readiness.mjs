@@ -51,7 +51,7 @@ try {
   await page.route(`**${currentPath}`, async route => {
     assert.equal(route.request().method(), 'GET');
     const ticket = ticketState === 'matched'
-      ? { ...matched, ready, ready_deadline: deadline }
+      ? { ...matched, ready, ...(ready && { ready_deadline: deadline }) }
       : { ...playing, state: ticketState };
     return route.fulfill({ json: { state: ticket.state, ticket } });
   });
@@ -80,9 +80,24 @@ try {
     [canvas, page.locator('[data-side=sente]'), page.locator('[data-side=gote]')].map(node => node.boundingBox()),
   );
   const firstPoll = page.waitForResponse(response => ready && new URL(response.url()).pathname === currentPath);
+  const introMusic = page.locator('#intro-bgm');
+  let silentWhileLoading;
+  await page.route('**/pieces/ichiji/Pawn.glb', async route => {
+    silentWhileLoading = await introMusic.evaluate(audio => audio.paused && audio.played.length === 0);
+    await route.continue();
+  }, { times: 1 });
   await page.goto(matchUrl.href);
+  await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing');
+  assert.equal(silentWhileLoading, true);
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('#intro-bgm');
+    return window.matchPreview?.intro.snapshot().status === 'playing' && !audio.paused && audio.currentTime > 0;
+  });
   await band.waitFor();
   await firstPoll;
+  assert.equal(await introMusic.evaluate(audio => !audio.paused && audio.volume === 1), true);
+  assert.equal(await page.locator('#match-bgm').evaluate(audio => audio.paused), true);
   await page.getByText('灯里', { exact: true }).waitFor();
   assert.equal(await page.getByText('対戦相手', { exact: true }).isVisible(), true);
   assert.equal(gameRequests.some(url => new URL(url).pathname.startsWith('/users/')), false);
@@ -105,6 +120,10 @@ try {
   assert.ok(bounds.y >= portraitBoard.y && bounds.y + bounds.height <= portraitBoard.y + portraitBoard.height);
   assert.ok(bounds.width > 160);
 
+  const fading = page.waitForFunction(() => {
+    const audio = document.querySelector('#intro-bgm');
+    return !audio.paused && audio.volume > 0 && audio.volume < 1;
+  }, null, { polling: 50 });
   ticketState = 'playing';
   await start.waitFor();
   const startBounds = await start.boundingBox();
@@ -116,6 +135,8 @@ try {
   assert.equal(await page.locator('[data-side=sente] .player-turn').isVisible(), true);
   assert.deepEqual(await geometry(), portraitLayout);
   await start.waitFor({ state: 'hidden' });
+  await fading;
+  await page.waitForFunction(() => document.querySelector('#intro-bgm').paused && !document.querySelector('#match-bgm').paused);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
   assert.deepEqual(await geometry(), desktopLayout);
@@ -135,6 +156,7 @@ try {
   ticketState = 'playing';
   await page.reload();
   await page.waitForFunction(() => !document.querySelector('#resign').disabled);
+  assert.equal(await introMusic.evaluate(audio => audio.played.length), 0);
   assert.equal(await resign.isEnabled(), true);
   assert.equal(confirms, confirmsAtStart);
   await start.waitFor({ state: 'hidden' });
