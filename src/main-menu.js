@@ -243,4 +243,6 @@ const playerCard = document.querySelector('.menu-player-card');
 void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuCharacter();
 startBgm(document.querySelector('#menu-bgm'));
-playWhenAllowed(document.querySelector('#menu-greeting'));
+window.setTimeout(() => {
+  playWhenAllowed(document.querySelector('#menu-greeting'));
+}, 2000);
