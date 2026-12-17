@@ -1,5 +1,5 @@
 import './main-menu.css';
-import { startBgm } from './bgm.js';
+import { playWhenAllowed, startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
@@ -243,3 +243,17 @@ const playerCard = document.querySelector('.menu-player-card');
 void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuCharacter();
 startBgm(document.querySelector('#menu-bgm'));
+const greeting = document.querySelector('#menu-greeting');
+const greetingBubble = document.querySelector('.menu-greeting-bubble');
+
+greeting.addEventListener('playing', () => {
+  greetingBubble.hidden = false;
+}, { once: true });
+
+greetingBubble.addEventListener('animationend', event => {
+  if (event.animationName === 'menu-greeting-exit') greetingBubble.hidden = true;
+});
+
+window.setTimeout(() => {
+  playWhenAllowed(greeting);
+}, 2000);
