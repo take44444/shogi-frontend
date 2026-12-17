@@ -3,6 +3,7 @@ import { prepareBgmGain, startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { createMatchClock } from './match-clock.js';
 import { waitForMatchStart } from './match-readiness.js';
+import { createMatchVoice } from './match-voice.js';
 import { connectRankedGame } from './ranked-game.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
@@ -31,6 +32,7 @@ async function startRankedMatch(ticketId) {
   window.addEventListener('resize', () => fitStage(surface, shell));
 
   const clock = createMatchClock(document.querySelector('.match-stage'));
+  const voice = createMatchVoice(ticketId);
   const introAudio = document.querySelector('#intro-bgm');
   const matchAudio = document.querySelector('#match-bgm');
   const resign = document.querySelector('#resign');
@@ -63,6 +65,7 @@ async function startRankedMatch(ticketId) {
   let introComplete = false;
   let shortenIntro = false;
   let showMatchStart = false;
+  let greetOnStart = false;
   let finishIntro;
   const introFinished = new Promise(resolve => { finishIntro = resolve; });
 
@@ -125,6 +128,7 @@ async function startRankedMatch(ticketId) {
 
   function showTicket(current) {
     if (ticket === undefined) showMatchStart = current?.state === 'matched' && !current.ready;
+    if (current?.state === 'matched') greetOnStart = true;
     ticket = current;
     if (ticket?.side) clock.setLocalSide(ticket.side);
     presentIntro();
@@ -181,12 +185,21 @@ async function startRankedMatch(ticketId) {
       if (update.snapshot.result && !snapshot?.result) {
         matchMusicInteraction?.abort();
         matchFadeTimer = fadeMusic(matchAudio, 2000);
+        if (snapshot || greetOnStart || ticket.state === 'playing') {
+          voice.conclude(update.snapshot.result.winner === ticket.side);
+        }
       }
       snapshot = update.snapshot;
       clock.setSnapshot(snapshot);
     }
     if (state === 'finished' && dialog.open) dialog.close('cancel');
     renderMatch();
+    if (state === 'active' && greetOnStart) {
+      greetOnStart = false;
+      const startSeq = snapshot.seq;
+      voice.greet(() => state === 'active' && snapshot.seq === startSeq);
+    }
+    voice.watchTurn(state === 'active' ? snapshot : undefined, ticket.side);
     if (state === 'active' && showMatchStart) {
       showMatchStart = false;
       matchStartStatus.textContent = '対局開始';
@@ -217,6 +230,7 @@ async function startRankedMatch(ticketId) {
   window.addEventListener('pagehide', () => {
     pageHidden = true;
     connection?.close();
+    voice.close();
     introMusicInteraction?.abort();
     matchMusicInteraction?.abort();
     clearTimeout(introFadeTimer);
