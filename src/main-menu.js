@@ -248,14 +248,11 @@ const greetingBubble = document.querySelector('.menu-greeting-bubble');
 
 greeting.addEventListener('playing', () => {
   greetingBubble.hidden = false;
+}, { once: true });
+
+greetingBubble.addEventListener('animationend', event => {
+  if (event.animationName === 'menu-greeting-exit') greetingBubble.hidden = true;
 });
-function hideGreetingBubble() {
-  greetingBubble.hidden = true;
-}
-greeting.addEventListener('pause', hideGreetingBubble);
-greeting.addEventListener('ended', hideGreetingBubble);
-greeting.addEventListener('waiting', hideGreetingBubble);
-greeting.addEventListener('error', hideGreetingBubble);
 
 window.setTimeout(() => {
   playWhenAllowed(greeting);

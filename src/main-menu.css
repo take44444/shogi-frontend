@@ -143,7 +143,9 @@ body {
 }
 
 .menu-greeting-bubble {
-  --bubble-background: #fff2d9;
+  --bubble-background: #333;
+  --bubble-pointer-width: 22px;
+  --bubble-pointer-center: 60px;
   position: absolute;
   z-index: 1;
   inset-block-start: 102px;
@@ -152,19 +154,47 @@ body {
   padding: 16px 22px;
   border-radius: 22px;
   background: var(--bubble-background);
-  color: #452b2e;
+  color: #fff;
   font: 700 29px/1.45 var(--font-ui);
   white-space: nowrap;
   filter: drop-shadow(0 4px 8px rgb(43 27 33 / .35));
+  transform-origin: calc(-1 * var(--bubble-pointer-width)) var(--bubble-pointer-center);
 }
 
 .menu-greeting-bubble::before {
   content: '';
   position: absolute;
-  inset-block-start: 48px;
+  inset-block-start: var(--bubble-pointer-center);
   inset-inline-end: 100%;
   border-block: 12px solid transparent;
-  border-inline-end: 22px solid var(--bubble-background);
+  border-inline-end: var(--bubble-pointer-width) solid var(--bubble-background);
+  translate: 0 -50%;
+}
+
+.menu-greeting-bubble:not([hidden]) {
+  animation: menu-greeting-exit 240ms ease-in 5s forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-greeting-bubble:not([hidden]) {
+    --bubble-entrance-duration: 640ms;
+    animation:
+      menu-greeting-enter var(--bubble-entrance-duration) ease-in-out,
+      menu-greeting-exit 240ms ease-in calc(var(--bubble-entrance-duration) + 5s) forwards;
+  }
+}
+
+@keyframes menu-greeting-enter {
+  0% { scale: 0; animation-timing-function: ease-out; }
+  32% { scale: 1.12; }
+  55% { scale: .955; }
+  75% { scale: 1.016; }
+  89% { scale: .995; }
+  100% { scale: 1; }
+}
+
+@keyframes menu-greeting-exit {
+  to { opacity: 0; }
 }
 
 .matchmaking-actions {
