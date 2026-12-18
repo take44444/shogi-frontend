@@ -4,6 +4,7 @@ import { CELL_DEPTH } from './placements.js';
 const { lerp, smoothstep } = MathUtils;
 const LIFT_MS = 95;
 const MOVE_MS = 190;
+const TRAVEL_Y = 0.55;
 const HALF_THICKNESS = 0.1;
 
 export function createPieceMotion(templates, stands, onLand) {
@@ -28,7 +29,7 @@ export function createPieceMotion(templates, stands, onLand) {
   function select(source, now) {
     if (selected) lifts.set(selected, { start: now, from: selected.position.y, to: point(selected.userData).y });
     selected = source && pieces.children.find(piece => piece.userData.source === source && piece.userData.local !== false);
-    if (selected) lifts.set(selected, { start: now, from: selected.position.y, to: point(selected.userData).y + 0.23 });
+    if (selected) lifts.set(selected, { start: now, from: selected.position.y, to: TRAVEL_Y });
   }
 
   function travel(from, to) {
@@ -36,24 +37,19 @@ export function createPieceMotion(templates, stands, onLand) {
     return {
       piece: to, start: from.position.clone(), end: to.position.clone(),
       startYaw: from.rotation.y, endYaw: to.rotation.y,
-      toStand: Boolean(to.userData.count), fromStand: Boolean(from.userData.count),
       front: flip ? from.children[0] : null,
       back: to.children[0],
     };
   }
 
-  function routeAroundPlayerCard(position, board, stand, t) {
-    position.z = lerp(board.z, stand.z, smoothstep(t, 0, 0.5));
-    position.x = lerp(board.x, stand.x, smoothstep(t, 0.35, 0.85));
-  }
-
-  function pose({ piece, start, end, startYaw, endYaw, toStand, fromStand, front, back }, t) {
-    const u = smoothstep(t, fromStand ? 0.15 : 0, toStand ? 0.85 : 1);
-    const arc = fromStand || toStand ? 0.95 : front ? 0.72 : 0.36;
-    piece.position.lerpVectors(start, end, u);
-    if (toStand) routeAroundPlayerCard(piece.position, start, end, t);
-    if (fromStand) routeAroundPlayerCard(piece.position, end, start, 1 - t);
-    piece.position.y += arc * 4 * t * (1 - t);
+  function pose({ piece, start, end, startYaw, endYaw, front, back }, t) {
+    const u = smoothstep(t, 0, 1);
+    const height = lerp(start.y, TRAVEL_Y, smoothstep(t, 0, 0.2));
+    piece.position.set(
+      lerp(start.x, end.x, u),
+      lerp(height, end.y, smoothstep(t, 0.8, 1)),
+      lerp(start.z, end.z, u),
+    );
     piece.rotation.y = lerp(startYaw, endYaw, u);
     if (front) {
       const model = u < 0.5 ? front : back;

@@ -83,10 +83,15 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
   function submit(move) {
     closePromotion();
     hovered = null;
+    playable = false;
+    if (onMove(move) === false) {
+      playable = true;
+      select(null);
+      return;
+    }
     sources.clear();
-    select(null);
+    refreshLights();
     for (const button of handGroups[1].querySelectorAll('button')) button.disabled = true;
-    onMove(move);
   }
 
   function positionHands() {
@@ -159,7 +164,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
       position = snapshot;
       side = player;
       if (changed) hands = handPlacements(counts, side);
-      if (changed || playable !== canPlay || (canPlay && (movesChanged || sources.size === 0))) {
+      if (changed || playable !== canPlay || (canPlay && movesChanged) || (selected && snapshot.result)) {
         playable = canPlay;
         sources = playable ? indexMoves(legalMoves, board, side) : new Map();
         hovered = null;
