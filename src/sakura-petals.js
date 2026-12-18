@@ -1,11 +1,11 @@
-const verticalMargin = 48;
+const verticalMargin = 80;
 const layers = [
   {
-    count: 18, size: [10, 16], duration: [12, 20], opacity: [.52, .78],
+    count: 18, size: [10, 16], duration: [13, 21], opacity: [.52, .78],
     origin: [-350, 1150], sway: [20, 44],
   },
   {
-    count: 5, size: [22, 32], duration: [7, 12], opacity: [.79, .96],
+    count: 5, size: [22, 32], duration: [7.5, 13], opacity: [.79, .96],
     origin: [-260, 800], sway: [36, 68], foreground: true,
   },
 ];
@@ -78,19 +78,18 @@ function createPetal(settings, height, sprites) {
 function eyeClearance(x, y) {
   const distance = Math.hypot((x - 350) / 128, (y - 410) / 82);
   const fade = Math.min(1, Math.max(0, (distance - 1) * 2));
-  return fade * fade * (3 - 2 * fade);
+  return .7 + .3 * fade * fade * (3 - 2 * fade);
 }
 
 function paintPetal(ctx, petal, gust, foreground) {
-  const { age, duration, phase, size } = petal;
+  const { age, phase, size } = petal;
   const flutter = age * petal.flutter + phase;
   const x = petal.startX + age * petal.drift + petal.sway * Math.sin(flutter) + gust * 28;
   const y = -verticalMargin + age * petal.fallSpeed + petal.lift * Math.cos(flutter) - gust * 10;
   const flip = Math.cos(age * petal.flip + phase);
-  const fade = Math.min(1, age, duration - age);
 
   ctx.save();
-  ctx.globalAlpha = petal.opacity * fade * (.9 + .1 * flip)
+  ctx.globalAlpha = petal.opacity * (.9 + .1 * flip)
     * (foreground ? eyeClearance(x, y) : 1);
   ctx.translate(x, y);
   ctx.rotate(petal.rotation + age * petal.spin + .23 * Math.sin(flutter));
