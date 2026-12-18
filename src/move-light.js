@@ -31,11 +31,11 @@ export function createMoveLights(renderer, scene) {
   const light = new THREE.SpotLight(0xffffff, 0, 4.5 * PROJECTOR_SCALE, Math.PI / 4, 0.06);
   light.visible = false;
   light.map = gobo.texture;
+  light.castShadow = true;
   light.shadow.autoUpdate = false;
   light.shadow.mapSize.set(PROJECTOR_RESOLUTION, PROJECTOR_RESOLUTION);
   light.shadow.camera.up.set(0, 0, -1);
   light.shadow.bias = -0.0003;
-  light.shadow.normalBias = 0.004;
   scene.add(light, light.target);
 
   const patternGeometry = new THREE.PlaneGeometry(2 * RADIUS, 2 * RADIUS);
@@ -177,8 +177,10 @@ export function createMoveLights(renderer, scene) {
       bloom.bounds.makeEmpty();
       light.visible = activeSlots > 0;
       light.intensity = 0;
-      light.castShadow = squares.some(square => square.capture);
-      light.shadow.needsUpdate = light.castShadow;
+      const hasCapture = squares.some(square => square.capture);
+      light.shadow.intensity = hasCapture ? 1 : 0;
+      light.shadow.normalBias = hasCapture ? 0.004 : 0;
+      light.shadow.needsUpdate = hasCapture;
       footprint.makeEmpty();
       for (const [index, square] of squares.entries()) {
         const slot = slots[index] ?? addSlot();
