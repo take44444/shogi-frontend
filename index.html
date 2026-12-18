@@ -31,7 +31,7 @@
           <p class="menu-greeting-bubble" hidden>おかえりなさい。<br>待ってたよ！</p>
         </div>
         <div class="matchmaking-actions">
-          <button class="matchmaking-button" type="button" id="ranked-match">
+          <button class="matchmaking-button" type="button" id="ranked-match" aria-disabled="true">
             <span class="matchmaking-eyebrow" aria-hidden="true">RANKED</span>
             <span class="matchmaking-label">ランクマッチ</span>
           </button>
@@ -44,5 +44,21 @@
       </main>
     </div>
   </div>
+  <dialog class="nickname-dialog" closedby="none" aria-labelledby="nickname-title" aria-describedby="nickname-description">
+    <header>
+      <h1 id="nickname-title">ニックネームを設定</h1>
+      <p id="nickname-description">将棋で使う名前を入力してください。本名は避けましょう。</p>
+    </header>
+    <form class="nickname-form" novalidate>
+      <div>
+        <label for="nickname">ニックネーム</label>
+        <textarea id="nickname" rows="1" wrap="off" dir="auto" autocomplete="off" enterkeyhint="done" aria-describedby="nickname-hint nickname-error" required autofocus></textarea>
+        <p id="nickname-hint">1〜80文字</p>
+        <p id="nickname-error" role="alert"></p>
+      </div>
+      <button type="submit">保存して続ける</button>
+      <a class="nickname-login" href="/auth/google/start" hidden>Google で再ログイン</a>
+    </form>
+  </dialog>
 </body>
 </html>
