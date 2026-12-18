@@ -263,6 +263,10 @@ body {
   animation: menu-aura-shade 6s ease-in-out infinite alternate;
 }
 
+#ranked-match::after {
+  background: radial-gradient(ellipse closest-side, #39101dee 18%, #551a1add 46%, #8a301580 74%, #8a301500 100%);
+}
+
 @keyframes menu-aura-shade {
   from { opacity: .93; }
   to { opacity: 1; }
