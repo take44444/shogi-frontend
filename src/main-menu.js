@@ -3,6 +3,7 @@ import { playWhenAllowed, startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
+import { mountMenuPetals } from './sakura-petals.js';
 
 const rankedPool = 'ten_minute_30';
 const storageKey = 'shogi.matchmaking.pending';
@@ -207,7 +208,7 @@ function startMatchmaking() {
   else void recover({ quiet: true });
 }
 
-function startMenuCharacter() {
+function startMenuMotion() {
   const stage = document.querySelector('.menu-character');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let animation;
@@ -218,6 +219,7 @@ function startMenuCharacter() {
 
     animation = new AbortController();
     const { signal } = animation;
+    mountMenuPetals(stage, signal);
     const load = async () => {
       if (signal.aborted) return;
       try {
@@ -241,7 +243,7 @@ window.addEventListener('resize', () => fitStage(surface, shell));
 startMatchmaking();
 const playerCard = document.querySelector('.menu-player-card');
 void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
-startMenuCharacter();
+startMenuMotion();
 startBgm(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');
 const greetingBubble = document.querySelector('.menu-greeting-bubble');
