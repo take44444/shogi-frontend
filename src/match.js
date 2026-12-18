@@ -31,7 +31,8 @@ async function startRankedMatch(ticketId) {
   fitStage(surface, shell);
   window.addEventListener('resize', () => fitStage(surface, shell));
 
-  const clock = createMatchClock(document.querySelector('.match-stage'));
+  const stage = document.querySelector('.match-stage');
+  const clock = createMatchClock(stage);
   const voice = createMatchVoice(ticketId);
   const introVideo = document.querySelector('#intro-video');
   const introAudio = document.querySelector('#intro-bgm');
@@ -97,7 +98,7 @@ async function startRankedMatch(ticketId) {
     if (!loading.hidden && (intro.status === 'playing' || intro.status === 'complete')) {
       loading.hidden = true;
       surface.inert = false;
-      mountSoundToggle(surface);
+      mountSoundToggle(stage);
     }
     if (intro.status === 'playing' && state === 'intro' && !pageHidden) {
       setMusic(introAudio, { withGain: true });

@@ -206,7 +206,7 @@ function startMatchmaking() {
       render('profile-error', 'プレイヤー情報を読み込めませんでした。もう一度お試しください。');
       return;
     }
-    mountSoundToggle(surface);
+    mountSoundToggle(document.querySelector('.main-menu'));
     if (!profile) {
       showSignIn();
       return;

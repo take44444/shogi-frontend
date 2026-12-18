@@ -1,26 +1,17 @@
 .sound-toggle {
-  --corner-gap: min(12px, calc(24px * var(--stage-scale)));
   position: absolute;
   z-index: 11;
-  inset-block-start: max(var(--corner-gap), env(safe-area-inset-top));
-  inset-inline-end: max(var(--corner-gap), env(safe-area-inset-right));
-  transform-origin: top right;
-  scale: min(1, calc(3 * var(--stage-scale)));
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  top: 24px;
+  right: 24px;
+  width: 96px;
+  height: 96px;
   padding: 0;
-  border: 1px solid #b19161;
-  border-radius: 4px;
-  color: #f4deb3;
-  background: #242019;
-  box-shadow: 0 3px 12px #0008, inset 0 0 0 2px #d6b47b26;
+  border: 0;
+  background: url('../assets-src/sound/speaker.webp') left center / 200% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px #0c0b0980);
   cursor: pointer;
 }
 
-.sound-toggle:hover { background: #3a3022; }
-.sound-toggle:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 3px; }
-.sound-toggle svg { width: 23px; height: 23px; }
-.sound-toggle[aria-pressed=true] .sound-muted,
-.sound-toggle[aria-pressed=false] .sound-waves { display: none; }
+.sound-toggle[aria-pressed=false] { background-position: right center; }
+.sound-toggle:hover { filter: brightness(1.18); }
+.sound-toggle:focus-visible { outline: 3px solid #ffe5a5; outline-offset: 3px; }

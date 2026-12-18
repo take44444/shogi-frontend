@@ -66,23 +66,18 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
 
-export function mountSoundToggle(surface) {
+export function mountSoundToggle(stage) {
   if (toggle) return;
   toggle = document.createElement('button');
   toggle.className = 'sound-toggle';
   toggle.type = 'button';
   toggle.setAttribute('aria-label', 'サウンド');
   toggle.setAttribute('aria-pressed', String(enabled));
-  toggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 5 6 9H3v6h3l5 4z"/>
-    <path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-    <path class="sound-muted" d="m15 9 6 6m0-6-6 6"/>
-  </svg>`;
   toggle.addEventListener('click', () => {
     setPreference(!enabled);
     try { localStorage.setItem(storageKey, String(enabled)); } catch {}
   });
-  surface.append(toggle);
+  stage.append(toggle);
 }
 
 export function setMusic(audio, { withGain = false } = {}) {
