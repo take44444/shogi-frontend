@@ -1,15 +1,5 @@
 import './ranked-board.css';
-import { boardSquare, displaySquare, rankedPlacements, usiSquare } from './placements.js';
-
-const HAND_PIECES = {
-  rook: ['R', '飛', '飛車'],
-  bishop: ['B', '角', '角行'],
-  gold: ['G', '金', '金将'],
-  silver: ['S', '銀', '銀将'],
-  knight: ['N', '桂', '桂馬'],
-  lance: ['L', '香', '香車'],
-  pawn: ['P', '歩', '歩兵'],
-};
+import { boardSquare, displaySquare, handPlacements, moveBetween, rankedPlacements, usiSquare } from './placements.js';
 
 function indexMoves(legalMoves, board, side) {
   const occupied = new Set(board.map(({ file, rank }) => boardSquare(file, rank)));
@@ -27,7 +17,7 @@ function indexMoves(legalMoves, board, side) {
   return sources;
 }
 
-export function createRankedBoard(viewport, showLights) {
+export function createRankedBoard(viewport, showLights, liftSource, projectHand) {
   const controls = document.createElement('div');
   controls.className = 'ranked-board-controls';
   controls.hidden = true;
@@ -56,9 +46,9 @@ export function createRankedBoard(viewport, showLights) {
   controls.append(promotion);
   viewport.append(controls);
 
-  let board;
-  let hand;
-  let legalMoves;
+  let position;
+  let hands = [];
+  const handButtons = new Map();
   let side;
   let ready = false;
   let playable = false;
@@ -77,6 +67,7 @@ export function createRankedBoard(viewport, showLights) {
   }
 
   function select(source) {
+    if (selected !== source) liftSource(source);
     selected = source;
     for (const button of handGroups[1].querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.source === selected));
@@ -98,39 +89,55 @@ export function createRankedBoard(viewport, showLights) {
     onMove(move);
   }
 
+  function positionHands() {
+    for (const [hand, tile] of handButtons) {
+      const { x, y } = projectHand(hand);
+      tile.style.left = `${(1 + x) * 50}%`;
+      tile.style.top = `${(1 - y) * 50}%`;
+    }
+  }
+
   function drawHands() {
-    for (const [index, group] of handGroups.entries()) {
-      const local = index === 1;
-      const counts = new Map(hand.filter(entry => (entry.player === side) === local).map(entry => [entry.piece, entry.count]));
-      group.replaceChildren();
-      for (const [kind, [code, glyph, name]] of Object.entries(HAND_PIECES)) {
-        const count = counts.get(kind);
-        if (!count) continue;
-        const source = `${code}*`;
-        const tile = document.createElement(local ? 'button' : 'span');
-        tile.className = 'ranked-hand-piece';
-        tile.setAttribute('aria-label', `${name}${count}枚`);
-        const face = document.createElement('span');
-        face.className = 'ranked-hand-face';
-        face.textContent = glyph;
+    for (const group of handGroups) group.replaceChildren();
+    handButtons.clear();
+    for (const hand of hands) {
+      const { local, name, count, source } = hand;
+      const tile = document.createElement(local ? 'button' : 'span');
+      tile.className = 'ranked-hand-piece';
+      handButtons.set(hand, tile);
+      tile.setAttribute('aria-label', `${name}${count}枚`);
+      if (count > 1) {
         const quantity = document.createElement('span');
         quantity.className = 'ranked-hand-count';
+        quantity.setAttribute('aria-hidden', 'true');
         quantity.textContent = count;
-        tile.append(face, quantity);
-        if (local) {
-          tile.type = 'button';
-          tile.dataset.source = source;
-          tile.disabled = !sources.has(source);
-          tile.setAttribute('aria-pressed', 'false');
-          tile.addEventListener('click', () => {
-            closePromotion();
-            hovered = null;
-            select(selected === source ? null : source);
-          });
-        }
-        group.append(tile);
+        tile.append(quantity);
       }
+      if (local) {
+        tile.type = 'button';
+        tile.dataset.source = source;
+        tile.disabled = !sources.has(source);
+        tile.setAttribute('aria-pressed', 'false');
+        tile.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'touch') return;
+          hovered = source;
+          refreshLights();
+        });
+        tile.addEventListener('pointerleave', () => {
+          hovered = null;
+          refreshLights();
+        });
+        tile.addEventListener('click', () => {
+          closePromotion();
+          hovered = null;
+          select(selected === source ? null : source);
+        });
+      } else {
+        tile.setAttribute('role', 'img');
+      }
+      handGroups[local ? 1 : 0].append(tile);
     }
+    positionHands();
   }
 
   promote.addEventListener('click', () => submit(choices.find(move => move.endsWith('+'))));
@@ -141,17 +148,18 @@ export function createRankedBoard(viewport, showLights) {
   });
 
   return {
+    positionHands,
     setPosition(snapshot, player, enabled, sendMove) {
-      const placementsChanged = board !== snapshot.board || side !== player;
-      const handsChanged = hand !== snapshot.hands || side !== player;
+      const { board, hands: counts, legal_moves: legalMoves } = snapshot;
+      const changed = position?.board !== board || position.hands !== counts || side !== player;
       const canPlay = enabled && snapshot.turn === player && !snapshot.result;
-      const movesChanged = snapshot.legal_moves !== legalMoves;
+      const movesChanged = position?.legal_moves !== legalMoves;
+      const move = changed && side === player ? moveBetween(position, snapshot) : null;
       onMove = sendMove;
-      board = snapshot.board;
-      hand = snapshot.hands;
-      legalMoves = snapshot.legal_moves;
+      position = snapshot;
       side = player;
-      if (placementsChanged || handsChanged || playable !== canPlay || (canPlay && (movesChanged || sources.size === 0))) {
+      if (changed) hands = handPlacements(counts, side);
+      if (changed || playable !== canPlay || (canPlay && (movesChanged || sources.size === 0))) {
         playable = canPlay;
         sources = playable ? indexMoves(legalMoves, board, side) : new Map();
         hovered = null;
@@ -159,7 +167,7 @@ export function createRankedBoard(viewport, showLights) {
         drawHands();
         select(null);
       }
-      return placementsChanged ? rankedPlacements(board, side) : null;
+      return changed ? { placements: [...rankedPlacements(board, side), ...hands], move } : null;
     },
     setReady(value) {
       ready = value;

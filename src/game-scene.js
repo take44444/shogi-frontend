@@ -7,7 +7,9 @@ import { createSanctuaryEnvironment, SANCTUARY_ASSET } from './sanctuary-environ
 import { CELL_DEPTH, initialPlacements } from './placements.js';
 import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
+import { createPieceMotion } from './piece-motion.js';
 import { createRankedBoard } from './ranked-board.js';
+import landingSound from '../assets-src/audio/shogi.mp3';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
 const PLAYER_STANDS = [
@@ -43,6 +45,7 @@ export async function createGameScene(canvas, onIntroChange) {
   ]);
   blockout.scene.updateMatrixWorld(true);
   const boardBounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName('Board_Blockout'));
+  const stands = {};
   for (const { assetSide, playerEdge } of PLAYER_STANDS) {
     const top = blockout.scene.getObjectByName(`Stand_${assetSide}_Top_Blockout`);
     const bounds = new THREE.Box3().setFromObject(top);
@@ -53,6 +56,7 @@ export async function createGameScene(canvas, onIntroChange) {
       object.position.copy(object.parent.worldToLocal(destination));
     });
     blockout.scene.updateMatrixWorld(true);
+    stands[assetSide] = bounds.translate(offset);
   }
   const supportY = new THREE.Box3().setFromObject(blockout.scene).min.y;
   const environment = createSanctuaryEnvironment(sanctuary, boardBounds.max.x - boardBounds.min.x, supportY);
@@ -80,7 +84,13 @@ export async function createGameScene(canvas, onIntroChange) {
   const sharedMaterials = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
-  const pieces = new THREE.Group();
+  const sound = new Audio(landingSound);
+  sound.preload = 'auto';
+  const motion = createPieceMotion(cache, stands, () => {
+    sound.currentTime = 0;
+    void sound.play().catch(() => {});
+  });
+  const { pieces } = motion;
   scene.add(pieces);
   let moveLightEffect;
   let moveLights = [];
@@ -93,6 +103,10 @@ export async function createGameScene(canvas, onIntroChange) {
 
   let renderFrame = null;
   function renderScene(now) {
+    if (motion.moving) {
+      motion.animate(now, reducedMotion.matches);
+      shadowsDirty = true;
+    }
     if (moveLights.length && now !== undefined) moveLightEffect.animate(now, reducedMotion.matches);
     rendering.render({
       updateShadows: shadowsDirty,
@@ -108,10 +122,10 @@ export async function createGameScene(canvas, onIntroChange) {
     renderFrame = requestAnimationFrame(now => {
       renderFrame = null;
       renderScene(now);
-      if (moveLights.length && !reducedMotion.matches) render();
+      if (motion.moving || (moveLights.length && !reducedMotion.matches)) render();
     });
   }
-  reducedMotion.addEventListener('change', () => { if (moveLights.length) render(); });
+  reducedMotion.addEventListener('change', () => { if (moveLights.length || motion.moving) render(); });
 
   if (__MATCH_VERIFICATION__) {
     scene.updateMatrixWorld(true);
@@ -153,19 +167,8 @@ export async function createGameScene(canvas, onIntroChange) {
     }
   }
 
-  function setPlacements(placements, nearSide = 'sente') {
-    shadowsDirty = true;
-    pieces.clear();
-    for (const placement of placements) {
-      const template = cache.get(placement.id);
-      if (!template) throw new Error(`不明な駒: ${placement.id}`);
-      const piece = template.clone(true);
-      piece.position.set(placement.col - 4, 0.025, (placement.row - 4) * CELL_DEPTH);
-      piece.rotation.y = placement.side === nearSide ? 0 : Math.PI;
-      piece.userData.placement = { ...placement };
-      pieces.add(piece);
-    }
-    pieces.updateMatrixWorld(true);
+  function liftSource(source) {
+    motion.select(source, performance.now());
     render();
   }
 
@@ -177,6 +180,7 @@ export async function createGameScene(canvas, onIntroChange) {
     viewport = { width, height, pixelRatio };
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    rankedBoard?.positionHands();
     rendering.setSize(width, height, pixelRatio);
     render();
   };
@@ -205,6 +209,7 @@ export async function createGameScene(canvas, onIntroChange) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
+    if (motion.moving) return null;
     let hit = raycaster.intersectObjects(pieces.children, true)[0]?.object;
     while (hit && hit.parent !== pieces) hit = hit.parent;
     return hit ?? null;
@@ -212,7 +217,7 @@ export async function createGameScene(canvas, onIntroChange) {
 
   function squareAtPointer(event) {
     const piece = pieceAtPointer(event);
-    if (piece) return piece.userData.placement;
+    if (piece && piece.userData.row !== undefined) return piece.userData;
     if (!raycaster.ray.intersectPlane(boardPlane, boardPoint)) return null;
     const row = Math.floor(boardPoint.z / CELL_DEPTH + 4.5);
     const col = Math.floor(boardPoint.x + 4.5);
@@ -229,18 +234,21 @@ export async function createGameScene(canvas, onIntroChange) {
     rankedBoard?.selectSquare(squareAtPointer(event));
   });
 
-  setPlacements(initialPlacements());
+  motion.setPosition(initialPlacements(), 'sente');
   prepareMoveLight();
 
   return {
     intro,
     setRankedPosition(snapshot, side, enabled, onMove) {
       if (!rankedBoard) {
-        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights);
+        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights, liftSource, hand => motion.point(hand).project(camera));
         rankedBoard.setReady(intro.isComplete());
       }
-      const placements = rankedBoard.setPosition(snapshot, side, enabled, onMove);
-      if (placements) setPlacements(placements, side === 'white' ? 'gote' : 'sente');
+      const change = rankedBoard.setPosition(snapshot, side, enabled, onMove);
+      if (!change) return;
+      motion.setPosition(change.placements, side === 'white' ? 'gote' : 'sente', change.move, performance.now());
+      shadowsDirty = true;
+      render();
     },
     ...(__MATCH_VERIFICATION__ && {
       snapshot() {
@@ -272,7 +280,7 @@ export async function createGameScene(canvas, onIntroChange) {
         ])];
         for (const side of ['White', 'Black']) {
           const name = `Stand_${side}_Top_Blockout`;
-          const bounds = new THREE.Box3().setFromObject(blockout.scene.getObjectByName(name));
+          const bounds = stands[side];
           interactionSurfaces.push(projectSurface(name, [
             [bounds.min.x, bounds.max.y, bounds.min.z], [bounds.max.x, bounds.max.y, bounds.min.z],
             [bounds.max.x, bounds.max.y, bounds.max.z], [bounds.min.x, bounds.max.y, bounds.max.z],
@@ -298,7 +306,7 @@ export async function createGameScene(canvas, onIntroChange) {
             [boardBounds.min.x, boardBounds.max.y, boardBounds.max.z], [boardBounds.max.x, boardBounds.max.y, boardBounds.max.z],
             [boardBounds.max.x, boardBounds.min.y, boardBounds.max.z], [boardBounds.min.x, boardBounds.min.y, boardBounds.max.z],
           ]),
-          placements: pieces.children.map((piece, index) => ({ ...piece.userData.placement, index, position: piece.position.toArray() })),
+          placements: pieces.children.map((piece, index) => ({ ...piece.userData, index, position: piece.position.toArray(), rotation: piece.rotation.toArray() })),
           viewport: { width: rect.width, height: rect.height },
         };
       },

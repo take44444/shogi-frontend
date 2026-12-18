@@ -4,54 +4,24 @@
   pointer-events: none;
 }
 
-.ranked-hand, .ranked-promotion {
+.ranked-hand-piece {
   position: absolute;
   transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
-}
-
-.ranked-hand {
-  display: grid;
-  grid-template-columns: repeat(3, 64px);
-  gap: 6px;
-}
-
-.ranked-hand[data-relation=opponent] { left: 16%; top: 18%; }
-.ranked-hand[data-relation=local] { left: 87.6%; top: 78%; }
-
-.ranked-hand-piece {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 78px;
+  height: 78px;
   padding: 0;
   border: 0;
   border-radius: 5px;
-  color: #41270f;
   background: transparent;
   font-weight: 700;
 }
 
 button.ranked-hand-piece { pointer-events: auto; }
 button.ranked-hand-piece:disabled { opacity: 1; }
-button.ranked-hand-piece:is(:focus-visible, [aria-pressed=true]) {
+button.ranked-hand-piece:focus-visible {
   outline: 2px solid #ffe5a5;
   outline-offset: 0;
-  background: #ffe5a538;
 }
-
-.ranked-hand-face {
-  display: grid;
-  place-items: center;
-  width: 49px;
-  height: 53px;
-  padding-top: 6px;
-  clip-path: polygon(50% 0, 87% 15%, 100% 100%, 0 100%, 13% 15%);
-  background: linear-gradient(135deg, #f6d6a1, #d4a369);
-  font: 700 31px/1 serif;
-}
-
-.ranked-hand[data-relation=opponent] .ranked-hand-face { rotate: 180deg; }
 
 .ranked-hand-count {
   position: absolute;
@@ -68,6 +38,7 @@ button.ranked-hand-piece:is(:focus-visible, [aria-pressed=true]) {
 }
 
 .ranked-promotion {
+  position: absolute;
   left: 50%;
   top: 50%;
   display: flex;
