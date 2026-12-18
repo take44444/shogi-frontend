@@ -22,7 +22,7 @@ const board = startingBoard.map(piece => {
   if (piece.owner === 'black' && piece.file === 1 && piece.rank === 9) return { ...piece, file: 5, rank: 8, kind: 'pawn' };
   return piece;
 });
-const legalMoves = ['5g5f', '5g5e', '5g5d', '5g5c', '5g5c+'];
+const legalMoves = ['7g7f', '5g5f', '5g5e', '5g5d', '5g5c', '5g5c+'];
 const expectedPlacements = initialPlacements();
 expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 6 && piece.col === 4).id = 'Lance';
 const relocatedPawn = expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 8 && piece.col === 8);
@@ -76,6 +76,12 @@ try {
     if (message.type() === 'error' && message.text().includes('THREE.WebGLProgram')) errors.push(message.text());
   });
   await page.addInitScript(() => {
+    const linkProgram = WebGL2RenderingContext.prototype.linkProgram;
+    window.matchProgramLinks = 0;
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      window.matchProgramLinks++;
+      return linkProgram.call(this, program);
+    };
     const useProgram = WebGL2RenderingContext.prototype.useProgram;
     const programs = new WeakMap();
     window.matchProjectionSamplers = 0;
@@ -201,18 +207,21 @@ try {
       return truncated && fullName && stableLayout;
     });
     assert.ok(longName, `${label}: long player names truncate, retain the full accessible name, and preserve rating placement and font size`);
-    const lance = snapshot.placements.find(piece => piece.id === 'Lance' && piece.side === 'sente' && piece.col === 4);
     const camera = new PerspectiveCamera(snapshot.camera.fov, snapshot.viewport.width / snapshot.viewport.height, .1, 2000);
     camera.position.fromArray(snapshot.camera.position);
     camera.quaternion.fromArray(snapshot.camera.quaternion);
     camera.updateMatrixWorld();
-    const point = new Vector3(...lance.position);
-    const profile = manifest.shapeProfiles.Lance;
-    point.y += (profile.baseThickness + profile.tipThickness) / 2;
-    point.project(camera);
+    function piecePosition(row, col) {
+      const piece = snapshot.placements.find(piece => piece.row === row && piece.col === col);
+      const point = new Vector3(...piece.position);
+      const profile = manifest.shapeProfiles[piece.id];
+      point.y += (profile.baseThickness + profile.tipThickness) / 2;
+      point.project(camera);
+      return { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 };
+    }
     const boardCanvas = page.locator('canvas');
     const before = label === 'desktop' ? await boardCanvas.screenshot() : null;
-    const lancePosition = { x: (point.x + 1) * snapshot.viewport.width / 2, y: (1 - point.y) * snapshot.viewport.height / 2 };
+    const lancePosition = piecePosition(6, 4);
     const destinations = [
       { row: 5, col: 4, capture: false },
       { row: 4, col: 4, capture: false },
@@ -220,9 +229,20 @@ try {
       { row: 2, col: 4, capture: true },
     ];
     if (label === (requested || 'desktop')) {
-      await page.mouse.move(canvas.x + lancePosition.x, canvas.y + lancePosition.y);
-      const hovered = await page.evaluate(() => window.matchPreview.snapshot());
-      assert.deepEqual(hovered.moveLights, destinations, `${label}: hovering previews the destinations`);
+      const linksBeforeHover = await page.evaluate(() => window.matchProgramLinks);
+      assert.ok(linksBeforeHover > 0, 'WebGL program links must be observable during setup');
+      for (const [piece, position, expected] of [
+        ['pawn', piecePosition(6, 2), [{ row: 5, col: 2, capture: false }]],
+        ['lance', lancePosition, destinations],
+      ]) {
+        await page.mouse.move(canvas.x + position.x, canvas.y + position.y);
+        const hovered = await page.evaluate(async () => {
+          await new Promise(requestAnimationFrame);
+          return { lights: window.matchPreview.snapshot().moveLights, links: window.matchProgramLinks };
+        });
+        assert.deepEqual(hovered.lights, expected, `${label}: hovering the ${piece} previews its destinations`);
+        assert.equal(hovered.links, linksBeforeHover, `${label}: first ${piece} hover must reuse WebGL programs`);
+      }
       await page.mouse.move(canvas.x + 5, canvas.y + 5);
       assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
     }
