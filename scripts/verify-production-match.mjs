@@ -21,9 +21,9 @@ try {
     ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }),
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
-  const page = await browser.newPage({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' });
-  page.setDefaultTimeout(120000);
-  async function verifyAutoplay(selector) {
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' });
+  context.setDefaultTimeout(120000);
+  async function verifyAutoplay(page, selector) {
     await page.waitForFunction(selector => {
       const music = document.querySelector(selector);
       return music.loop && !music.paused && music.currentTime > 0;
@@ -31,8 +31,21 @@ try {
     assert.equal(await page.locator(selector).evaluate(music => music.volume), 1);
     assert.equal(await page.locator(selector).evaluate(music => music.muted), false);
   }
-  await page.goto(server.resolvedUrls.local[0]);
-  await verifyAutoplay('#menu-bgm');
+  const menu = await context.newPage();
+  await menu.route(url => url.pathname === '/me', route => route.fulfill({
+    json: { id: 'bob', display_name: '千景' },
+  }));
+  await menu.route('**/users/bob/ratings', route => route.fulfill({ json: {} }));
+  await menu.route('**/matchmaking/me', route => route.fulfill({ json: { state: 'idle' } }));
+  await menu.goto(server.resolvedUrls.local[0]);
+  await verifyAutoplay(menu, '#menu-bgm');
+  await menu.waitForFunction(() => document.querySelector('#menu-greeting').currentTime > 0);
+  await menu.getByRole('button', { name: 'サウンド', pressed: true }).click();
+  assert.equal(await menu.locator('audio').evaluateAll(tracks => tracks.every(track => track.paused)), true);
+  await menu.close();
+
+  const page = await context.newPage();
+  const sound = page.getByRole('button', { name: 'サウンド', exact: true });
   const ratingRequests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -52,7 +65,14 @@ try {
   assert.equal(await opponent.locator('[data-player-rating] [aria-hidden=true]').textContent(), '-');
   const expectedRequests = ['/users/alice/ratings', '/users/bob/ratings'];
   assert.deepEqual(ratingRequests.toSorted(), expectedRequests);
-  await verifyAutoplay('#match-bgm');
+  assert.equal(await sound.getAttribute('aria-pressed'), 'false');
+  for (const selector of ['#intro-bgm', '#match-bgm']) {
+    assert.equal(await page.locator(selector).evaluate(audio => audio.paused && !audio.played.length), true);
+  }
+  await sound.click();
+  assert.equal(await sound.getAttribute('aria-pressed'), 'true');
+  await verifyAutoplay(page, '#match-bgm');
+  assert.equal(await page.locator('#intro-bgm').evaluate(audio => audio.paused), true);
   await page.locator('#resign:enabled').click();
   await page.getByRole('button', { name: '投了する', exact: true }).click();
   await page.waitForFunction(() => {
@@ -63,7 +83,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#match-bgm').paused, null, { timeout: 10000 });
   assert.deepEqual(ratingRequests.toSorted(), expectedRequests);
   assert.equal(await page.evaluate(() => 'matchPreview' in window), false);
-  console.log('本番ビルドで検証 API を公開せず、対局開始と投了を確認しました。');
+  console.log('本番ビルドでサウンド設定の引き継ぎ、対局開始と投了、検証 API の非公開を確認しました。');
 } finally {
   await browser?.close();
   await server?.close();

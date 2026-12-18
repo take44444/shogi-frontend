@@ -1,5 +1,5 @@
 import './main-menu.css';
-import { playWhenAllowed, startBgm } from './bgm.js';
+import { mountSoundToggle, playOneShot, setMusic, setSoundProfile } from './sound.js';
 import { fitStage } from './stage-layout.js';
 import { mountMatchmakingAura } from './matchmaking-aura.js';
 import { isTicketId } from './matchmaking-ticket.js';
@@ -100,6 +100,7 @@ function startMatchmaking() {
   }
 
   function showSignIn() {
+    setSoundProfile(null);
     render('auth-required', '', true);
     loginDialog.showModal();
   }
@@ -194,6 +195,7 @@ function startMatchmaking() {
   }
 
   async function initialize({ profileRejected = false } = {}) {
+    setSoundProfile(null);
     render('checking', '', true);
     ratingRequest?.abort();
     rating.replaceChildren(...unrated);
@@ -212,14 +214,19 @@ function startMatchmaking() {
     renderPlayerName(playerCard, profile.display_name);
     ratingRequest = new AbortController();
     void loadPlayerRating(playerCard, profile.id, rankedPool, ratingRequest.signal);
-    if (profile.display_name === null) {
-      const saved = await promptForNickname(profile.id);
-      renderPlayerName(playerCard, saved.display_name);
+    if (!profile.display_name?.trim()) {
+      profile = await promptForNickname(profile.id);
+      renderPlayerName(playerCard, profile.display_name);
     } else if (profileRejected) {
       render('error', 'ランクマッチに接続できませんでした。もう一度お試しください。');
       return;
     }
 
+    setSoundProfile(profile);
+    playOneShot(greeting, {
+      delay: 2000,
+      onPlaying: () => { greetingBubble.hidden = false; },
+    });
     if (state.action) void sendPending();
     else void recover({ quiet: true });
   }
@@ -273,20 +280,14 @@ const shell = document.querySelector('.stage-shell');
 fitStage(surface, shell);
 window.addEventListener('resize', () => fitStage(surface, shell));
 
-startMatchmaking();
-startMenuMotion();
-startBgm(document.querySelector('#menu-bgm'));
+mountSoundToggle();
+setMusic(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');
 const greetingBubble = document.querySelector('.menu-greeting-bubble');
-
-greeting.addEventListener('playing', () => {
-  greetingBubble.hidden = false;
-}, { once: true });
 
 greetingBubble.addEventListener('animationend', event => {
   if (event.animationName === 'menu-greeting-exit') greetingBubble.hidden = true;
 });
 
-window.setTimeout(() => {
-  playWhenAllowed(greeting);
-}, 2000);
+startMatchmaking();
+startMenuMotion();

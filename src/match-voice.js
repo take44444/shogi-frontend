@@ -1,4 +1,4 @@
-import { playWhenAllowed } from './bgm.js';
+import { playOneShot } from './sound.js';
 import greeting from '../assets-src/audio/match-greeting.mp3';
 import thinkingOne from '../assets-src/audio/match-thinking-1.mp3';
 import thinkingTwo from '../assets-src/audio/match-thinking-2.mp3';
@@ -11,7 +11,7 @@ const lastThinkingVoiceKey = 'shogi.match.last-thinking-voice';
 export function createMatchVoice(ticketId) {
   const audio = new Audio();
   const ticketPrefix = `${ticketId}:`;
-  let playback;
+  let stopVoice;
   let timer;
   let localTurn;
   let announcedTurn;
@@ -21,12 +21,7 @@ export function createMatchVoice(ticketId) {
   } catch {}
 
   function play(src, isCurrent, onPlaying) {
-    playback?.abort();
-    audio.src = src;
-    playback = playWhenAllowed(audio, isCurrent);
-    if (onPlaying) {
-      audio.addEventListener('playing', onPlaying, { once: true, signal: playback.signal });
-    }
+    stopVoice = playOneShot(audio, { src, isCurrent, onPlaying });
   }
 
   function watchTurn(snapshot, side) {
@@ -64,8 +59,7 @@ export function createMatchVoice(ticketId) {
     watchTurn,
     close() {
       clearTimeout(timer);
-      playback?.abort();
-      audio.pause();
+      stopVoice?.();
     },
   };
 }

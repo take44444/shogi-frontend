@@ -10,7 +10,7 @@ let browser;
 try {
   browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }),
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.25, reducedMotion: 'reduce' });
   page.setDefaultTimeout(15000);
@@ -141,7 +141,9 @@ try {
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
   assert.equal(await page.locator('.menu-player-avatar img').getAttribute('src'), '/artwork/player-hud/characters/koharu.webp');
   assert.equal(await page.locator('.menu-player-details img, .menu-player-emblem').count(), 0);
-  assert.equal(await page.getByRole('button').count(), 2);
+  const sound = page.getByRole('button', { name: 'サウンド', exact: true, pressed: true });
+  await sound.waitFor();
+  assert.equal(await page.getByRole('button').count(), 3);
   assert.equal(await casual.isDisabled(), true);
   await ranked.getByText('RANKED', { exact: true }).waitFor();
   await casual.getByText('CASUAL', { exact: true }).waitFor();
@@ -234,6 +236,10 @@ try {
   assert.equal(await page.locator('.menu-player-name').textContent(), 'プレイヤー名');
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
+  async function assertSilentMenu() {
+    assert.deepEqual(await page.locator('audio').evaluateAll(tracks =>
+      tracks.map(track => track.paused && track.played.length === 0)), [true, true]);
+  }
   const loginDialog = page.getByRole('dialog', { name: 'ログイン', exact: true });
   const login = loginDialog.getByRole('link', { name: 'Google でログイン', exact: true });
   const dialog = page.getByRole('dialog', { name: 'ニックネームを設定' });
@@ -264,6 +270,7 @@ try {
     assert.ok((await login.boundingBox()).height >= 44);
   }
   await page.setViewportSize(loginViewport);
+  await assertSilentMenu();
 
   async function signIn(linkName) {
     const response = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/google/start');
@@ -285,6 +292,7 @@ try {
   await ranked.click();
   const pendingId = new URL((await nicknameRejection).url()).pathname.split('/').at(-1);
   await dialog.waitFor();
+  assert.equal(await page.locator('#menu-bgm').evaluate(audio => audio.paused), true);
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
   const blockedRequestCount = matchmakingRequests.length;
   await page.reload();
@@ -335,6 +343,7 @@ try {
   await save.click();
   await alert.getByText(/有効期限が切れました/).waitFor();
   assert.equal(await save.isDisabled(), true);
+  await assertSilentMenu();
   assert.equal(await dialog.isVisible(), true);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
@@ -358,6 +367,7 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await dialog.isVisible(), true);
   assert.equal(matchmakingRequests.length, blockedRequestCount);
+  await assertSilentMenu();
   releaseSave();
   await dialog.waitFor({ state: 'hidden' });
   assert.deepEqual(await page.evaluate(() => window.nicknameFades), ['1', '0']);
@@ -369,6 +379,7 @@ try {
     ...Array.from({ length: 3 }, () => ({ display_name: rawNickname })),
   ]);
   assert.equal(joins.at(-1), pendingId);
+  await page.waitForFunction(() => [...document.querySelectorAll('audio')].every(track => track.played.length > 0));
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
   assert.ok(coreRequested);
@@ -395,6 +406,7 @@ try {
   await ranked.click();
   const expiredTicketId = new URL((await expiredSession).url()).pathname.split('/').at(-1);
   await loginDialog.waitFor();
+  assert.equal(await page.locator('audio').evaluateAll(tracks => tracks.every(track => track.paused)), true);
   assert.equal(await login.evaluate(link => document.activeElement === link), true);
   failNextProfile = true;
   const beforeProfileRetry = matchmakingRequests.length;

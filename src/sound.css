@@ -1,0 +1,23 @@
+.sound-toggle {
+  position: fixed;
+  z-index: 11;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #b19161;
+  border-radius: 4px;
+  color: #f4deb3;
+  background: #242019;
+  box-shadow: 0 3px 12px #0008, inset 0 0 0 2px #d6b47b26;
+  cursor: pointer;
+}
+
+.sound-toggle:hover { background: #3a3022; }
+.sound-toggle:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 3px; }
+.sound-toggle svg { width: 23px; height: 23px; }
+.sound-toggle[aria-pressed=true] .sound-muted,
+.sound-toggle[aria-pressed=false] .sound-waves { display: none; }
