@@ -44,6 +44,20 @@
       </main>
     </div>
   </div>
+  <dialog class="match-dialog login-dialog" closedby="none" aria-labelledby="login-title" aria-describedby="login-description">
+    <div class="dialog-frame">
+      <header>
+        <h1 class="dialog-title" id="login-title">ログイン</h1>
+        <p class="dialog-description" id="login-description">対局には Google アカウントが必要です。</p>
+      </header>
+      <div class="dialog-actions">
+        <a class="google-login" href="/auth/google/start" autofocus>
+          <img src="/google-g.svg" width="20" height="20" alt="">
+          Google でログイン
+        </a>
+      </div>
+    </div>
+  </dialog>
   <dialog class="match-dialog nickname-dialog" closedby="none" aria-labelledby="nickname-title" aria-describedby="nickname-description">
     <form class="dialog-frame nickname-form" novalidate>
       <header>

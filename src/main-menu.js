@@ -64,6 +64,7 @@ function startMatchmaking() {
   const ranked = document.querySelector('#ranked-match');
   const label = ranked.querySelector('.matchmaking-label');
   const status = document.querySelector('.matchmaking-status');
+  const loginDialog = document.querySelector('.login-dialog');
   const playerCard = document.querySelector('.menu-player-card');
   const rating = playerCard.querySelector('[data-player-rating]');
   const unrated = Array.from(rating.childNodes);
@@ -76,7 +77,7 @@ function startMatchmaking() {
     state.busy = busy;
     ranked.setAttribute('aria-disabled', String(busy));
     label.textContent = phase === 'waiting' || phase === 'cancelling' ? '検索をキャンセル'
-      : phase === 'error' || phase === 'profile-error' || phase === 'auth-required' ? '再試行'
+      : phase === 'error' || phase === 'profile-error' ? '再試行'
         : 'ランクマッチ';
     if (status.textContent !== message) status.textContent = message;
   }
@@ -99,12 +100,8 @@ function startMatchmaking() {
   }
 
   function showSignIn() {
-    render('auth-required', 'ランクマッチにはログインが必要です。');
-    const login = document.createElement('a');
-    login.href = '/auth/google/start';
-    login.style.color = 'inherit';
-    login.textContent = 'Google でログイン';
-    status.append(' ', login);
+    render('auth-required', '', true);
+    loginDialog.showModal();
   }
 
   function showError(error, quiet = false) {
@@ -227,12 +224,9 @@ function startMatchmaking() {
     else void recover({ quiet: true });
   }
 
+  loginDialog.addEventListener('cancel', event => event.preventDefault());
   ranked.addEventListener('click', () => {
     if (state.busy) return;
-    if (state.phase === 'auth-required') {
-      location.reload();
-      return;
-    }
     if (state.phase === 'profile-error') {
       void initialize();
       return;
