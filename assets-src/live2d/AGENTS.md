@@ -9,7 +9,7 @@
 
 ## こはるのモデルを書き出す
 
-キャラクターデザインは[立ち絵](koharu/koharu-full.png)、ポーズは[原画](koharu/glint/koharu-glint-source.png)を参照する。
+キャラクターデザインは[立ち絵](koharu/koharu-full.png)を参照する。
 
 1. [編集用 ZIP](koharu/glint/koharu-glint.mochi.zip) を展開し、`koharu-glint` フォルダを [Mochi Maker 0.1.1](https://github.com/waifucave/Mochi-Maker/tree/3974fe221d6fcbd8036bf67a31a929ef62e05431) で開く。
 2. モーションを調整するときは `Idle` を編集する。[PSD](koharu/glint/koharu-glint-parts.psd) ではまぶたのレイヤー `LidL` と `LidR` を非表示にしておき、閉じ目はモデルで確認する。
