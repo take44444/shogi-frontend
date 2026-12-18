@@ -370,10 +370,6 @@ body {
   max-block-size: calc(100dvh - 2rem);
 }
 
-#nickname-description span {
-  display: inline-block;
-}
-
 .nickname-field {
   margin-block-start: 18px;
 }
