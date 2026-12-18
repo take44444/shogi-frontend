@@ -1,5 +1,6 @@
 @import './typography.css';
 @import './player-plaque.css';
+@import './dialog.css';
 
 body {
   margin: 0;
@@ -365,74 +366,39 @@ body {
 }
 
 .nickname-dialog {
-  box-sizing: border-box;
-  inline-size: min(28rem, calc(100% - 2rem));
+  max-inline-size: calc(100% - 2rem);
   max-block-size: calc(100dvh - 2rem);
-  padding: clamp(1.25rem, 5vw, 2rem);
-  border: 1px solid #ab8157;
-  border-radius: 1rem;
-  background:
-    linear-gradient(90deg, transparent, #f9d49a, transparent) top / 60% 1px no-repeat,
-    radial-gradient(ellipse at top left, #4e263e, transparent 72%),
-    #221824;
-  color: #fff3e5;
-  box-shadow: 0 1rem 3rem #140b20b3, inset 0 0 0 4px #e5aa7615;
 }
 
-.nickname-dialog::backdrop {
-  background: #1c1125bb;
-  backdrop-filter: blur(3px);
-}
-
-.nickname-dialog h1 {
-  margin: 0;
-  font-size: clamp(1.25rem, 5vw, 1.6rem);
-  line-height: 1.35;
-  letter-spacing: .04em;
-}
-
-.nickname-dialog p {
-  margin: .5rem 0 0;
-  color: #e8d3ce;
-  font-size: .875rem;
-  line-height: 1.5;
-}
-
-.nickname-form {
-  display: grid;
-  gap: 1rem;
-  margin-block-start: 1.25rem;
+.nickname-field {
+  margin-block-start: 18px;
 }
 
 .nickname-form label {
   display: block;
-  margin-block-end: .35rem;
-  color: #ffe3be;
+  margin-block-end: .5rem;
+  color: #f2dfc4;
   font-size: .875rem;
   font-weight: 650;
 }
 
-.nickname-form textarea,
-.nickname-form button {
+.nickname-form textarea {
   box-sizing: border-box;
   display: block;
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: .55rem .75rem;
-  border: 1px solid #97736c;
-  border-radius: .5rem;
+  border: 1px solid #8f7659;
+  border-radius: 3px;
   font: inherit;
-}
-
-.nickname-form textarea {
   resize: none;
-  background: #1a141f;
+  background: #1a1714;
   color: inherit;
   scrollbar-width: thin;
 }
 
-.nickname-form :is(textarea, button, a):focus-visible {
-  outline: 2px solid #ffdc9f;
+.nickname-form :is(textarea, a):focus-visible {
+  outline: 2px solid #ffe5a5;
   outline-offset: 2px;
 }
 
@@ -442,8 +408,10 @@ body {
 
 #nickname-hint,
 #nickname-error {
-  margin-block-start: .3rem;
+  margin: .5rem 0 0;
+  color: #dacbbc;
   font-size: .8rem;
+  line-height: 1.5;
 }
 
 #nickname-error {
@@ -455,15 +423,7 @@ body {
 }
 
 .nickname-form button {
-  border-color: #f4b181;
-  background: linear-gradient(#f6c59b, #e89b77);
-  color: #351925;
-  font-weight: 730;
-  cursor: pointer;
-}
-
-.nickname-form button:enabled:hover {
-  background: #ffd5b3;
+  min-height: 44px;
 }
 
 .nickname-form button:is(:disabled, [aria-disabled='true']) {
@@ -472,18 +432,27 @@ body {
 }
 
 .nickname-login {
-  justify-self: center;
   color: #ffdc9f;
   text-underline-offset: .2em;
 }
 
+.nickname-login:not([hidden]) {
+  display: block;
+  width: fit-content;
+  margin: 10px auto 0;
+}
+
 @media (max-height: 400px) {
-  .nickname-dialog {
+  .nickname-dialog .dialog-frame {
     padding-block: 1rem;
   }
 
-  .nickname-form {
-    gap: .65rem;
-    margin-block-start: .75rem;
+  .nickname-field,
+  .nickname-dialog .dialog-actions {
+    margin-block-start: 12px;
+  }
+
+  .nickname-dialog .dialog-actions {
+    padding-block-start: 12px;
   }
 }

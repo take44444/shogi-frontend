@@ -17,7 +17,7 @@ function indexMoves(legalMoves, board, side) {
   return sources;
 }
 
-export function createRankedBoard(viewport, showLights, liftSource, projectHand) {
+export function createRankedBoard(viewport, showLights, liftSource, projectPlacement) {
   const controls = document.createElement('div');
   controls.className = 'ranked-board-controls';
   controls.hidden = true;
@@ -31,18 +31,23 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
     return group;
   });
   const promotion = document.createElement('div');
-  promotion.className = 'ranked-promotion';
+  promotion.className = 'match-dialog ranked-promotion';
   promotion.setAttribute('role', 'group');
   promotion.setAttribute('aria-label', '成りの選択');
   promotion.hidden = true;
+  promotion.inert = true;
+  const actions = document.createElement('div');
+  actions.className = 'dialog-frame dialog-actions';
   const promote = document.createElement('button');
   const retain = document.createElement('button');
   const cancel = document.createElement('button');
-  for (const [button, label] of [[promote, '成る'], [retain, '成らない'], [cancel, '戻る']]) {
+  cancel.className = 'dialog-button-copper';
+  for (const [button, label] of [[promote, '成る'], [retain, '成らない'], [cancel, 'キャンセル']]) {
     button.type = 'button';
     button.textContent = label;
-    promotion.append(button);
+    actions.append(button);
   }
+  promotion.append(actions);
   controls.append(promotion);
   viewport.append(controls);
 
@@ -56,7 +61,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
   let sources = new Map();
   let selected = null;
   let hovered = null;
-  let choices = null;
+  let promotionTarget = null;
   let litTargets;
 
   function refreshLights() {
@@ -76,8 +81,9 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
   }
 
   function closePromotion() {
+    promotionTarget = null;
+    promotion.inert = true;
     promotion.hidden = true;
-    choices = null;
   }
 
   function submit(move) {
@@ -94,12 +100,29 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
     for (const button of handGroups[1].querySelectorAll('button')) button.disabled = true;
   }
 
-  function positionHands() {
+  function positionControls() {
     for (const [hand, tile] of handButtons) {
-      const { x, y } = projectHand(hand);
+      const { x, y } = projectPlacement(hand);
       tile.style.left = `${(1 + x) * 50}%`;
       tile.style.top = `${(1 - y) * 50}%`;
     }
+    if (!promotionTarget) return;
+    const { row, col } = promotionTarget;
+    const below = row <= 4;
+    const edgeRow = row + (below ? 0.5 : -0.5);
+    const { x, y } = projectPlacement({ row: edgeRow, col });
+    const { width, height } = controls.getBoundingClientRect();
+    const { offsetWidth: panelWidth, offsetHeight: panelHeight } = promotion;
+    const boardLeft = (1 + projectPlacement({ row: edgeRow, col: -0.5 }).x) * width / 2;
+    const boardRight = (1 + projectPlacement({ row: edgeRow, col: 8.5 }).x) * width / 2;
+    const fitsBoard = boardRight - boardLeft >= panelWidth;
+    const left = ((1 + x) * width - panelWidth) / 2;
+    const edge = (1 - y) * height / 2;
+    const gap = 6;
+    const minLeft = fitsBoard ? boardLeft : 5;
+    const maxLeft = (fitsBoard ? boardRight : width - 5) - panelWidth;
+    promotion.style.left = `${Math.max(minLeft, Math.min(left, maxLeft))}px`;
+    promotion.style.top = `${below ? edge + gap : edge - gap - panelHeight}px`;
   }
 
   function drawHands() {
@@ -142,18 +165,21 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
       }
       handGroups[local ? 1 : 0].append(tile);
     }
-    positionHands();
+    positionControls();
   }
 
-  promote.addEventListener('click', () => submit(choices.find(move => move.endsWith('+'))));
-  retain.addEventListener('click', () => submit(choices.find(move => !move.endsWith('+'))));
+  for (const [button, promoteMove] of [[promote, true], [retain, false]]) {
+    button.addEventListener('click', () => {
+      if (promotionTarget) submit(promotionTarget.moves.find(move => move.endsWith('+') === promoteMove));
+    });
+  }
   cancel.addEventListener('click', closePromotion);
   promotion.addEventListener('keydown', event => {
     if (event.key === 'Escape') closePromotion();
   });
 
   return {
-    positionHands,
+    positionControls,
     setPosition(snapshot, player, enabled, sendMove) {
       const { board, hands: counts, legal_moves: legalMoves } = snapshot;
       const changed = position?.board !== board || position.hands !== counts || side !== player;
@@ -189,17 +215,19 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
       refreshLights();
     },
     selectSquare(square) {
-      if (!ready || !playable || choices) return;
-      const target = square ? usiSquare(square.row, square.col, side) : null;
-      const moves = sources.get(selected)?.get(target)?.moves;
-      if (moves?.length === 1) {
-        submit(moves[0]);
-      } else if (moves?.length === 2) {
-        choices = moves;
+      if (!ready || !playable || promotionTarget) return;
+      const squareId = square ? usiSquare(square.row, square.col, side) : null;
+      const target = sources.get(selected)?.get(squareId);
+      if (target?.moves.length === 1) {
+        submit(target.moves[0]);
+      } else if (target?.moves.length === 2) {
+        promotionTarget = target;
         promotion.hidden = false;
+        promotion.inert = false;
+        positionControls();
         promote.focus();
       } else {
-        select(target !== selected && sources.has(target) ? target : null);
+        select(squareId !== selected && sources.has(squareId) ? squareId : null);
       }
     },
   };

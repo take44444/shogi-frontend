@@ -86,13 +86,13 @@
     </div>
   </div>
 </main>
-<dialog class="resign-dialog" aria-labelledby="resign-title" aria-describedby="resign-description">
-  <form method="dialog">
-    <h2 id="resign-title">投了しますか？</h2>
-    <p id="resign-description">投了するとあなたは負けになります。</p>
+<dialog class="match-dialog resign-dialog" aria-labelledby="resign-title" aria-describedby="resign-description">
+  <form class="dialog-frame" method="dialog">
+    <h2 class="dialog-title" id="resign-title">投了しますか？</h2>
+    <p class="dialog-description" id="resign-description">投了するとあなたは負けになります。</p>
     <div class="dialog-actions">
       <button value="cancel" autofocus>戻る</button>
-      <button value="resign">投了する</button>
+      <button class="dialog-button-copper" value="resign">投了する</button>
     </div>
   </form>
 </dialog>

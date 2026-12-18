@@ -260,6 +260,7 @@ try {
   const blockedRequestCount = matchmakingRequests.length;
   await page.reload();
   await dialog.waitFor();
+  assert.equal(await dialog.evaluate(node => node.getAnimations().length), 0);
   assert.equal(await nickname.evaluate(field => document.activeElement === field), true);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -306,8 +307,18 @@ try {
   await alert.getByText(/有効期限が切れました/).waitFor();
   assert.equal(await save.isDisabled(), true);
   assert.equal(await dialog.isVisible(), true);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.nicknameFades = [];
+    document.addEventListener('transitionend', event => {
+      if (event.target.matches('.nickname-dialog') && !event.pseudoElement && event.propertyName === 'opacity') {
+        window.nicknameFades.push(getComputedStyle(event.target).opacity);
+      }
+    });
+  });
   await signIn('Google で再ログイン');
   await dialog.waitFor();
+  await page.waitForFunction(() => window.nicknameFades.includes('1'));
   assert.equal(await nickname.evaluate(field => document.activeElement === field), true);
 
   saveStatus = 200;
@@ -320,6 +331,8 @@ try {
   assert.equal(matchmakingRequests.length, blockedRequestCount);
   releaseSave();
   await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.evaluate(() => window.nicknameFades), ['1', '0']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByText('千景👩‍💻', { exact: true }).waitFor();
   await cancel.waitFor();
   assert.deepEqual(saves, [
