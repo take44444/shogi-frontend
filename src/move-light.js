@@ -3,7 +3,7 @@ import { CELL_DEPTH } from './placements.js';
 
 export const MOVE_LIGHT_LAYER = 2;
 
-const GOLD = new THREE.Color(0xffb350);
+const BLUE = new THREE.Color(0x0066ff);
 const VERMILION = new THREE.Color(0xff6849);
 const HEIGHT = 2.55;
 const RADIUS = 0.50;
@@ -26,7 +26,7 @@ export function createMoveLights(renderer, scene) {
   const goboCamera = new THREE.OrthographicCamera();
   const footprint = new THREE.Box2();
   const goboPoint = new THREE.Vector2();
-  const bloom = { strength: 0, bounds: new THREE.Box3() };
+  const bloom = { strength: 0, texture: gobo.texture, footprint: new THREE.Vector3() };
 
   const light = new THREE.SpotLight(0xffffff, 0, 4.5 * PROJECTOR_SCALE, Math.PI / 4, 0.06);
   light.visible = false;
@@ -41,7 +41,7 @@ export function createMoveLights(renderer, scene) {
   const patternGeometry = new THREE.PlaneGeometry(2 * RADIUS, 2 * RADIUS);
   const patternMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      color: { value: GOLD },
+      color: { value: BLUE },
       rotation: { value: 0 },
       reveal: { value: 0 },
       strength: { value: 0 },
@@ -94,7 +94,7 @@ export function createMoveLights(renderer, scene) {
   beamGeometry.translate(0, HEIGHT / 2, 0);
   const beamMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      color: { value: GOLD },
+      color: { value: BLUE },
       height: { value: HEIGHT },
       moment: { value: 0 },
       strength: { value: 0 },
@@ -174,7 +174,6 @@ export function createMoveLights(renderer, scene) {
       elapsed = 0;
       previousFrame = null;
       bloom.strength = 0;
-      bloom.bounds.makeEmpty();
       light.visible = activeSlots > 0;
       light.intensity = 0;
       const hasCapture = squares.some(square => square.capture);
@@ -185,7 +184,7 @@ export function createMoveLights(renderer, scene) {
       for (const [index, square] of squares.entries()) {
         const slot = slots[index] ?? addSlot();
         const { root, pattern, beamUniforms, dustMaterial } = slot;
-        const color = square.capture ? VERMILION : GOLD;
+        const color = square.capture ? VERMILION : BLUE;
         root.position.set(square.col - 4, 0, (square.row - 4) * CELL_DEPTH);
         root.visible = true;
         pattern.position.set(root.position.x, -root.position.z, 0);
@@ -202,8 +201,6 @@ export function createMoveLights(renderer, scene) {
         slots[index].pattern.visible = false;
       }
       if (light.visible) {
-        bloom.bounds.min.set(footprint.min.x - RADIUS, 0, -footprint.max.y - RADIUS);
-        bloom.bounds.max.set(footprint.max.x + RADIUS, BEAM_BASE_Y + HEIGHT, -footprint.min.y + RADIUS);
         const center = footprint.getCenter(goboPoint);
         light.position.set(center.x, PROJECTOR_HEIGHT, -center.y);
         light.target.position.set(center.x, 0, -center.y);
@@ -212,6 +209,7 @@ export function createMoveLights(renderer, scene) {
         const radius = footprint.getSize(goboPoint).length() / 2 + RADIUS;
         light.angle = Math.atan(radius / PROJECTOR_HEIGHT) / (1 - light.penumbra);
         const halfWidth = PROJECTOR_HEIGHT * Math.tan(light.angle);
+        bloom.footprint.set(goboCamera.position.x, goboCamera.position.y, halfWidth);
         goboCamera.left = goboCamera.bottom = -halfWidth;
         goboCamera.right = goboCamera.top = halfWidth;
         goboCamera.updateProjectionMatrix();
@@ -232,18 +230,18 @@ export function createMoveLights(renderer, scene) {
       const age = reducedMotion ? 1.25 : elapsed + VISIBLE_OPENING_AGE;
       const appearing = THREE.MathUtils.smoothstep(age, 0.015, 0.34);
       const reveal = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
-      const burst = THREE.MathUtils.smoothstep(age, 0.025, 0.18) * (1 - THREE.MathUtils.smoothstep(age, 0.20, 0.88));
-      bloom.strength = 0.84 * appearing;
+      const burst = 1 - THREE.MathUtils.smoothstep(age, VISIBLE_OPENING_AGE, 0.88);
+      bloom.strength = 1.5 * appearing;
 
       for (let index = 0; index < activeSlots; index++) {
         const slot = slots[index];
         const patternUniforms = slot.pattern.material.uniforms;
         patternUniforms.rotation.value = rotation;
         patternUniforms.reveal.value = reveal;
-        patternUniforms.strength.value = appearing * breath + 65 / REFERENCE_INTENSITY * burst;
+        patternUniforms.strength.value = appearing * breath + 0.13 * burst;
         slot.beamUniforms.moment.value = moment;
-        slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.61);
-        slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.60);
+        slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.15);
+        slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.15);
       }
       const previousTarget = renderer.getRenderTarget();
       renderer.setRenderTarget(gobo);
