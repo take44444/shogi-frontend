@@ -160,21 +160,21 @@ try {
   }), true);
   const stage = page.locator('.main-menu');
   const actions = page.locator('.matchmaking-actions');
-  const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual];
+  const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual, sound];
   await page.waitForFunction(() => document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale'));
   assert.deepEqual(await stage.boundingBox(), { x: 0, y: 0, width: 1600, height: 900 });
   const reference = await Promise.all(elements.map(element => element.boundingBox()));
   const { x } = await actions.boundingBox();
-  assert.deepEqual(reference.slice(2), [
+  const [, , rankedBox, casualBox] = reference;
+  assert.deepEqual([rankedBox, casualBox], [
     { x, y: 362, width: 672, height: 172 },
     { x, y: 558, width: 672, height: 172 },
   ]);
-  const [rankedBox, casualBox] = reference.slice(2);
   const gapCenter = { x: x + rankedBox.width / 2, y: (rankedBox.y + rankedBox.height + casualBox.y) / 2 };
   assert.equal(await page.evaluate(({ x, y }) =>
     Boolean(document.elementFromPoint(x, y)?.closest('.matchmaking-button')), gapCenter), false);
 
-  for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 390, height: 845 }]) {
+  for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 845 }]) {
     await page.setViewportSize(viewport);
     const scale = Math.min(viewport.width / 1600, viewport.height / 900);
     await page.waitForFunction(scale => Number(document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale')) === scale, scale);
@@ -199,10 +199,11 @@ try {
     const bounds = await Promise.all(elements.map(element => element.boundingBox()));
     for (const [index, box] of bounds.entries()) {
       const original = reference[index];
+      assert.ok(Math.abs(box.width - original.width * scale) < .02,
+        `${elements[index]} width ${box.width}, expected ${original.width * scale}`);
+      assert.ok(Math.abs(box.height - original.height * scale) < .02);
       assert.ok(Math.abs(box.x - x - original.x * scale) < .02);
       assert.ok(Math.abs(box.y - y - original.y * scale) < .02);
-      assert.ok(Math.abs(box.width - original.width * scale) < .02);
-      assert.ok(Math.abs(box.height - original.height * scale) < .02);
     }
   }
 

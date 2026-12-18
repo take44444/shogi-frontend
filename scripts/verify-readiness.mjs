@@ -119,6 +119,7 @@ try {
 
   const desktopLayout = await geometry();
   const [desktopBoard] = desktopLayout;
+  const desktopSound = await sound.boundingBox();
   let bounds = await band.boundingBox();
   assert.ok(bounds.y >= desktopBoard.y && bounds.y + bounds.height <= desktopBoard.y + desktopBoard.height);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -126,7 +127,13 @@ try {
   const portraitLayout = await geometry();
   const [portraitBoard] = portraitLayout;
   const button = await sound.boundingBox();
+  const scale = portraitBoard.width / desktopBoard.width;
+  assert.ok(Math.abs(button.width - desktopSound.width * scale) < .02,
+    `Sound button width ${button.width}, expected ${desktopSound.width * scale}`);
+  assert.ok(Math.abs(button.height - desktopSound.height * scale) < .02);
   const top = button.y - portraitBoard.y;
+  assert.ok(Math.abs(top - (desktopSound.y - desktopBoard.y) * scale) < .02);
+  assert.ok(Math.abs(button.x - portraitBoard.x - (desktopSound.x - desktopBoard.x) * scale) < .02);
   const right = portraitBoard.x + portraitBoard.width - button.x - button.width;
   assert.ok(top >= 0 && top < button.height && right >= 0 && right < button.width,
     `Sound button must stay inside the upper-right corner of the board (top ${top}, right ${right})`);
