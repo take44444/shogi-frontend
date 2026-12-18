@@ -48,7 +48,9 @@ try {
   let releaseHeartbeat;
   const heldHeartbeat = new Promise(resolve => { releaseHeartbeat = resolve; });
   const cancellations = [];
+  let soundVisibleWhileLoading;
   await page.route(url => url.pathname === '/me', async route => {
+    soundVisibleWhileLoading ??= await page.locator('.sound-toggle').isVisible();
     const profile = secondAccount ? profiles.bob : profiles.alice;
     if (!authenticated) return route.fulfill({ status: 401 });
     if (route.request().method() === 'GET') {
@@ -143,6 +145,7 @@ try {
   assert.equal(await page.locator('.menu-player-details img, .menu-player-emblem').count(), 0);
   const sound = page.getByRole('button', { name: 'サウンド', exact: true, pressed: true });
   await sound.waitFor();
+  assert.equal(soundVisibleWhileLoading, false);
   assert.equal(await page.getByRole('button').count(), 3);
   assert.equal(await casual.isDisabled(), true);
   await ranked.getByText('RANKED', { exact: true }).waitFor();
@@ -180,6 +183,12 @@ try {
     assert.ok(Math.abs(height - 900 * scale) < .02);
     assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < .42);
     assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < .42);
+
+    const button = await sound.boundingBox();
+    const top = button.y - y;
+    const right = x + width - button.x - button.width;
+    assert.ok(top >= 0 && top < button.height && right >= 0 && right < button.width,
+      `Sound button must stay inside the upper-right corner of the menu (top ${top}, right ${right})`);
 
     const dpr = await page.evaluate(() => devicePixelRatio);
     for (const origin of [x, y]) {
