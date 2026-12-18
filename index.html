@@ -44,19 +44,21 @@
       </main>
     </div>
   </div>
-  <dialog class="nickname-dialog" closedby="none" aria-labelledby="nickname-title" aria-describedby="nickname-description">
-    <header>
-      <h1 id="nickname-title">ニックネームを設定</h1>
-      <p id="nickname-description">将棋で使う名前を入力してください。本名は避けましょう。</p>
-    </header>
-    <form class="nickname-form" novalidate>
-      <div>
+  <dialog class="match-dialog nickname-dialog" closedby="none" aria-labelledby="nickname-title" aria-describedby="nickname-description">
+    <form class="dialog-frame nickname-form" novalidate>
+      <header>
+        <h1 class="dialog-title" id="nickname-title">ニックネームを設定</h1>
+        <p class="dialog-description" id="nickname-description">将棋で使う名前を入力してください。<span>本名は避けましょう。</span></p>
+      </header>
+      <div class="nickname-field">
         <label for="nickname">ニックネーム</label>
         <textarea id="nickname" rows="1" wrap="off" dir="auto" autocomplete="off" enterkeyhint="done" aria-describedby="nickname-hint nickname-error" required autofocus></textarea>
         <p id="nickname-hint">1〜80文字</p>
         <p id="nickname-error" role="alert"></p>
       </div>
-      <button type="submit">保存して続ける</button>
+      <div class="dialog-actions">
+        <button type="submit">保存して続ける</button>
+      </div>
       <a class="nickname-login" href="/auth/google/start" hidden>Google で再ログイン</a>
     </form>
   </dialog>
