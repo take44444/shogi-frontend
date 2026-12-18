@@ -9,6 +9,13 @@ const stands = {
   White: new Box3(new Vector3(-8, -1, -5), new Vector3(-5, -0.4, -2)),
 };
 
+function assertStraight(piece, start, end) {
+  const center = piece.localToWorld(new Vector3(0, 0.1, 0));
+  const dx = (center.x - start.x) / (end.x - start.x);
+  const dz = (center.z - start.z) / (end.z - start.z);
+  assert.ok(Math.abs(dx - dz) < 1e-6, `horizontal progress differs: x=${dx}, z=${dz}`);
+}
+
 function setup(side) {
   const templates = new Map(['Pawn', 'Tokin', 'Horse', 'Bishop'].map(id => {
     const model = new Group();
@@ -77,6 +84,8 @@ test('a normal move starts at the lifted height and lands once without turning o
   const pawn = board.at('7e');
   assert.ok(pawn.position.equals(lifted));
   board.animate(190);
+  assert.equal(pawn.position.y, lifted.y);
+  assert.ok(lifted.y > 0.45);
   assert.ok(lifted.z > pawn.position.z && pawn.position.z > 0);
   assert.equal(pawn.rotation.z, 0);
   assert.equal(board.landings, 0);
@@ -119,8 +128,7 @@ for (const side of ['black', 'white']) {
     assert.ok(board.pieces.children.some(piece => piece.position.equals(stand)));
     for (let ms = 50; ms < 140; ms += 5) {
       board.animate(ms);
-      const { x, z } = horse.position;
-      assert.ok(Math.abs(x) < 4.5 || Math.abs(z) > 1.75, 'capture clears the player card beside the board');
+      assertStraight(horse, destination, stand);
     }
     board.animate(140);
     assert.equal(pawn.children[0].name, 'Tokin');
@@ -141,23 +149,30 @@ for (const side of ['black', 'white']) {
     const before = { ...capture, turn: 'black', seq: '12', hands: [...capture.hands, { player: 'white', piece: 'bishop', count: 1 }] };
     board.show(before, 0);
     const stand = board.at('B*').position.clone();
+    if (side === 'black') {
+      board.select('B*', 0);
+      board.animate(100);
+    }
+    const start = board.at('B*').position.clone();
     const after = {
       turn: 'white', seq: '13', last_move: 'B*5e',
       board: [...before.board, { owner: 'black', kind: 'bishop', file: 5, rank: 5 }],
       hands: [initial.hands[0], before.hands[1]],
     };
-    board.show(after, 0);
+    board.show(after, 100);
     const bishop = board.at('5e');
-    assert.ok(bishop.position.equals(stand));
-    board.animate(100);
+    assert.ok(bishop.position.equals(start));
+    board.animate(200);
+    if (side === 'black') assert.equal(bishop.position.y, start.y);
+    assertStraight(bishop, start, new Vector3());
     assert.ok(Math.abs(bishop.position.x) < Math.abs(stand.x) && bishop.position.x !== 0);
     assert.ok(bishop.position.y > 0.3);
     assert.ok(board.at('B*').position.equals(stand));
-    board.animate(105, true);
+    board.animate(205, true);
     assert.equal(bishop.position.x, 0);
     assert.equal(bishop.position.z, 0);
-    board.show(after, 110);
-    board.show({ ...after, seq: '17' }, 120);
+    board.show(after, 210);
+    board.show({ ...after, seq: '17' }, 220);
     assert.equal(board.landings, 1);
   });
 }
