@@ -7,14 +7,22 @@ await server.listen();
 let browser;
 
 try {
-  browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.25, reducedMotion: 'reduce' });
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let coreRequested = false;
+  await page.route('**/live2dcubismcore.min.js', route => {
+    coreRequested = true;
+    return route.abort();
+  });
+  let buttonArtworkRequested = false;
   page.on('request', request => {
-    if (request.url().includes('/live2dcubismcore.min.js')) coreRequested = true;
+    if (new URL(request.url()).pathname.startsWith('/assets-src/matchmaking-buttons/')) buttonArtworkRequested = true;
   });
 
   const origin = server.resolvedUrls.local[0];
@@ -99,8 +107,8 @@ try {
   });
   await page.route('**/match.html*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>対局</title>' }));
 
-  const ranked = page.getByRole('button', { name: /^ランクマッチ/ });
-  const casual = page.getByRole('button', { name: /^カジュアルマッチ/ });
+  const ranked = page.getByRole('button', { name: 'ランクマッチ', exact: true });
+  const casual = page.getByRole('button', { name: 'カジュアルマッチ 準備中', exact: true });
   await page.goto(new URL('/?ticket_id=00000000-0000-4000-8000-000000000001', origin).href);
   await ranked.waitFor();
   await casual.waitFor();
@@ -110,26 +118,31 @@ try {
   assert.equal(await page.locator('.menu-player-details img, .menu-player-emblem').count(), 0);
   assert.equal(await page.getByRole('button').count(), 2);
   assert.equal(await casual.isDisabled(), true);
-  assert.match(await casual.textContent(), /準備中/);
-  await page.waitForFunction(() => {
-    const images = performance.getEntriesByType('resource').map(({ name }) => name);
-    return ['sakura-sky-lanterns', 'ranked-match', 'casual-match'].every(asset => images.some(name => name.includes(asset)));
-  });
+  await ranked.getByText('RANKED', { exact: true }).waitFor();
+  await casual.getByText('CASUAL', { exact: true }).waitFor();
+  await casual.getByText('準備中', { exact: true }).waitFor();
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('sakura-sky-lanterns')));
   const portrait = page.getByRole('img', { name: 'こはる', exact: true });
   await portrait.waitFor();
   assert.equal(await portrait.evaluate(async image => {
     await image.decode();
     return image.naturalWidth > 0;
   }), true);
-  assert.equal(await page.locator('.menu-character canvas').count(), 0);
-  const petals = page.locator('.menu-sakura-petals');
-  assert.equal(await petals.count(), 0);
-
   const stage = page.locator('.main-menu');
+  const actions = page.locator('.matchmaking-actions');
   const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual];
   await page.waitForFunction(() => document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale'));
   assert.deepEqual(await stage.boundingBox(), { x: 0, y: 0, width: 1600, height: 900 });
   const reference = await Promise.all(elements.map(element => element.boundingBox()));
+  const { x } = await actions.boundingBox();
+  assert.deepEqual(reference.slice(2), [
+    { x, y: 362, width: 672, height: 172 },
+    { x, y: 558, width: 672, height: 172 },
+  ]);
+  const [rankedBox, casualBox] = reference.slice(2);
+  const gapCenter = { x: x + rankedBox.width / 2, y: (rankedBox.y + rankedBox.height + casualBox.y) / 2 };
+  assert.equal(await page.evaluate(({ x, y }) =>
+    Boolean(document.elementFromPoint(x, y)?.closest('.matchmaking-button')), gapCenter), false);
 
   for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 390, height: 845 }]) {
     await page.setViewportSize(viewport);
@@ -219,10 +232,10 @@ try {
   await cancel.waitFor();
   assert.equal(joins.at(-1), unauthenticatedJoin);
 
-  assert.equal(coreRequested, false);
-
-  await page.route(url => url.pathname === '/src/menu-character.js', route => route.abort());
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  assert.ok(coreRequested);
+  const aura = page.locator('.matchmaking-aura');
+  const petals = page.locator('.menu-sakura-petals');
+  await aura.waitFor();
   await petals.nth(1).waitFor();
   assert.equal(await petals.count(), 2);
   assert.ok(await page.locator('.menu-character').evaluate(character =>
@@ -230,23 +243,51 @@ try {
       canvas.matches('canvas.menu-sakura-petals[aria-hidden="true"]')
       && getComputedStyle(canvas).pointerEvents === 'none'),
   ));
-  const frames = await petals.evaluateAll(async canvases => {
-    await new Promise(requestAnimationFrame);
-    return canvases.map(canvas => canvas.toDataURL());
-  });
-  await page.waitForFunction(initialFrames => {
-    const canvases = [...document.querySelectorAll('.menu-sakura-petals')];
-    return canvases.length === initialFrames.length
-      && canvases.every((canvas, index) => canvas.toDataURL() !== initialFrames[index]);
-  }, frames, { polling: 100 });
+  assert.equal(await aura.getAttribute('aria-hidden'), 'true');
+  assert.equal(await aura.evaluate(canvas => getComputedStyle(canvas).pointerEvents), 'none');
+  assert.deepEqual(await aura.boundingBox(), await actions.boundingBox());
 
   await cancel.click();
   await ranked.waitFor();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await petals.first().waitFor({ state: 'detached' });
 
+  const auraLight = () => aura.evaluate(async canvas => {
+    const pixels = new OffscreenCanvas(84, 44).getContext('2d', { willReadFrequently: true });
+    const light = [0, 0];
+    for (let frame = 0; frame < 16; frame++) {
+      await new Promise(requestAnimationFrame);
+      if (frame < 12) continue;
+      pixels.clearRect(0, 0, 84, 44);
+      pixels.drawImage(canvas, 0, 0, 84, 44);
+      const { data } = pixels.getImageData(0, 0, 84, 44);
+      for (let i = 3; i < data.length; i += 4) light[Number(i >= data.length / 2)] += data[i];
+    }
+    return light;
+  });
+  await page.mouse.move(0, 0);
+  const idle = await auraLight();
+  assert.ok(idle.every(value => value > 0));
+  await ranked.hover();
+  const warm = await auraLight();
+  await casual.hover();
+  const cool = await auraLight();
+  assert.ok(warm[0] > idle[0] && warm[0] > cool[0], 'Hovering ranked strengthens the warm aura');
+  assert.ok(cool[1] > idle[1] && cool[1] > warm[1], 'Hovering casual strengthens the cool aura');
+
+  const motionCanvases = await page.locator('.matchmaking-aura, .menu-sakura-petals').elementHandles();
+  for (const reducedMotion of ['reduce', 'no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion });
+    const frames = await petals.evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
+    await page.waitForFunction(initialFrames => {
+      const canvases = [...document.querySelectorAll('.menu-sakura-petals')];
+      return canvases.length === initialFrames.length
+        && canvases.every((canvas, index) => canvas.toDataURL() !== initialFrames[index]);
+    }, frames, { polling: 100 });
+    assert.ok(await page.evaluate(canvases => canvases.every(canvas => canvas.isConnected), motionCanvases));
+  }
+
+  assert.equal(buttonArtworkRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Main menu profile, pool rating, layout, petals, ranked join recovery and cancellation, and ticket handoff verified.');
+  console.log('Main menu profile, pool rating, layout, motion across media settings, ranked join recovery and cancellation, and ticket handoff verified.');
 } finally {
   await browser?.close();
   await server.close();

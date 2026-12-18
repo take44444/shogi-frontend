@@ -181,16 +181,10 @@ body {
 }
 
 .menu-greeting-bubble:not([hidden]) {
-  animation: menu-greeting-exit 240ms ease-in 5s forwards;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .menu-greeting-bubble:not([hidden]) {
-    --bubble-entrance-duration: 640ms;
-    animation:
-      menu-greeting-enter var(--bubble-entrance-duration) ease-in-out,
-      menu-greeting-exit 240ms ease-in calc(var(--bubble-entrance-duration) + 5s) forwards;
-  }
+  --bubble-entrance-duration: 640ms;
+  animation:
+    menu-greeting-enter var(--bubble-entrance-duration) ease-in-out,
+    menu-greeting-exit 240ms ease-in calc(var(--bubble-entrance-duration) + 5s) forwards;
 }
 
 @keyframes menu-greeting-enter {
@@ -207,36 +201,75 @@ body {
 }
 
 .matchmaking-actions {
+  --matchmaking-gap: 24px;
   position: relative;
   z-index: 1;
   display: grid;
-  gap: .35rem;
+  row-gap: var(--matchmaking-gap);
   inline-size: 672px;
+  margin-block-end: var(--matchmaking-gap);
   container-type: inline-size;
 }
 
+.matchmaking-aura {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
 .matchmaking-button {
+  --aura-color: 242 72 22;
   position: relative;
-  display: grid;
-  place-items: center;
+  block-size: 172px;
   padding: 0;
   border: 0;
   border-radius: 1rem;
   background: transparent;
-  color: inherit;
+  color: #fffaf0;
   font: inherit;
+  text-align: start;
   cursor: pointer;
 }
 
-.matchmaking-button img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  mask-image: radial-gradient(ellipse 30% 29%, rgb(0 0 0 / .86) 55%, #000 100%);
+.matchmaking-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 292px 48px at 51% 128px, rgb(var(--aura-color) / .30), transparent),
+    radial-gradient(ellipse 214px 62px at 70% 64%, rgb(var(--aura-color) / .15), transparent);
+  mask-image: linear-gradient(transparent, #000 15% 83%, transparent);
+  opacity: .7;
+  pointer-events: none;
+  transition: opacity 250ms ease-out;
 }
 
-.matchmaking-button:enabled:not([aria-disabled='true']):hover img {
-  filter: brightness(1.12);
+.matchmaking-button:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+.matchmaking-button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -28px -105px;
+  background: radial-gradient(ellipse closest-side, #160f32ee 18%, #160f32dd 46%, #160f3280 74%, #160f3200 100%);
+  pointer-events: none;
+  animation: menu-aura-shade 6s ease-in-out infinite alternate;
+}
+
+#ranked-match::after {
+  background: radial-gradient(ellipse closest-side, #39101dee 18%, #551a1add 46%, #8a301580 74%, #8a301500 100%);
+}
+
+@keyframes menu-aura-shade {
+  from { opacity: .93; }
+  to { opacity: 1; }
 }
 
 .matchmaking-button:focus-visible {
@@ -250,24 +283,71 @@ body {
   cursor: default;
 }
 
+.matchmaking-button:disabled {
+  --aura-color: 22 141 255;
+  color: #e2f5ff;
+}
+
+.matchmaking-eyebrow,
 .matchmaking-label {
   position: absolute;
-  display: grid;
-  gap: .2em;
-  justify-items: center;
-  font-size: clamp(.86rem, 6.6cqi, 2.55rem);
-  font-weight: 800;
-  line-height: 1.1;
-  text-shadow: 0 .09em .2em #100815;
+  z-index: 2;
+}
+
+.matchmaking-eyebrow {
+  inset-block-start: 25px;
+  inset-inline-start: 85px;
+  color: #ffe09c;
+  font: 600 16px var(--font-display);
+  letter-spacing: .67em;
+}
+
+.matchmaking-button:disabled .matchmaking-eyebrow {
+  inset-block-start: 29px;
+  color: #a4e6ff;
+}
+
+.matchmaking-label {
+  inset-block-start: calc(50% - 2px);
+  inset-inline: 82px 62px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 3rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: .09em;
+  text-shadow: 0 2px 7px #1c102a, 0 0 21px #ff733778;
+  translate: 0 -50%;
+}
+
+.matchmaking-button:enabled:is(:hover, :focus-visible) .matchmaking-label {
+  color: #fff3d4;
+  text-shadow: 0 2px 6px #451e23, 0 0 18px #ff8f42;
+}
+
+.matchmaking-button:disabled .matchmaking-label {
+  font-size: 2.65rem;
+  font-weight: 500;
+  text-shadow: 0 2px 7px #100c2f, 0 0 17px #359eff91;
 }
 
 .matchmaking-label small {
-  font-size: .47em;
-  font-weight: 700;
+  margin-inline-start: auto;
+  padding: .35em .65em;
+  border: 1px solid #b4eaffb3;
+  border-radius: 5px;
+  background: #0c183e50;
+  color: #f0f8ff;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-shadow: none;
 }
 
 .matchmaking-status {
   position: absolute;
+  z-index: 2;
   inset: 100% 0 auto;
   justify-self: center;
   margin: .4rem 0 0;
