@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -30,7 +31,16 @@ try {
   let matchOnHeartbeat = false;
   let authenticated = true;
   let secondAccount = false;
-  let unauthenticatedJoin;
+  const profiles = {
+    alice: { id: 'alice', display_name: '灯里', created_at: 1797552000 },
+    bob: { id: 'bob', display_name: null, created_at: 1797552000 },
+  };
+  const saves = [];
+  let saveStatus = 503;
+  let failNextProfile = false;
+  let releaseSave;
+  const heldSave = new Promise(resolve => { releaseSave = resolve; });
+  const matchmakingRequests = [];
   let releaseRatings;
   const heldRatings = new Promise(resolve => { releaseRatings = resolve; });
   const joins = [];
@@ -38,12 +48,26 @@ try {
   let releaseHeartbeat;
   const heldHeartbeat = new Promise(resolve => { releaseHeartbeat = resolve; });
   const cancellations = [];
-  await page.route(url => url.pathname === '/me', route => authenticated
-    ? route.fulfill({ json: secondAccount
-      ? { id: 'bob', display_name: '千景' }
-      : { id: 'alice', display_name: '灯里' },
-    })
-    : route.fulfill({ status: 401 }));
+  await page.route(url => url.pathname === '/me', async route => {
+    const profile = secondAccount ? profiles.bob : profiles.alice;
+    if (!authenticated) return route.fulfill({ status: 401 });
+    if (route.request().method() === 'GET') {
+      if (failNextProfile) {
+        failNextProfile = false;
+        return route.fulfill({ status: 503 });
+      }
+      return route.fulfill({ json: profile });
+    }
+    assert.equal(route.request().method(), 'PATCH');
+    assert.equal(profile.id, 'bob');
+    const payload = route.request().postDataJSON();
+    saves.push(payload);
+    if (saveStatus === 401) authenticated = false;
+    if (saveStatus !== 200) return route.fulfill({ status: saveStatus });
+    await heldSave;
+    profile.display_name = payload.display_name.trim();
+    return route.fulfill({ json: profile });
+  });
   await page.route('**/users/alice/ratings', async route => {
     await heldRatings;
     return route.fulfill({ json: {
@@ -57,14 +81,15 @@ try {
   } }));
   await page.context().route('**/auth/google/start', route => {
     authenticated = true;
-    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>ログイン完了</title>' });
+    return route.fulfill({ status: 303, headers: { location: '/' } });
   });
   await page.route('**/matchmaking/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
-    if (!authenticated) {
-      if (request.method() === 'PUT') unauthenticatedJoin = pathname.split('/').at(-1);
-      return route.fulfill({ status: 401 });
+    matchmakingRequests.push(pathname);
+    if (!authenticated) return route.fulfill({ status: 401 });
+    if (secondAccount && profiles.bob.display_name === null) {
+      return route.fulfill({ status: 403, json: { code: 'nickname_required' } });
     }
     if (pathname === '/matchmaking/me') {
       return route.fulfill({ json: { state: ticket?.state ?? 'idle', ticket } });
@@ -207,30 +232,102 @@ try {
   assert.equal(await page.locator('.menu-player-name').textContent(), 'プレイヤー名');
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
-  async function signInAndRetry(name) {
-    const [loginPage] = await Promise.all([
-      page.waitForEvent('popup'),
-      page.getByRole('link', { name: /Google でログイン/ }).click(),
-    ]);
-    assert.equal(await loginPage.title(), 'ログイン完了');
-    await loginPage.close();
-    await page.getByRole('button', { name: '再試行' }).click();
-    await page.getByText(name, { exact: true }).waitFor();
+  const dialog = page.getByRole('dialog', { name: 'ニックネームを設定' });
+  const nickname = dialog.getByRole('textbox', { name: 'ニックネーム' });
+  const save = dialog.getByRole('button', { name: '保存して続ける' });
+  assert.equal(await dialog.isVisible(), false);
+
+  async function signIn(linkName) {
+    const response = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/google/start');
+    await page.getByRole('link', { name: linkName, exact: true }).click();
+    assert.equal((await response).status(), 303);
+    await page.waitForURL(new URL('/', origin).href);
+    assert.equal(page.context().pages().length, 1);
   }
 
-  await signInAndRetry('灯里');
+  await signIn('Google でログイン');
+  await page.getByText('灯里', { exact: true }).waitFor();
   await page.getByText('1482', { exact: true }).waitFor();
-  await ranked.waitFor();
-  authenticated = false;
-  matchOnHeartbeat = false;
+  assert.equal(await dialog.isVisible(), false);
+
   secondAccount = true;
+  matchOnHeartbeat = false;
+  const nicknameRejection = page.waitForResponse(response => response.status() === 403);
   await ranked.click();
-  const secondRatings = page.waitForResponse(response => new URL(response.url()).pathname === '/users/bob/ratings');
-  await signInAndRetry('千景');
-  await secondRatings;
+  const pendingId = new URL((await nicknameRejection).url()).pathname.split('/').at(-1);
+  await dialog.waitFor();
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
+  const blockedRequestCount = matchmakingRequests.length;
+  await page.reload();
+  await dialog.waitFor();
+  assert.equal(await nickname.evaluate(field => document.activeElement === field), true);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(2, 2);
+  assert.equal(await dialog.isVisible(), true);
+  await assert.rejects(ranked.click({ timeout: 300 }));
+
+  for (const viewport of [{ width: 640, height: 360 }, { width: 390, height: 845 }]) {
+    await page.setViewportSize(viewport);
+    const { x, y, width, height } = await dialog.boundingBox();
+    assert.ok(x >= 16 && y >= 16);
+    assert.ok(x + width <= viewport.width - 16 && y + height <= viewport.height - 16);
+    assert.equal(await dialog.evaluate(node => node.scrollHeight <= node.clientHeight), true);
+    assert.ok(await save.evaluate(button => button.getBoundingClientRect().height >= 44));
+    if (process.env.NICKNAME_SCREENSHOT_DIR) {
+      await page.screenshot({ path: join(process.env.NICKNAME_SCREENSHOT_DIR, `nickname-${viewport.width}.png`) });
+    }
+  }
+
+  const alert = dialog.getByRole('alert');
+  for (const invalid of ['', '　', '🥚'.repeat(81), '千\n景', '千\u0085景', '千\u2028景', '\ufeff千景', '千\u202e景', '\u0301\u200d', '\u2800']) {
+    await nickname.fill(invalid);
+    await save.click();
+    assert.ok(await alert.textContent(), JSON.stringify(invalid));
+    assert.equal(await nickname.getAttribute('aria-invalid'), 'true');
+  }
+  assert.deepEqual(saves, []);
+
+  const longestNickname = '🥚'.repeat(80);
+  await nickname.fill(longestNickname);
+  await nickname.press('Enter');
+  await alert.getByText(/保存できませんでした/).waitFor();
+  assert.equal(await nickname.inputValue(), longestNickname);
+
+  const rawNickname = '　千景👩‍💻　';
+  saveStatus = 422;
+  await nickname.fill(rawNickname);
+  await save.click();
+  await alert.getByText(/使用できません/).waitFor();
+  assert.equal(await nickname.getAttribute('aria-invalid'), 'true');
+
+  saveStatus = 401;
+  await save.click();
+  await alert.getByText(/有効期限が切れました/).waitFor();
+  assert.equal(await save.isDisabled(), true);
+  assert.equal(await dialog.isVisible(), true);
+  await signIn('Google で再ログイン');
+  await dialog.waitFor();
+  assert.equal(await nickname.evaluate(field => document.activeElement === field), true);
+
+  saveStatus = 200;
+  await nickname.fill(rawNickname);
+  const saving = dialog.getByRole('button', { name: '保存しています…' });
+  await save.click();
+  await saving.waitFor();
+  await page.keyboard.press('Enter');
+  assert.equal(await dialog.isVisible(), true);
+  assert.equal(matchmakingRequests.length, blockedRequestCount);
+  releaseSave();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.getByText('千景👩‍💻', { exact: true }).waitFor();
   await cancel.waitFor();
-  assert.equal(joins.at(-1), unauthenticatedJoin);
+  assert.deepEqual(saves, [
+    { display_name: longestNickname },
+    ...Array.from({ length: 3 }, () => ({ display_name: rawNickname })),
+  ]);
+  assert.equal(joins.at(-1), pendingId);
+  assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
   assert.ok(coreRequested);
   const aura = page.locator('.matchmaking-aura');
@@ -249,6 +346,19 @@ try {
 
   await cancel.click();
   await ranked.waitFor();
+
+  authenticated = false;
+  await page.reload();
+  failNextProfile = true;
+  const beforeProfileRetry = matchmakingRequests.length;
+  await signIn('Google でログイン');
+  await page.getByText(/プレイヤー情報を読み込めませんでした/).waitFor();
+  assert.equal(matchmakingRequests.length, beforeProfileRetry);
+  await page.getByRole('button', { name: '再試行' }).click();
+  await page.getByText('千景👩‍💻', { exact: true }).waitFor();
+  assert.equal(await dialog.isVisible(), false);
+  await aura.waitFor();
+  assert.equal(await petals.count(), 2);
 
   const auraLight = () => aura.evaluate(async canvas => {
     const pixels = new OffscreenCanvas(84, 44).getContext('2d', { willReadFrequently: true });
@@ -287,7 +397,7 @@ try {
 
   assert.equal(buttonArtworkRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Main menu profile, pool rating, layout, motion across media settings, ranked join recovery and cancellation, and ticket handoff verified.');
+  console.log('Main menu nickname setup, validation, failed saves, same-tab relogin, pool rating, layout, motion, ranked recovery and cancellation, and ticket handoff verified.');
 } finally {
   await browser?.close();
   await server.close();

@@ -3,7 +3,8 @@ import { playWhenAllowed, startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
 import { mountMatchmakingAura } from './matchmaking-aura.js';
 import { isTicketId } from './matchmaking-ticket.js';
-import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
+import { loadPlayerRating, renderPlayerName, requestLocalPlayer } from './player-info.js';
+import { promptForNickname } from './nickname-setup.js';
 import { mountMenuPetals } from './sakura-petals.js';
 
 const rankedPool = 'ten_minute_30';
@@ -53,7 +54,8 @@ async function matchmaking(path, method, data) {
     }),
   });
   if (!response.ok && response.status !== 409) {
-    throw Object.assign(new Error('Matchmaking request failed'), { status: response.status });
+    const body = response.status === 403 ? await response.json().catch(() => null) : null;
+    throw Object.assign(new Error('Matchmaking request failed'), { status: response.status, code: body?.code });
   }
   return response.json();
 }
@@ -62,15 +64,19 @@ function startMatchmaking() {
   const ranked = document.querySelector('#ranked-match');
   const label = ranked.querySelector('.matchmaking-label');
   const status = document.querySelector('.matchmaking-status');
-  const state = { phase: 'idle', busy: false, ...readPending() };
+  const playerCard = document.querySelector('.menu-player-card');
+  const rating = playerCard.querySelector('[data-player-rating]');
+  const unrated = Array.from(rating.childNodes);
+  const state = { phase: 'checking', busy: true, ...readPending() };
   let heartbeatTimer;
+  let ratingRequest;
 
   function render(phase, message = '', busy = false) {
     state.phase = phase;
     state.busy = busy;
     ranked.setAttribute('aria-disabled', String(busy));
     label.textContent = phase === 'waiting' || phase === 'cancelling' ? '検索をキャンセル'
-      : phase === 'error' || phase === 'auth-required' ? '再試行'
+      : phase === 'error' || phase === 'profile-error' || phase === 'auth-required' ? '再試行'
         : 'ランクマッチ';
     if (status.textContent !== message) status.textContent = message;
   }
@@ -92,16 +98,20 @@ function startMatchmaking() {
     heartbeatTimer = setTimeout(heartbeat, delay);
   }
 
+  function showSignIn() {
+    render('auth-required', 'ランクマッチにはログインが必要です。');
+    const login = document.createElement('a');
+    login.href = '/auth/google/start';
+    login.style.color = 'inherit';
+    login.textContent = 'Google でログイン';
+    status.append(' ', login);
+  }
+
   function showError(error, quiet = false) {
     if (error.status === 401) {
-      render('auth-required', 'ランクマッチにはログインが必要です。');
-      const login = document.createElement('a');
-      login.href = '/auth/google/start';
-      login.target = '_blank';
-      login.rel = 'noopener';
-      login.style.color = 'inherit';
-      login.textContent = 'Google でログイン（新しいタブ）';
-      status.append(' ', login);
+      showSignIn();
+    } else if (error.status === 403 && error.code === 'nickname_required') {
+      void initialize({ profileRejected: true });
     } else if (quiet) {
       render('idle');
     } else if (error.status === 403) {
@@ -186,10 +196,45 @@ function startMatchmaking() {
     }
   }
 
+  async function initialize({ profileRejected = false } = {}) {
+    render('checking', '', true);
+    ratingRequest?.abort();
+    rating.replaceChildren(...unrated);
+    let profile;
+    try {
+      profile = await requestLocalPlayer();
+    } catch {
+      render('profile-error', 'プレイヤー情報を読み込めませんでした。もう一度お試しください。');
+      return;
+    }
+    if (!profile) {
+      showSignIn();
+      return;
+    }
+
+    renderPlayerName(playerCard, profile.display_name);
+    ratingRequest = new AbortController();
+    void loadPlayerRating(playerCard, profile.id, rankedPool, ratingRequest.signal);
+    if (profile.display_name === null) {
+      const saved = await promptForNickname(profile.id);
+      renderPlayerName(playerCard, saved.display_name);
+    } else if (profileRejected) {
+      render('error', 'ランクマッチに接続できませんでした。もう一度お試しください。');
+      return;
+    }
+
+    if (state.action) void sendPending();
+    else void recover({ quiet: true });
+  }
+
   ranked.addEventListener('click', () => {
     if (state.busy) return;
     if (state.phase === 'auth-required') {
       location.reload();
+      return;
+    }
+    if (state.phase === 'profile-error') {
+      void initialize();
       return;
     }
     if (state.phase === 'waiting') {
@@ -205,8 +250,7 @@ function startMatchmaking() {
     void sendPending();
   });
 
-  if (state.action) void sendPending();
-  else void recover({ quiet: true });
+  void initialize();
 }
 
 function startMenuMotion() {
@@ -236,8 +280,6 @@ fitStage(surface, shell);
 window.addEventListener('resize', () => fitStage(surface, shell));
 
 startMatchmaking();
-const playerCard = document.querySelector('.menu-player-card');
-void loadLocalPlayer(playerCard).then(userId => loadPlayerRating(playerCard, userId, rankedPool));
 startMenuMotion();
 startBgm(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');

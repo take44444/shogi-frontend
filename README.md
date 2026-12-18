@@ -25,6 +25,11 @@ npm run dev
 
 `GATEWAY_PUBLIC_ORIGIN` と `USER_PUBLIC_ORIGIN` にそのオリジンを設定します。
 
+ログイン後は同じタブで `/` に戻ります。このパスにはメイン画面を配信してください。
+`GET /me` の `display_name` が `null` の場合はニックネームの設定画面が開きます。
+前後の空白を除いた 1〜80 文字を入力し、保存するとランクマッチに参加できます。
+空白や不可視文字だけの名前、改行や制御文字を含む名前は使えません。
+
 ## ブラウザーで検証する
 
 初回は `npx playwright install chromium` を実行します。

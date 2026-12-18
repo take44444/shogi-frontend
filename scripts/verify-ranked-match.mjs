@@ -33,12 +33,21 @@ try {
     page.setDefaultTimeout(60000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(new URL('/auth/google/start', origin).href);
+    const profileResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/me'
+      && response.request().method() === 'GET' && response.ok());
     await page.getByRole('button', { name, exact: true }).click();
-    await page.waitForURL(new URL('/me', origin).href);
-    await page.goto(origin);
+    await page.waitForURL(new URL('/', origin).href);
+    const profile = await (await profileResponse).json();
+    if (profile.display_name === null) {
+      const dialog = page.getByRole('dialog', { name: 'ニックネームを設定' });
+      await dialog.getByRole('textbox', { name: 'ニックネーム' }).fill(name);
+      await dialog.getByRole('button', { name: '保存して続ける' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+    }
+    await page.locator('[data-player-name]').filter({ hasText: profile.display_name ?? name }).waitFor();
     return page;
   }));
-  await Promise.all(clients.map(page => page.locator('#ranked-match').click()));
+  await Promise.all(clients.map(page => page.getByRole('button', { name: 'ランクマッチ', exact: true }).click()));
   const sides = await Promise.all(clients.map(async page => {
     await page.waitForURL('**/match.html?ticket_id=*');
     await page.locator('#resign:enabled').waitFor().catch(async error => {
