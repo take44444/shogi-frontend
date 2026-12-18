@@ -6,10 +6,11 @@ import { openRankedMatch } from './fixtures/ranked-match.mjs';
 import { assertGameFraming, assertMatchCamera } from './verify-game-framing.mjs';
 import { assertStagePresentation, verifyStageLayouts } from './verify-stage-layout.mjs';
 
-async function openMatch(options) {
+async function openMatch(options, { blockVideo = false } = {}) {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(120000);
   page.on('pageerror', error => errors.push(error.message));
+  if (blockVideo) await page.route('**/match-intro.mp4', route => route.abort());
   await openRankedMatch(page, server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'));
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
@@ -23,8 +24,21 @@ async function verifyIntro() {
     const { left, top } = node.getBoundingClientRect();
     return { left, top };
   });
+  const video = page.locator('#intro-video');
+  await page.waitForFunction(() => {
+    const movie = document.querySelector('#intro-video');
+    return document.querySelector('#loading').hidden && !movie.hidden && !movie.paused && movie.currentTime > 0;
+  });
+  const playing = await snapshot();
+  assert.equal(playing.intro.status, 'playing');
+  assert.equal(await page.locator('#resign').isEnabled(), false);
+  assert.equal(await video.evaluate(node => node.muted && node.playsInline), true);
+  assert.ok(Math.abs(await video.evaluate(node => node.duration * 1000) - playing.intro.duration) < 17);
+  assert.deepEqual(await video.boundingBox(), await page.locator('canvas').boundingBox());
   await page.locator('#resign:enabled').waitFor();
+  assert.equal(await video.isVisible(), false);
   const naturalEnd = await snapshot();
+  assert.deepEqual(playing.camera, naturalEnd.camera, 'The 3D board stays at the match pose while the movie plays');
   assertMatchCamera(naturalEnd, 'match natural completion');
   assert.equal(await page.locator('#resign').isEnabled(), true);
 
@@ -124,8 +138,11 @@ async function verifyIntro() {
   assertGameFraming(resized, await canvasOrigin(), 'intro resized');
   await page.close();
 
-  const reduced = await openMatch({ viewport: resizedViewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
-  await reduced.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { timeout: 5000 });
+  const reduced = await openMatch({ viewport: resizedViewport, deviceScaleFactor: 2, reducedMotion: 'reduce' }, { blockVideo: true });
+  await reduced.waitForFunction(() => window.matchPreview.intro.snapshot().status === 'playing');
+  assert.equal(await reduced.locator('#intro-video').isVisible(), false);
+  assert.ok(await reduced.evaluate(() => window.matchPreview.snapshot().depthOfField?.strength > 0),
+    'With no movie, the original 3D intro plays');
   await assertStagePresentation(reduced, 'reduced motion retina');
   await reduced.locator('#resign:enabled').waitFor();
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());

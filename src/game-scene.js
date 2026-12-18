@@ -169,11 +169,15 @@ export async function createGameScene(canvas, onIntroChange) {
     render();
   }
 
+  let viewport;
   const resize = () => {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    camera.aspect = rect.width / rect.height;
+    const { width, height } = canvas.parentElement.getBoundingClientRect();
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (viewport?.width === width && viewport.height === height && viewport.pixelRatio === pixelRatio) return;
+    viewport = { width, height, pixelRatio };
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    rendering.setSize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
+    rendering.setSize(width, height, pixelRatio);
     render();
   };
   const observer = new ResizeObserver(resize);

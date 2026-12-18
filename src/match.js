@@ -33,6 +33,7 @@ async function startRankedMatch(ticketId) {
 
   const clock = createMatchClock(document.querySelector('.match-stage'));
   const voice = createMatchVoice(ticketId);
+  const introVideo = document.querySelector('#intro-video');
   const introAudio = document.querySelector('#intro-bgm');
   const matchAudio = document.querySelector('#match-bgm');
   const resign = document.querySelector('#resign');
@@ -97,6 +98,10 @@ async function startRankedMatch(ticketId) {
   }
 
   function updateIntro(intro) {
+    if (!loading.hidden && (intro.status === 'playing' || intro.status === 'complete')) {
+      loading.hidden = true;
+      surface.inert = false;
+    }
     if (intro.status === 'playing' && state === 'intro' && !pageHidden && !introMusicInteraction) {
       introGain = prepareBgmGain(introAudio);
       introMusicInteraction = startBgm(introAudio);
@@ -113,7 +118,7 @@ async function startRankedMatch(ticketId) {
     if (!game || introComplete || ticket === undefined) return;
     if (shortenIntro || ticket?.state !== 'matched' || ticket.ready) {
       game.intro.skip();
-    } else game.intro.play();
+    } else game.intro.play(introVideo);
   }
 
   async function waitForIntro(readyDeadline) {
@@ -127,7 +132,10 @@ async function startRankedMatch(ticketId) {
   }
 
   function showTicket(current) {
-    if (ticket === undefined) showMatchStart = current?.state === 'matched' && !current.ready;
+    if (ticket === undefined) {
+      showMatchStart = current?.state === 'matched' && !current.ready;
+      if (showMatchStart) introVideo.src = '/match-intro.mp4';
+    }
     if (current?.state === 'matched') greetOnStart = true;
     ticket = current;
     if (ticket?.side) clock.setLocalSide(ticket.side);
@@ -256,8 +264,6 @@ async function startRankedMatch(ticketId) {
   if (__MATCH_VERIFICATION__) {
     window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
   }
-  loading.hidden = true;
-  surface.inert = false;
   presentIntro();
   renderMatch();
 }

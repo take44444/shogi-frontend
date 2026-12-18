@@ -28,11 +28,17 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
   const viewDirection = new THREE.Vector3();
   let frame = null;
   let lastTime = null;
+  let video;
+  let playback;
+  let stallTimer;
   let resumeWhenVisible = false;
 
-  function snapshot() { return { ...timeline }; }
-  function apply() {
-    const elapsed = timeline.progress * timeline.duration;
+  function snapshot() {
+    const progress = video ? Math.min(1, video.currentTime * 1000 / timeline.duration) : timeline.progress;
+    return { ...timeline, progress };
+  }
+  function setPose(progress) {
+    const elapsed = progress * timeline.duration;
     const t = elapsed <= apexTime
       ? lerp(0, apexProgress, elapsed / apexTime)
       : lerp(apexProgress, 1, (elapsed - apexTime) / descentDuration);
@@ -63,12 +69,54 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
     camera.updateMatrixWorld();
     const focusDistance = focus.sub(camera.position).dot(camera.getWorldDirection(viewDirection));
     onUpdate(t, focusDistance);
+  }
+  function apply() {
+    setPose(timeline.progress);
     onChange(snapshot());
   }
   function stop() {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
     lastTime = null;
+    if (video) {
+      clearInterval(stallTimer);
+      playback = undefined;
+      video.onerror = video.onended = null;
+      video.pause();
+    }
+  }
+  function releaseVideo() {
+    if (!video) return;
+    video.hidden = true;
+    video.removeAttribute('src');
+    video.load();
+    video = undefined;
+  }
+  function fallback() {
+    timeline.progress = snapshot().progress;
+    stop();
+    releaseVideo();
+    play();
+  }
+  function playVideo() {
+    frame = null;
+    video.hidden = false;
+    video.onerror = fallback;
+    video.onended = skip;
+    let previousTime = video.currentTime;
+    stallTimer = setInterval(() => {
+      if (video.currentTime === previousTime) return fallback();
+      previousTime = video.currentTime;
+    }, 1000);
+    const attempt = video.play();
+    playback = attempt;
+    attempt.then(() => {
+      if (playback !== attempt) return;
+      timeline.status = 'playing';
+      onChange(snapshot());
+    }, () => {
+      if (playback === attempt) fallback();
+    });
   }
   function tick(now) {
     frame = null;
@@ -81,22 +129,25 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
     apply();
     if (timeline.status === 'playing') frame = requestAnimationFrame(tick);
   }
-  function play() {
-    stop();
+  function play(introVideo = video) {
+    if (playback || frame !== null) return;
+    video = introVideo;
     resumeWhenVisible = document.hidden;
-    timeline.status = document.hidden ? 'paused' : 'playing';
+    if (document.hidden) return;
+    if (video?.ended) return skip();
+    if (video) {
+      timeline.status = 'loading';
+      frame = requestAnimationFrame(playVideo);
+      return;
+    }
+    timeline.status = 'playing';
     apply();
-    if (timeline.status === 'playing') frame = requestAnimationFrame(tick);
-  }
-  function pause() {
-    stop();
-    resumeWhenVisible = false;
-    if (timeline.status !== 'complete') timeline.status = 'paused';
-    onChange(snapshot());
+    frame = requestAnimationFrame(tick);
   }
   function seek(progress) {
     if (!Number.isFinite(progress)) throw new TypeError('導入の進行度には数値が必要です');
     stop();
+    releaseVideo();
     resumeWhenVisible = false;
     timeline.progress = THREE.MathUtils.clamp(progress, 0, 1);
     timeline.status = 'paused';
@@ -107,16 +158,21 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
     resumeWhenVisible = false;
     timeline.progress = 1;
     timeline.status = 'complete';
-    apply();
+    if (video) {
+      releaseVideo();
+      onChange(snapshot());
+    } else apply();
   }
   function visibilityChanged() {
-    if (document.hidden && timeline.status === 'playing') {
-      pause();
+    if (document.hidden && (timeline.status === 'playing' || timeline.status === 'loading')) {
+      stop();
       resumeWhenVisible = true;
+      timeline.status = 'paused';
+      onChange(snapshot());
     } else if (!document.hidden && resumeWhenVisible) play();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
-  apply();
+  setPose(1);
   return {
     play,
     skip,
