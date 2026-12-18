@@ -1,0 +1,20 @@
+name: Image generation checks
+on:
+  push:
+    paths:
+      - 'scripts/verify-image-generation*.mjs'
+      - '.github/workflows/image-generation.yml'
+  pull_request:
+    paths:
+      - 'scripts/verify-image-generation*.mjs'
+      - '.github/workflows/image-generation.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node --test scripts/verify-image-generation.test.mjs
