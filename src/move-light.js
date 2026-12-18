@@ -3,7 +3,7 @@ import { CELL_DEPTH } from './placements.js';
 
 export const MOVE_LIGHT_LAYER = 2;
 
-const GOLD = new THREE.Color(0xffb350);
+const BLUE = new THREE.Color(0x0066ff);
 const VERMILION = new THREE.Color(0xff6849);
 const HEIGHT = 2.55;
 const RADIUS = 0.50;
@@ -41,7 +41,7 @@ export function createMoveLights(renderer, scene) {
   const patternGeometry = new THREE.PlaneGeometry(2 * RADIUS, 2 * RADIUS);
   const patternMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      color: { value: GOLD },
+      color: { value: BLUE },
       rotation: { value: 0 },
       reveal: { value: 0 },
       strength: { value: 0 },
@@ -94,7 +94,7 @@ export function createMoveLights(renderer, scene) {
   beamGeometry.translate(0, HEIGHT / 2, 0);
   const beamMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      color: { value: GOLD },
+      color: { value: BLUE },
       height: { value: HEIGHT },
       moment: { value: 0 },
       strength: { value: 0 },
@@ -184,7 +184,7 @@ export function createMoveLights(renderer, scene) {
       for (const [index, square] of squares.entries()) {
         const slot = slots[index] ?? addSlot();
         const { root, pattern, beamUniforms, dustMaterial } = slot;
-        const color = square.capture ? VERMILION : GOLD;
+        const color = square.capture ? VERMILION : BLUE;
         root.position.set(square.col - 4, 0, (square.row - 4) * CELL_DEPTH);
         root.visible = true;
         pattern.position.set(root.position.x, -root.position.z, 0);
