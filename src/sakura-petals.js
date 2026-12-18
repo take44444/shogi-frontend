@@ -2,11 +2,11 @@ const verticalMargin = 48;
 const layers = [
   {
     count: 18, size: [10, 16], duration: [12, 20], opacity: [.52, .78],
-    origin: [-100, 1030], drift: [22, 38], sway: [20, 44],
+    origin: [-350, 1150], sway: [20, 44],
   },
   {
     count: 5, size: [22, 32], duration: [7, 12], opacity: [.79, .96],
-    origin: [-40, 640], drift: [36, 62], sway: [36, 68], foreground: true,
+    origin: [-260, 800], sway: [36, 68], foreground: true,
   },
 ];
 
@@ -55,13 +55,13 @@ function drawPetalSprite({ edge, center, base, curl }) {
 
 function createPetal(settings, height, sprites) {
   const duration = between(...settings.duration);
-  const [left, right] = settings.origin;
+  const fallSpeed = (height + 2 * verticalMargin) / duration;
   return {
     age: 0,
     duration,
-    startX: left + (right - left) * Math.random() ** 1.35,
-    drift: between(...settings.drift),
-    fallSpeed: (height + 2 * verticalMargin) / duration,
+    startX: between(...settings.origin),
+    drift: fallSpeed * between(1.05, 1.35),
+    fallSpeed,
     sway: between(...settings.sway),
     lift: between(15, 36),
     flutter: between(1.35, 2.85),
