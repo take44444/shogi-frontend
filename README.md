@@ -1,23 +1,38 @@
 # 将棋フロントエンド
 
-ブラウザー検証を初めて実行する前に、`npx playwright install chromium` を実行します。
+## ローカルで起動する
 
-`/` のランクマッチは、認証済みのゲートウェイと同じオリジンで対戦相手を探します。マッチングが成立すると `/match.html?ticket_id=<チケットUUID>` に移動します。対局画面にはチケット UUID が必要です。チケットが指定されていない場合や形式が正しくない場合は、対局の読み込みを始める前にエラーを表示します。
+Node.js 20.19.0 以上で実行します。
 
-マッチ成立から準備確認までの期限は60秒です。対局画面は導入演出が終わると準備完了を自動送信し、ゲートウェイが対局開始を返すまで待機帯を表示します。期限まで残り約5秒の時点で演出が続いている場合は、演出を切り上げて準備完了を送信します。盤面の読み込みが間に合わなかった場合は、メニューに戻って検索し直せます。
+```sh
+npm ci
+npm run dev
+```
 
-メイン画面の表示、検索の再試行と取消、対局画面への移動をブラウザーで検証するには、`npm run verify:main-menu` を実行します。
+こはるのアニメーションを確認するには、ブラウザーから Live2D 公式の Cubism Core 配信先に接続できる環境が必要です。モデルの更新方法は [Live2D の制作手順](assets-src/live2d/AGENTS.md) を参照してください。
 
-メイン画面のこはるは `npm run dev` で確認できます。ブラウザーは Live2D 公式の配信先から Cubism Core を読み込みます。開発用 PSD、Cubism の編集ファイル、待機モーションの場所は [Live2D の制作手順](assets-src/live2d/AGENTS.md)を参照してください。
+## ランクマッチの接続を設定する
 
-待機帯をブラウザーで検証するには `npm run verify:readiness` を実行します。
+`/` でマッチングを開始します。対局画面を直接開くには、マッチングで発行されたチケット UUID を `/match.html?ticket_id=<チケットUUID>` に指定します。
 
-対局画面の `window.matchPreview` と照明診断は、描画の検証スクリプトが起動する Vite の `verification` モードで有効になります。`npm run verify:production-match` は本番ビルドに診断コードが含まれていないことを確認し、そのビルドで対局開始から投了までを検証します。
+フロントエンドと同じオリジンで次の経路を転送してください。
 
-ランクマッチでは、駒を選んで光った移動先を押すと着手できます。持ち駒も選択でき、成り・不成りを選べる手では選択肢が表示されます。対局中に再読み込みすると、サーバーの局面と時計から再開します。
+| パス | 転送先 |
+| --- | --- |
+| `/matchmaking/*`、`/ws/games/*`（WebSocket Upgrade を含む） | realtime-gateway |
+| `/auth/*`、`/me` | user-server |
+| `/users/{user_id}/ratings` | player-server |
 
-メイン画面と対局画面に自分の登録名が表示されます。対局画面では相手の名前を「対戦相手」と表示します。レートはメイン画面では10分・30秒、対局画面ではその対局の持ち時間区分を表示し、未レートまたは取得できない場合は `-` と表示します。
+`GATEWAY_PUBLIC_ORIGIN` と `USER_PUBLIC_ORIGIN` にそのオリジンを設定します。
 
-フロントエンドを配信するオリジンで、`/matchmaking/*` と `/ws/games/*`（WebSocket Upgrade を含む）を realtime-gateway に、`/auth/*` と `/me` を user-server に、`/users/{user_id}/ratings` を player-server に転送してください。そのオリジンをゲートウェイと認証サービスの公開 URL に設定します。
+## ブラウザーで検証する
 
-検証用の認証プロバイダーを使う環境では、同じオリジンの `/__verify/*` も検証用 user-server に転送します。`npm run verify:ranked -- http://127.0.0.1:ポート番号` は Alice と Bob の独立したブラウザーセッションで実際にランクマッチを開始し、着手、再読み込み、投了まで操作します。同じアカウントで続けて検証するときは、rating-worker-server を起動して前局のレート計算を完了させてください。
+初回は `npx playwright install chromium` を実行します。
+
+- `npm run verify:main-menu` で検索の再試行と取消、対局画面への移動を確認します。
+- `npm run verify:readiness` で準備確認を検証します。
+- `npm run verify:production-match` で本番ビルドの対局を検証します。
+
+実際のサービスでランクマッチを検証する場合は、`/__verify/*` も検証用の user-server に転送します。
+公開オリジンを指定して `npm run verify:ranked -- http://127.0.0.1:ポート番号` を実行します。
+同じアカウントで繰り返す場合は、`rating-worker-server` を起動して前局のレート計算を完了させてください。

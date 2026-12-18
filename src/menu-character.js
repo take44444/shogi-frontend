@@ -1,14 +1,14 @@
 import { Application, Texture, utils } from 'pixi.js';
 
 const coreUrl = 'https://cubism.live2d.com/sdk-web/core/05/live2dcubismcore.min.js';
-const assetUrls = import.meta.glob('../assets-src/live2d/koharu/floating/runtime/**/*', {
+const assetUrls = import.meta.glob('../assets-src/live2d/koharu/glint/runtime/**/*', {
   eager: true,
   import: 'default',
   query: '?url&no-inline',
 });
 
 function runtimeUrl(path) {
-  const url = assetUrls[`../assets-src/live2d/koharu/floating/runtime/${path}`];
+  const url = assetUrls[`../assets-src/live2d/koharu/glint/runtime/${path}`];
   if (!url) throw new Error(`Missing Koharu asset: ${path}`);
   return url;
 }
@@ -65,7 +65,7 @@ export async function mountMenuCharacter(stage, signal) {
   await loadCore(signal);
   signal.throwIfAborted();
 
-  const url = runtimeUrl('koharu-floating.model3.json');
+  const url = runtimeUrl('koharu-glint.model3.json');
   const [response, { Cubism4ModelSettings, Live2DModel }] = await Promise.all([
     fetch(url, { signal }),
     import('pixi-live2d-display/cubism4'),
@@ -144,7 +144,7 @@ export async function mountMenuCharacter(stage, signal) {
     stage.dataset.animated = '';
     resizeObserver = new ResizeObserver(fit);
     resizeObserver.observe(stage);
-    app.ticker.maxFPS = 30;
+    app.ticker.maxFPS = 60;
     app.ticker.add(() => model.update(app.ticker.deltaMS));
     app.start();
   } catch (error) {
