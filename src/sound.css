@@ -1,0 +1,18 @@
+.sound-toggle {
+  position: absolute;
+  z-index: 11;
+  top: 24px;
+  right: 24px;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: url('../assets-src/sound/speaker.webp') left center / 200% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px #0c0b0980);
+  cursor: pointer;
+}
+
+.sound-toggle[aria-pressed=false] { background-position: right center; }
+.sound-toggle:hover { filter: brightness(1.18); }
+.sound-toggle:focus-visible { outline: 3px solid #ffe5a5; outline-offset: 3px; }

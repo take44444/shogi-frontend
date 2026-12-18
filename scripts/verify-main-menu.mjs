@@ -10,7 +10,7 @@ let browser;
 try {
   browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }),
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.25, reducedMotion: 'reduce' });
   page.setDefaultTimeout(15000);
@@ -48,7 +48,9 @@ try {
   let releaseHeartbeat;
   const heldHeartbeat = new Promise(resolve => { releaseHeartbeat = resolve; });
   const cancellations = [];
+  let soundVisibleWhileLoading;
   await page.route(url => url.pathname === '/me', async route => {
+    soundVisibleWhileLoading ??= await page.locator('.sound-toggle').isVisible();
     const profile = secondAccount ? profiles.bob : profiles.alice;
     if (!authenticated) return route.fulfill({ status: 401 });
     if (route.request().method() === 'GET') {
@@ -141,7 +143,10 @@ try {
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
   assert.equal(await page.locator('.menu-player-avatar img').getAttribute('src'), '/artwork/player-hud/characters/koharu.webp');
   assert.equal(await page.locator('.menu-player-details img, .menu-player-emblem').count(), 0);
-  assert.equal(await page.getByRole('button').count(), 2);
+  const sound = page.getByRole('button', { name: 'サウンド', exact: true, pressed: true });
+  await sound.waitFor();
+  assert.equal(soundVisibleWhileLoading, false);
+  assert.equal(await page.getByRole('button').count(), 3);
   assert.equal(await casual.isDisabled(), true);
   await ranked.getByText('RANKED', { exact: true }).waitFor();
   await casual.getByText('CASUAL', { exact: true }).waitFor();
@@ -155,21 +160,21 @@ try {
   }), true);
   const stage = page.locator('.main-menu');
   const actions = page.locator('.matchmaking-actions');
-  const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual];
+  const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual, sound];
   await page.waitForFunction(() => document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale'));
   assert.deepEqual(await stage.boundingBox(), { x: 0, y: 0, width: 1600, height: 900 });
   const reference = await Promise.all(elements.map(element => element.boundingBox()));
   const { x } = await actions.boundingBox();
-  assert.deepEqual(reference.slice(2), [
+  const [, , rankedBox, casualBox] = reference;
+  assert.deepEqual([rankedBox, casualBox], [
     { x, y: 362, width: 672, height: 172 },
     { x, y: 558, width: 672, height: 172 },
   ]);
-  const [rankedBox, casualBox] = reference.slice(2);
   const gapCenter = { x: x + rankedBox.width / 2, y: (rankedBox.y + rankedBox.height + casualBox.y) / 2 };
   assert.equal(await page.evaluate(({ x, y }) =>
     Boolean(document.elementFromPoint(x, y)?.closest('.matchmaking-button')), gapCenter), false);
 
-  for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 390, height: 845 }]) {
+  for (const viewport of [{ width: 1280, height: 801 }, { width: 1921, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 845 }]) {
     await page.setViewportSize(viewport);
     const scale = Math.min(viewport.width / 1600, viewport.height / 900);
     await page.waitForFunction(scale => Number(document.querySelector('.menu-surface').style.getPropertyValue('--stage-scale')) === scale, scale);
@@ -178,6 +183,12 @@ try {
     assert.ok(Math.abs(height - 900 * scale) < .02);
     assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < .42);
     assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < .42);
+
+    const button = await sound.boundingBox();
+    const top = button.y - y;
+    const right = x + width - button.x - button.width;
+    assert.ok(top >= 0 && top < button.height && right >= 0 && right < button.width,
+      `Sound button must stay inside the upper-right corner of the menu (top ${top}, right ${right})`);
 
     const dpr = await page.evaluate(() => devicePixelRatio);
     for (const origin of [x, y]) {
@@ -188,10 +199,11 @@ try {
     const bounds = await Promise.all(elements.map(element => element.boundingBox()));
     for (const [index, box] of bounds.entries()) {
       const original = reference[index];
+      assert.ok(Math.abs(box.width - original.width * scale) < .02,
+        `${elements[index]} width ${box.width}, expected ${original.width * scale}`);
+      assert.ok(Math.abs(box.height - original.height * scale) < .02);
       assert.ok(Math.abs(box.x - x - original.x * scale) < .02);
       assert.ok(Math.abs(box.y - y - original.y * scale) < .02);
-      assert.ok(Math.abs(box.width - original.width * scale) < .02);
-      assert.ok(Math.abs(box.height - original.height * scale) < .02);
     }
   }
 
@@ -234,6 +246,10 @@ try {
   assert.equal(await page.locator('.menu-player-name').textContent(), 'プレイヤー名');
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
+  async function assertSilentMenu() {
+    assert.deepEqual(await page.locator('audio').evaluateAll(tracks =>
+      tracks.map(track => track.paused && track.played.length === 0)), [true, true]);
+  }
   const loginDialog = page.getByRole('dialog', { name: 'ログイン', exact: true });
   const login = loginDialog.getByRole('link', { name: 'Google でログイン', exact: true });
   const dialog = page.getByRole('dialog', { name: 'ニックネームを設定' });
@@ -264,6 +280,7 @@ try {
     assert.ok((await login.boundingBox()).height >= 44);
   }
   await page.setViewportSize(loginViewport);
+  await assertSilentMenu();
 
   async function signIn(linkName) {
     const response = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/google/start');
@@ -285,6 +302,7 @@ try {
   await ranked.click();
   const pendingId = new URL((await nicknameRejection).url()).pathname.split('/').at(-1);
   await dialog.waitFor();
+  assert.equal(await page.locator('#menu-bgm').evaluate(audio => audio.paused), true);
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
   const blockedRequestCount = matchmakingRequests.length;
   await page.reload();
@@ -335,6 +353,7 @@ try {
   await save.click();
   await alert.getByText(/有効期限が切れました/).waitFor();
   assert.equal(await save.isDisabled(), true);
+  await assertSilentMenu();
   assert.equal(await dialog.isVisible(), true);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
@@ -358,6 +377,7 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await dialog.isVisible(), true);
   assert.equal(matchmakingRequests.length, blockedRequestCount);
+  await assertSilentMenu();
   releaseSave();
   await dialog.waitFor({ state: 'hidden' });
   assert.deepEqual(await page.evaluate(() => window.nicknameFades), ['1', '0']);
@@ -369,6 +389,7 @@ try {
     ...Array.from({ length: 3 }, () => ({ display_name: rawNickname })),
   ]);
   assert.equal(joins.at(-1), pendingId);
+  await page.waitForFunction(() => document.querySelector('#menu-bgm').played.length > 0);
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
   assert.ok(coreRequested);
@@ -395,6 +416,7 @@ try {
   await ranked.click();
   const expiredTicketId = new URL((await expiredSession).url()).pathname.split('/').at(-1);
   await loginDialog.waitFor();
+  assert.equal(await page.locator('audio').evaluateAll(tracks => tracks.every(track => track.paused)), true);
   assert.equal(await login.evaluate(link => document.activeElement === link), true);
   failNextProfile = true;
   const beforeProfileRetry = matchmakingRequests.length;

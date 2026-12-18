@@ -37,12 +37,6 @@ export function renderPlayerName(card, displayName) {
   else name.title = displayName;
 }
 
-export async function loadLocalPlayer(card) {
-  const player = await requestLocalPlayer().catch(() => null);
-  if (player?.display_name?.trim()) renderPlayerName(card, player.display_name);
-  return player?.id;
-}
-
 export async function loadPlayerRating(card, userId, pool, signal) {
   if (typeof userId !== 'string' || !userId || typeof pool !== 'string') return;
   const ratings = await getJson(`/users/${encodeURIComponent(userId)}/ratings`, signal);

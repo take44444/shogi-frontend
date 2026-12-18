@@ -6,7 +6,7 @@ const requestTimeout = 5000;
 const pollInterval = 750;
 const waitForNextPoll = () => new Promise(resolve => setTimeout(resolve, pollInterval));
 
-async function matchmakingJson(path, method, attempts = requestAttempts) {
+async function matchmakingJson(path, method, onAccessDenied, attempts = requestAttempts) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const startedAt = performance.now();
     const response = await fetch(path, {
@@ -17,6 +17,7 @@ async function matchmakingJson(path, method, attempts = requestAttempts) {
       signal: AbortSignal.timeout(requestTimeout),
     }).catch(() => null);
     if (response && response.status < 500 && ![408, 429].includes(response.status)) {
+      if (response.status === 401 || response.status === 403) onAccessDenied();
       if (!response.ok) return null;
       const data = await response.json().catch(() => null);
       const ticket = data?.ticket ?? data;
@@ -32,16 +33,16 @@ async function matchmakingJson(path, method, attempts = requestAttempts) {
   return null;
 }
 
-export async function waitForMatchStart(ticketId, waitForIntro, showTicket) {
+export async function waitForMatchStart(ticketId, waitForIntro, showTicket, onAccessDenied) {
   if (!isTicketId(ticketId)) return null;
 
   const readyPath = `/matchmaking/tickets/${ticketId}/ready`;
   async function confirm() {
-    const response = await matchmakingJson(readyPath, 'POST');
+    const response = await matchmakingJson(readyPath, 'POST', onAccessDenied);
     return response ?? await current();
   }
   async function current(attempts) {
-    const result = await matchmakingJson('/matchmaking/me', 'GET', attempts);
+    const result = await matchmakingJson('/matchmaking/me', 'GET', onAccessDenied, attempts);
     return result?.state === result?.ticket?.state && result?.ticket?.ticket_id === ticketId
       ? result.ticket : null;
   }

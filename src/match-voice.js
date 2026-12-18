@@ -1,4 +1,4 @@
-import { playWhenAllowed } from './bgm.js';
+import { playOneShot } from './sound.js';
 import greeting from '../assets-src/audio/match-greeting.mp3';
 import thinkingOne from '../assets-src/audio/match-thinking-1.mp3';
 import thinkingTwo from '../assets-src/audio/match-thinking-2.mp3';
@@ -11,61 +11,50 @@ const lastThinkingVoiceKey = 'shogi.match.last-thinking-voice';
 export function createMatchVoice(ticketId) {
   const audio = new Audio();
   const ticketPrefix = `${ticketId}:`;
-  let playback;
+  let stopVoice;
   let timer;
-  let localTurn;
-  let announcedTurn;
+  let consumedTurn;
   try {
-    const lastPlayed = sessionStorage.getItem(lastThinkingVoiceKey);
-    if (lastPlayed?.startsWith(ticketPrefix)) announcedTurn = lastPlayed.slice(ticketPrefix.length);
+    const saved = sessionStorage.getItem(lastThinkingVoiceKey);
+    if (saved?.startsWith(ticketPrefix)) consumedTurn = saved.slice(ticketPrefix.length);
   } catch {}
 
-  function play(src, isCurrent, onPlaying) {
-    playback?.abort();
-    audio.src = src;
-    playback = playWhenAllowed(audio, isCurrent);
-    if (onPlaying) {
-      audio.addEventListener('playing', onPlaying, { once: true, signal: playback.signal });
-    }
+  function play(src, scheduledAt) {
+    stopVoice = playOneShot(audio, { src, scheduledAt });
   }
 
   function watchTurn(snapshot, side) {
     clearTimeout(timer);
-    localTurn = snapshot?.turn === side && snapshot?.clock.state === 'running' ? snapshot : undefined;
-    if (!localTurn || localTurn.seq === announcedTurn) return;
+    if (!snapshot || snapshot.turn !== side || snapshot.clock.state !== 'running') return;
 
-    const { seq, clock } = localTurn;
+    const { seq, clock } = snapshot;
+    if (seq === consumedTurn) return;
     const threshold = clock.turn_started_at_ms + thinkingDelay;
     if (threshold >= clock.deadline_at_ms) return;
 
-    function stillThinking() {
-      return localTurn?.seq === seq && localTurn.serverNow() < localTurn.clock.deadline_at_ms;
+    function consume() {
+      consumedTurn = seq;
+      try { sessionStorage.setItem(lastThinkingVoiceKey, `${ticketPrefix}${seq}`); } catch {}
     }
 
-    function announce() {
-      if (!stillThinking()) return;
-      const remaining = threshold - localTurn.serverNow();
-      if (remaining > 0) {
-        timer = setTimeout(announce, remaining);
-        return;
+    const remaining = threshold - snapshot.serverNow();
+    if (remaining < 0) return consume();
+    const scheduledAt = performance.now() + remaining;
+    timer = setTimeout(() => {
+      consume();
+      if (snapshot.serverNow() < clock.deadline_at_ms) {
+        play(Math.random() < 0.5 ? thinkingOne : thinkingTwo, scheduledAt);
       }
-      announcedTurn = seq;
-      play(Math.random() < 0.5 ? thinkingOne : thinkingTwo, stillThinking, () => {
-        try { sessionStorage.setItem(lastThinkingVoiceKey, `${ticketPrefix}${seq}`); } catch {}
-      });
-    }
-
-    announce();
+    }, Math.ceil(remaining));
   }
 
   return {
-    greet: isCurrent => play(greeting, isCurrent),
+    greet: () => play(greeting),
     conclude: won => play(won ? win : lose),
     watchTurn,
     close() {
       clearTimeout(timer);
-      playback?.abort();
-      audio.pause();
+      stopVoice?.();
     },
   };
 }

@@ -1,18 +1,10 @@
-export function startBgm(audio) {
-  if (audio.volume !== 1) audio.volume = 1;
-  return playWhenAllowed(audio);
-}
-
-export function playWhenAllowed(audio, isCurrent = () => true) {
+export function playBgmWhenAllowed(audio) {
   const interaction = new AbortController();
   const { signal } = interaction;
 
   async function play(event) {
-    if (signal.aborted || (event && !event.isTrusted) || !audio.paused) return;
-    if (!isCurrent()) {
-      interaction.abort();
-      return;
-    }
+    if (signal.aborted || !audio.paused) return;
+    if (event && (!event.isTrusted || event.target?.closest?.('.sound-toggle'))) return;
 
     try {
       await audio.play();

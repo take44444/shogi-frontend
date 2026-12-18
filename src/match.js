@@ -1,12 +1,12 @@
 import './match.css';
-import { prepareBgmGain, startBgm } from './bgm.js';
+import { mountSoundToggle, setMusic, setSoundProfile, stopMusic } from './sound.js';
 import { fitStage } from './stage-layout.js';
 import { createMatchClock } from './match-clock.js';
 import { waitForMatchStart } from './match-readiness.js';
 import { createMatchVoice } from './match-voice.js';
 import { connectRankedGame } from './ranked-game.js';
 import { isTicketId } from './matchmaking-ticket.js';
-import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
+import { loadPlayerRating, renderPlayerName, requestLocalPlayer } from './player-info.js';
 
 const loading = document.querySelector('#loading');
 const pending = loading.querySelector('.loading-pending');
@@ -31,7 +31,8 @@ async function startRankedMatch(ticketId) {
   fitStage(surface, shell);
   window.addEventListener('resize', () => fitStage(surface, shell));
 
-  const clock = createMatchClock(document.querySelector('.match-stage'));
+  const stage = document.querySelector('.match-stage');
+  const clock = createMatchClock(stage);
   const voice = createMatchVoice(ticketId);
   const introVideo = document.querySelector('#intro-video');
   const introAudio = document.querySelector('#intro-bgm');
@@ -56,11 +57,7 @@ async function startRankedMatch(ticketId) {
   let ticket;
   let connection;
   let snapshot;
-  let introMusicInteraction;
-  let introGain;
-  let matchMusicInteraction;
-  let introFadeTimer;
-  let matchFadeTimer;
+  const profileRequest = new AbortController();
   let pageHidden = false;
   let serverMessage = '';
   let introComplete = false;
@@ -101,10 +98,10 @@ async function startRankedMatch(ticketId) {
     if (!loading.hidden && (intro.status === 'playing' || intro.status === 'complete')) {
       loading.hidden = true;
       surface.inert = false;
+      mountSoundToggle(stage);
     }
-    if (intro.status === 'playing' && state === 'intro' && !pageHidden && !introMusicInteraction) {
-      introGain = prepareBgmGain(introAudio);
-      introMusicInteraction = startBgm(introAudio);
+    if (intro.status === 'playing' && state === 'intro' && !pageHidden) {
+      setMusic(introAudio, { withGain: true });
     }
     const complete = intro.status === 'complete';
     if (introComplete === complete) return;
@@ -142,57 +139,22 @@ async function startRankedMatch(ticketId) {
     presentIntro();
   }
 
-  function fadeMusic(audio, duration, gain) {
-    const stop = () => {
-      audio.pause();
-      gain?.close();
-    };
-    if (audio.paused || !audio.played.length) {
-      stop();
-      return;
-    }
-    if (gain) {
-      if (gain.scheduleFade(duration)) return setTimeout(stop, duration);
-      stop();
-      return;
-    }
-    const volume = audio.volume;
-    const started = performance.now();
-    const fadeTimer = setInterval(() => {
-      const remaining = Math.max(0, 1 - (performance.now() - started) / duration);
-      audio.volume = volume * remaining;
-      if (remaining === 0) {
-        clearInterval(fadeTimer);
-        stop();
-      }
-    }, 50);
-    return fadeTimer;
-  }
-
-  function stopIntroMusic() {
-    if (!introMusicInteraction) return;
-    introMusicInteraction.abort();
-    introMusicInteraction = undefined;
-    introFadeTimer = fadeMusic(introAudio, 1000, introGain);
-  }
-
   function updateRankedGame(update) {
     const previousState = state;
     state = update.phase;
     serverMessage = update.message;
-    if (state === 'error') stopIntroMusic();
+    if (state === 'error' && !snapshot) stopMusic(1000);
     if (update.snapshot) {
       if (!snapshot) {
-        stopIntroMusic();
+        stopMusic(1000);
         const { black_user_id: black, white_user_id: white } = update.snapshot;
         const [localId, opponentId] = ticket.side === 'black' ? [black, white] : [white, black];
         void loadPlayerRating(localPlayer, localId, ticket.pool);
         void loadPlayerRating(opponent, opponentId, ticket.pool);
-        if (!update.snapshot.result) matchMusicInteraction = startBgm(matchAudio);
+        if (!update.snapshot.result) setMusic(matchAudio);
       }
       if (update.snapshot.result && !snapshot?.result) {
-        matchMusicInteraction?.abort();
-        matchFadeTimer = fadeMusic(matchAudio, 2000);
+        stopMusic(2000);
         if (snapshot || greetOnStart || ticket.state === 'playing') {
           voice.conclude(update.snapshot.result.winner === ticket.side);
         }
@@ -204,8 +166,7 @@ async function startRankedMatch(ticketId) {
     renderMatch();
     if (state === 'active' && greetOnStart) {
       greetOnStart = false;
-      const startSeq = snapshot.seq;
-      voice.greet(() => state === 'active' && snapshot.seq === startSeq);
+      voice.greet();
     }
     voice.watchTurn(state === 'active' ? snapshot : undefined, ticket.side);
     if (state === 'active' && showMatchStart) {
@@ -217,14 +178,23 @@ async function startRankedMatch(ticketId) {
     if (state === 'error' && previousState !== state && !dialog.open) retry.focus();
   }
 
+  function denySoundAccess() {
+    profileRequest.abort();
+    setSoundProfile(null);
+  }
+
   renderMatch();
-  void loadLocalPlayer(localPlayer);
-  void waitForMatchStart(ticketId, waitForIntro, showTicket).then(current => {
+  void requestLocalPlayer({ signal: profileRequest.signal }).catch(() => null).then(profile => {
+    if (profileRequest.signal.aborted) return;
+    if (profile?.display_name?.trim()) renderPlayerName(localPlayer, profile.display_name);
+    setSoundProfile(profile);
+  });
+  void waitForMatchStart(ticketId, waitForIntro, showTicket, denySoundAccess).then(current => {
     if (pageHidden) return;
     if (!current) {
       if (ticket === undefined) showTicket(null);
       state = 'failure';
-      stopIntroMusic();
+      stopMusic(1000);
       renderMatch();
       if (game) retry.focus();
       return;
@@ -239,15 +209,9 @@ async function startRankedMatch(ticketId) {
     pageHidden = true;
     connection?.close();
     voice.close();
-    introMusicInteraction?.abort();
-    matchMusicInteraction?.abort();
-    clearTimeout(introFadeTimer);
-    clearInterval(matchFadeTimer);
-    introAudio.pause();
-    introGain?.close();
-    matchAudio.pause();
+    profileRequest.abort();
+    stopMusic();
   });
-  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   resign.addEventListener('click', () => {
     dialog.returnValue = '';
@@ -276,6 +240,7 @@ if (isTicketId(ticketId)) {
   try {
     await startRankedMatch(ticketId);
   } catch (error) {
+    stopMusic();
     console.error(error);
     showLoadingError(`表示できませんでした。${error.message}。ページを再読み込みして確認してください。`);
   }

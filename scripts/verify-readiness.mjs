@@ -84,14 +84,19 @@ try {
   );
   const firstPoll = page.waitForResponse(response => ready && new URL(response.url()).pathname === currentPath);
   const introMusic = page.locator('#intro-bgm');
+  const sound = page.locator('.sound-toggle');
+  let soundVisibleWhileLoading;
   let silentWhileLoading;
   await page.route('**/pieces/ichiji/Pawn.glb', async route => {
+    soundVisibleWhileLoading = await sound.isVisible();
     silentWhileLoading = await introMusic.evaluate(audio => audio.paused && audio.played.length === 0);
     await route.continue();
   }, { times: 1 });
   await page.goto(matchUrl.href);
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { polling: 50 });
   assert.equal(silentWhileLoading, true);
+  assert.equal(soundVisibleWhileLoading, false);
+  await sound.waitFor();
   const playingIntroMusic = page.waitForFunction(() => {
     const audio = document.querySelector('#intro-bgm');
     return window.matchPreview?.intro.snapshot().status === 'playing' && !audio.paused && audio.currentTime > 0;
@@ -114,12 +119,25 @@ try {
 
   const desktopLayout = await geometry();
   const [desktopBoard] = desktopLayout;
+  const desktopSound = await sound.boundingBox();
   let bounds = await band.boundingBox();
   assert.ok(bounds.y >= desktopBoard.y && bounds.y + bounds.height <= desktopBoard.y + desktopBoard.height);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
   const portraitLayout = await geometry();
   const [portraitBoard] = portraitLayout;
+  const button = await sound.boundingBox();
+  const scale = portraitBoard.width / desktopBoard.width;
+  assert.ok(Math.abs(button.width - desktopSound.width * scale) < .02,
+    `Sound button width ${button.width}, expected ${desktopSound.width * scale}`);
+  assert.ok(Math.abs(button.height - desktopSound.height * scale) < .02);
+  const top = button.y - portraitBoard.y;
+  assert.ok(Math.abs(top - (desktopSound.y - desktopBoard.y) * scale) < .02);
+  assert.ok(Math.abs(button.x - portraitBoard.x - (desktopSound.x - desktopBoard.x) * scale) < .02);
+  const right = portraitBoard.x + portraitBoard.width - button.x - button.width;
+  assert.ok(top >= 0 && top < button.height && right >= 0 && right < button.width,
+    `Sound button must stay inside the upper-right corner of the board (top ${top}, right ${right})`);
+  assert.ok(button.y + button.height <= (await resign.boundingBox()).y, 'Sound button must clear the resign button');
   bounds = await band.boundingBox();
   assert.ok(bounds.y >= portraitBoard.y && bounds.y + bounds.height <= portraitBoard.y + portraitBoard.height);
   assert.ok(bounds.width > 160);
@@ -163,6 +181,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#resign').disabled);
   assert.equal(await introMusic.evaluate(audio => audio.played.length), 0);
   assert.deepEqual(introRequests, [], 'Rejoining a game does not fetch the intro movie');
+  assert.equal(await sound.isVisible(), true);
   assert.equal(await resign.isEnabled(), true);
   assert.equal(confirms, confirmsAtStart);
   await start.waitFor({ state: 'hidden' });

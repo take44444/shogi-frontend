@@ -9,6 +9,7 @@ import { createCameraIntro } from './camera-intro.js';
 import { createMoveLights } from './move-light.js';
 import { createPieceMotion } from './piece-motion.js';
 import { createRankedBoard } from './ranked-board.js';
+import { playOneShot } from './sound.js';
 import landingSound from '../assets-src/audio/shogi.mp3';
 
 const GAME_CAMERA = { position: [0, 18.263019842939006, 6.35], elevation: 72.5, fov: 30.9, aspect: 16 / 9 };
@@ -86,10 +87,7 @@ export async function createGameScene(canvas, onIntroChange) {
   const cache = new Map(templates);
   const sound = new Audio(landingSound);
   sound.preload = 'auto';
-  const motion = createPieceMotion(cache, stands, () => {
-    sound.currentTime = 0;
-    void sound.play().catch(() => {});
-  });
+  const motion = createPieceMotion(cache, stands, () => playOneShot(sound));
   const { pieces } = motion;
   scene.add(pieces);
   let moveLightEffect;
