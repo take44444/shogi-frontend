@@ -41,24 +41,13 @@ button.ranked-hand-piece:focus-visible {
   position: absolute;
   left: 50%;
   top: 50%;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
   width: max-content;
   max-width: calc(100% - 10px);
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid #9b7c4f;
-  border-radius: 6px;
-  background: #1d1813;
-  box-shadow: 0 10px 35px #140d0ca8;
-  pointer-events: auto;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
 }
-
-.ranked-promotion button {
-  min-height: 48px;
-  color: #fff0d5;
-  background: #49321d;
-  white-space: nowrap;
+.ranked-promotion:not([hidden]) { pointer-events: auto; }
+.ranked-promotion .dialog-actions {
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
 }

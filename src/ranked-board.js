@@ -31,18 +31,22 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
     return group;
   });
   const promotion = document.createElement('div');
-  promotion.className = 'ranked-promotion';
+  promotion.className = 'match-dialog ranked-promotion';
   promotion.setAttribute('role', 'group');
   promotion.setAttribute('aria-label', '成りの選択');
   promotion.hidden = true;
+  promotion.inert = true;
+  const actions = document.createElement('div');
+  actions.className = 'dialog-frame dialog-actions';
   const promote = document.createElement('button');
   const retain = document.createElement('button');
   const cancel = document.createElement('button');
-  for (const [button, label] of [[promote, '成る'], [retain, '成らない'], [cancel, '戻る']]) {
+  for (const [button, label] of [[promote, '成る'], [retain, '成らない'], [cancel, 'キャンセル']]) {
     button.type = 'button';
     button.textContent = label;
-    promotion.append(button);
+    actions.append(button);
   }
+  promotion.append(actions);
   controls.append(promotion);
   viewport.append(controls);
 
@@ -76,8 +80,9 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
   }
 
   function closePromotion() {
-    promotion.hidden = true;
     choices = null;
+    promotion.inert = true;
+    promotion.hidden = true;
   }
 
   function submit(move) {
@@ -145,8 +150,11 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
     positionHands();
   }
 
-  promote.addEventListener('click', () => submit(choices.find(move => move.endsWith('+'))));
-  retain.addEventListener('click', () => submit(choices.find(move => !move.endsWith('+'))));
+  for (const [button, promoteMove] of [[promote, true], [retain, false]]) {
+    button.addEventListener('click', () => {
+      if (choices) submit(choices.find(move => move.endsWith('+') === promoteMove));
+    });
+  }
   cancel.addEventListener('click', closePromotion);
   promotion.addEventListener('keydown', event => {
     if (event.key === 'Escape') closePromotion();
@@ -197,6 +205,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectHand)
       } else if (moves?.length === 2) {
         choices = moves;
         promotion.hidden = false;
+        promotion.inert = false;
         promote.focus();
       } else {
         select(target !== selected && sources.has(target) ? target : null);

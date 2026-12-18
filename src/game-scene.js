@@ -231,6 +231,7 @@ export async function createGameScene(canvas, onIntroChange) {
   canvas.addEventListener('pointerleave', () => rankedBoard?.hoverSquare(null));
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !intro.isComplete()) return;
+    event.preventDefault();
     rankedBoard?.selectSquare(squareAtPointer(event));
   });
 

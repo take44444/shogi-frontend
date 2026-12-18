@@ -297,40 +297,43 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .loading-error { width: min(460px, 100%); color: #f0ddc8; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 #loading:has(.loading-error) { align-content: center; gap: 16px; }
 
-.resign-dialog {
+.match-dialog {
   --dialog-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
-  width: min(438px, calc(100% - 30px));
   padding: 1px;
   border: 0;
   clip-path: var(--dialog-cut);
   background: linear-gradient(130deg, #d1b284, #725c49 26%, #a38360 54%, #4d3c30 78%, #977755);
   color: #fcf0df;
 }
+.resign-dialog { width: min(438px, calc(100% - 30px)); }
 .resign-dialog::backdrop { background: #0c0b09a8; }
-.resign-dialog form {
+.resign-dialog:not([open]), .resign-dialog:not([open])::backdrop { pointer-events: none; }
+.dialog-frame {
   position: relative;
-  padding: 24px clamp(16px, 5vw, 25px) 23px;
   clip-path: var(--dialog-cut);
   background: var(--match-stone);
 }
-.resign-dialog form::before {
+.dialog-frame::before {
   content: '';
   position: absolute;
   inset: 6px;
   border: 1px solid #ab8b5c4d;
   pointer-events: none;
 }
-.resign-dialog form::after {
+.dialog-frame::after {
   content: '';
   position: absolute;
   inset: 0 15% auto;
   height: 1px;
   background: linear-gradient(90deg, transparent, #dbbd83, transparent);
+  pointer-events: none;
 }
+.resign-dialog .dialog-frame { padding: 24px clamp(16px, 5vw, 25px) 23px; }
 .resign-dialog h2 { font-size: clamp(20px, 4vw, 27px); font-weight: 690; letter-spacing: .07em; line-height: 1.3; }
 #resign-description { margin-top: 10px; color: #dacbbc; font-size: 13px; line-height: 1.8; }
-.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 19px; padding-top: 16px; border-top: 1px solid #a58a625b; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.resign-dialog .dialog-actions { justify-content: flex-end; margin-top: 19px; padding-top: 16px; border-top: 1px solid #a58a625b; }
 .dialog-actions button {
   min-height: 42px;
   padding: 0 14px;
@@ -350,8 +353,23 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 @media (prefers-reduced-motion: no-preference) {
   .loading-track::before { animation: loading-sweep 1.9s ease-in-out infinite alternate; }
   .readiness-signal::after { animation: readiness-pulse 1.9s ease-in-out infinite; }
-  .resign-dialog[open] { animation: resign-dialog-enter .19s ease-out; }
+
+  .match-dialog, .resign-dialog::backdrop {
+    opacity: 0;
+    transition: opacity .15s ease-in, scale .15s ease-in, display .15s allow-discrete, overlay .15s allow-discrete;
+  }
+  .match-dialog { scale: .985; }
+  .match-dialog:is([open], .ranked-promotion:not([hidden])), .resign-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: .19s;
+    transition-timing-function: ease-out;
+  }
+  .match-dialog:is([open], .ranked-promotion:not([hidden])) { scale: 1; }
+
+  @starting-style {
+    .match-dialog:is([open], .ranked-promotion:not([hidden])), .resign-dialog[open]::backdrop { opacity: 0; }
+    .match-dialog:is([open], .ranked-promotion:not([hidden])) { scale: .985; }
+  }
 }
 @keyframes loading-sweep { from { transform: translateX(-65%); } to { transform: translateX(65%); } }
 @keyframes readiness-pulse { 50% { opacity: .14; transform: rotate(45deg) scale(1.22); } }
-@keyframes resign-dialog-enter { from { opacity: .1; scale: .985; } to { opacity: 1; scale: 1; } }
