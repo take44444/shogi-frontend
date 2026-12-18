@@ -122,6 +122,8 @@ try {
     return image.naturalWidth > 0;
   }), true);
   assert.equal(await page.locator('.menu-character canvas').count(), 0);
+  const petals = page.locator('.menu-sakura-petals');
+  assert.equal(await petals.count(), 0);
 
   const stage = page.locator('.main-menu');
   const elements = [page.locator('.menu-player-card'), page.locator('.menu-character'), ranked, casual];
@@ -218,8 +220,33 @@ try {
   assert.equal(joins.at(-1), unauthenticatedJoin);
 
   assert.equal(coreRequested, false);
+
+  await page.route(url => url.pathname === '/src/menu-character.js', route => route.abort());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await petals.nth(1).waitFor();
+  assert.equal(await petals.count(), 2);
+  assert.ok(await page.locator('.menu-character').evaluate(character =>
+    [character.previousElementSibling, character.nextElementSibling].every(canvas =>
+      canvas.matches('canvas.menu-sakura-petals[aria-hidden="true"]')
+      && getComputedStyle(canvas).pointerEvents === 'none'),
+  ));
+  const frames = await petals.evaluateAll(async canvases => {
+    await new Promise(requestAnimationFrame);
+    return canvases.map(canvas => canvas.toDataURL());
+  });
+  await page.waitForFunction(initialFrames => {
+    const canvases = [...document.querySelectorAll('.menu-sakura-petals')];
+    return canvases.length === initialFrames.length
+      && canvases.every((canvas, index) => canvas.toDataURL() !== initialFrames[index]);
+  }, frames, { polling: 100 });
+
+  await cancel.click();
+  await ranked.waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await petals.first().waitFor({ state: 'detached' });
+
   assert.deepEqual(errors, []);
-  console.log('Main menu profile, pool rating, layout, ranked join recovery and cancellation, and ticket handoff verified.');
+  console.log('Main menu profile, pool rating, layout, petals, ranked join recovery and cancellation, and ticket handoff verified.');
 } finally {
   await browser?.close();
   await server.close();
