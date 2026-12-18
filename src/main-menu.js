@@ -223,10 +223,6 @@ function startMatchmaking() {
     }
 
     setSoundProfile(profile);
-    playOneShot(greeting, {
-      delay: 2000,
-      onPlaying: () => { greetingBubble.hidden = false; },
-    });
     if (state.action) void sendPending();
     else void recover({ quiet: true });
   }
@@ -284,6 +280,12 @@ mountSoundToggle();
 setMusic(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');
 const greetingBubble = document.querySelector('.menu-greeting-bubble');
+
+const greetingAt = 3000;
+setTimeout(() => {
+  greetingBubble.hidden = false;
+  playOneShot(greeting, { scheduledAt: greetingAt });
+}, Math.max(0, Math.ceil(greetingAt - performance.now())));
 
 greetingBubble.addEventListener('animationend', event => {
   if (event.animationName === 'menu-greeting-exit') greetingBubble.hidden = true;

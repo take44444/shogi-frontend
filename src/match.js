@@ -164,8 +164,7 @@ async function startRankedMatch(ticketId) {
     renderMatch();
     if (state === 'active' && greetOnStart) {
       greetOnStart = false;
-      const startSeq = snapshot.seq;
-      voice.greet(() => state === 'active' && snapshot.seq === startSeq);
+      voice.greet();
     }
     voice.watchTurn(state === 'active' ? snapshot : undefined, ticket.side);
     if (state === 'active' && showMatchStart) {

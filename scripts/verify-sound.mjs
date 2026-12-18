@@ -37,15 +37,18 @@ try {
     await page.getByText('灯里', { exact: true }).waitFor();
     if (mode !== 'blocked') await sound.click();
     await page.clock.fastForward(2999 - await page.evaluate(() => performance.now()));
-    assert.equal(await bubble.isHidden(), true);
+    assert.equal(await bubble.evaluate(node => node.hidden), true);
     assert.deepEqual(await attempts(), []);
     if (mode === 'enabled-before-cue') await sound.click();
     await page.clock.fastForward(1);
-    assert.equal(await bubble.isVisible(), true);
+    assert.equal(await bubble.evaluate(node => node.hidden), false);
+    const expected = mode === 'muted' ? [] : ['menu-greeting.mp3'];
+    assert.deepEqual(await attempts(), expected);
+    await bubble.waitFor();
     if (mode === 'muted') await sound.click();
     await page.mouse.click(2, 2);
     await page.keyboard.press('Shift');
-    assert.deepEqual(await attempts(), mode === 'muted' ? [] : ['menu-greeting.mp3']);
+    assert.deepEqual(await attempts(), expected);
   }
 
   await page.evaluate(async () => {
@@ -53,15 +56,26 @@ try {
     window.voice = createMatchVoice('ticket');
     window.voiceAttempts = [];
     voice.greet();
-    const now = performance.now();
-    voice.watchTurn({
-      seq: '1', turn: 'black', serverNow: () => performance.now(),
-      clock: { state: 'running', turn_started_at_ms: now, deadline_at_ms: now + 90000 },
-    }, 'black');
+    window.beginTurn = seq => {
+      const now = performance.now();
+      voice.watchTurn({
+        seq, turn: 'black', serverNow: () => performance.now(),
+        clock: { state: 'running', turn_started_at_ms: now, deadline_at_ms: now + 90000 },
+      }, 'black');
+    };
+    beginTurn('1');
   });
   await page.keyboard.press('Shift');
   await page.clock.fastForward(60000);
   await page.mouse.click(2, 2);
+  const sound = page.getByRole('button', { name: 'サウンド' });
+  await sound.click();
+  await sound.evaluate(button => {
+    setTimeout(() => button.click(), 59999);
+    beginTurn('2');
+  });
+  await page.clock.fastForward(61000);
+  assert.equal(await sound.getAttribute('aria-pressed'), 'true');
   await page.evaluate(() => voice.conclude(true));
   await page.keyboard.press('Shift');
   const [greeting, thinking, result, ...extra] = await attempts();

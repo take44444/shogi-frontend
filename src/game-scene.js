@@ -87,7 +87,7 @@ export async function createGameScene(canvas, onIntroChange) {
   const cache = new Map(templates);
   const sound = new Audio(landingSound);
   sound.preload = 'auto';
-  const motion = createPieceMotion(cache, stands, () => playOneShot(sound, { retry: false }));
+  const motion = createPieceMotion(cache, stands, () => playOneShot(sound));
   const { pieces } = motion;
   scene.add(pieces);
   let moveLightEffect;

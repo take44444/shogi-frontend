@@ -1,27 +1,34 @@
 import './sound.css';
-import { playWhenAllowed, prepareBgmGain } from './bgm.js';
+import { playBgmWhenAllowed, prepareBgmGain } from './bgm.js';
 
 const storageKey = 'shogi.sound.enabled';
 const oneShots = new Map();
 const fading = new Set();
 let enabled = true;
 try { enabled = localStorage.getItem(storageKey) !== 'false'; } catch {}
-let eligibility = 'unknown';
+let profileReady = false;
 let music;
 let toggle;
 let pageHidden = false;
+let playableSince;
 
-function canPlay() {
-  return enabled && eligibility === 'ready' && !pageHidden;
+function updatePlayback() {
+  if (enabled && profileReady && !pageHidden) {
+    playableSince ??= performance.now();
+    startMusic();
+  } else {
+    playableSince = undefined;
+    silence();
+  }
 }
 
 function startMusic() {
-  if (!music || !canPlay() || music.playback) return;
+  if (!music || playableSince === undefined || music.playback) return;
   if (music.withGain) {
     music.gain = prepareBgmGain(music.audio);
     music.withGain = false;
   }
-  music.playback = playWhenAllowed(music.audio);
+  music.playback = playBgmWhenAllowed(music.audio);
 }
 
 function silence() {
@@ -31,25 +38,19 @@ function silence() {
     music.audio.pause();
   }
   for (const stop of fading) stop();
-  for (const { stop } of oneShots.values()) stop();
+  for (const stop of oneShots.values()) stop();
 }
 
 export function setSoundProfile(profile) {
-  eligibility = profile?.display_name?.trim() ? 'ready' : 'denied';
-  if (eligibility === 'ready') {
-    startMusic();
-    for (const { start } of oneShots.values()) start();
-  } else {
-    silence();
-  }
+  profileReady = Boolean(profile?.display_name?.trim());
+  updatePlayback();
 }
 
 function setPreference(value) {
   if (enabled === value) return;
   enabled = value;
   toggle?.setAttribute('aria-pressed', String(enabled));
-  if (enabled) startMusic();
-  else silence();
+  updatePlayback();
 }
 
 window.addEventListener('storage', event => {
@@ -59,7 +60,7 @@ window.addEventListener('storage', event => {
 });
 window.addEventListener('pagehide', () => {
   pageHidden = true;
-  silence();
+  updatePlayback();
 });
 window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
@@ -123,46 +124,21 @@ export function stopMusic(duration = 0) {
   }, 50);
 }
 
-export function playOneShot(audio, {
-  src, delay = 0, isCurrent, onPlaying, retry = true,
-} = {}) {
-  oneShots.get(audio)?.stop();
-  if (!enabled || pageHidden || eligibility === 'denied') return;
-  if (eligibility === 'unknown' && !retry) return;
-
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  let playback;
-  let timer;
+export function playOneShot(audio, { src, scheduledAt = performance.now() } = {}) {
+  if (playableSince === undefined || scheduledAt < playableSince) return;
+  oneShots.get(audio)?.();
 
   function stop() {
-    if (signal.aborted) return;
-    clearTimeout(timer);
-    listeners.abort();
-    if (playback) {
-      playback.abort();
-      audio.pause();
-    }
+    if (oneShots.get(audio) !== stop) return;
     oneShots.delete(audio);
+    audio.removeEventListener('ended', stop);
+    audio.pause();
   }
 
-  function start() {
-    if (!canPlay() || timer !== undefined || playback) return;
-    if (src !== undefined) audio.src = src;
-    audio.currentTime = 0;
-    audio.addEventListener('ended', stop, { once: true, signal });
-    if (onPlaying) audio.addEventListener('playing', onPlaying, { once: true, signal });
-    playback = playWhenAllowed(audio, { isCurrent, retry });
-  }
-
-  oneShots.set(audio, { start, stop });
-  if (delay) {
-    timer = setTimeout(() => {
-      timer = undefined;
-      start();
-    }, delay);
-  } else {
-    start();
-  }
+  if (src !== undefined) audio.src = src;
+  audio.currentTime = 0;
+  oneShots.set(audio, stop);
+  audio.addEventListener('ended', stop);
+  void audio.play().catch(stop);
   return stop;
 }

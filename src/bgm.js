@@ -1,20 +1,16 @@
-export function playWhenAllowed(audio, { isCurrent = () => true, retry = true } = {}) {
+export function playBgmWhenAllowed(audio) {
   const interaction = new AbortController();
   const { signal } = interaction;
 
   async function play(event) {
     if (signal.aborted || !audio.paused) return;
     if (event && (!event.isTrusted || event.target?.closest?.('.sound-toggle'))) return;
-    if (!isCurrent()) {
-      interaction.abort();
-      return;
-    }
 
     try {
       await audio.play();
       interaction.abort();
     } catch (error) {
-      if (retry && error.name === 'NotAllowedError' && !signal.aborted) {
+      if (error.name === 'NotAllowedError' && !signal.aborted) {
         document.addEventListener('click', play, { signal });
         document.addEventListener('keydown', play, { signal });
       } else {
