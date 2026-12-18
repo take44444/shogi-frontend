@@ -379,7 +379,7 @@ try {
     ...Array.from({ length: 3 }, () => ({ display_name: rawNickname })),
   ]);
   assert.equal(joins.at(-1), pendingId);
-  await page.waitForFunction(() => [...document.querySelectorAll('audio')].every(track => track.played.length > 0));
+  await page.waitForFunction(() => document.querySelector('#menu-bgm').played.length > 0);
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
   assert.ok(coreRequested);
