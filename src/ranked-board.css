@@ -39,11 +39,9 @@ button.ranked-hand-piece:focus-visible {
 
 .ranked-promotion {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  z-index: 1;
   width: max-content;
   max-width: calc(100% - 10px);
-  translate: -50% -50%;
 }
 .ranked-promotion:not([hidden]) { pointer-events: auto; }
 .ranked-promotion .dialog-actions {

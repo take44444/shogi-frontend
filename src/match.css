@@ -346,8 +346,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
   white-space: nowrap;
 }
 .dialog-actions button:hover { background: #4c3e2f; }
-.dialog-actions button[value=resign] { color: var(--resign-copper-text); border-color: var(--resign-copper-edge); background: var(--resign-copper); }
-.dialog-actions button[value=resign]:hover { filter: brightness(1.23); }
+.dialog-actions button.dialog-button-copper { color: var(--resign-copper-text); border-color: var(--resign-copper-edge); background: var(--resign-copper); }
+.dialog-actions button.dialog-button-copper:hover { filter: brightness(1.23); }
 .dialog-actions button:focus-visible { outline-offset: 2px; }
 
 @media (prefers-reduced-motion: no-preference) {

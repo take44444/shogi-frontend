@@ -276,18 +276,32 @@ try {
     assert.ok(samplers <= 16, `${label}: the projected board must fit in 16 texture units, got ${samplers}`);
     if (before) await assertMoveLightAppearance(page, before, await boardCanvas.screenshot());
     const promotion = page.getByRole('group', { name: '成りの選択' });
-    const promotionTarget = piecePosition(2, 4);
+    const targetSquare = { row: 2, col: 4 };
+    const promotionTarget = piecePosition(targetSquare.row, targetSquare.col);
     await boardCanvas.click({ position: promotionTarget });
     await promotion.waitFor();
     const buttons = promotion.getByRole('button');
     assert.deepEqual(await buttons.allTextContents(), ['成る', '成らない', 'キャンセル']);
+    const buttonColors = button => button.evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.color, style.borderColor, style.backgroundImage, style.backgroundColor];
+    });
+    const cancel = promotion.getByRole('button', { name: 'キャンセル', exact: true });
+    assert.deepEqual(await buttonColors(cancel), await buttonColors(page.locator('button[value=resign]')),
+      `${label}: promotion cancel matches the resignation button`);
     assert.equal(await buttons.first().evaluate(button => button === document.activeElement), true);
     const rows = await buttons.evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
     assert.ok(rows.every(top => top === rows[0]), `${label}: the promotion choices fit in one row`);
+    const panel = await promotion.boundingBox();
+    const edge = new Vector3(targetSquare.col - 4, 0, (targetSquare.row + 0.5 - 4) * CELL_DEPTH).project(camera);
+    const gap = panel.y - (canvas.y + (1 - edge.y) * canvas.height / 2);
+    assert.ok(gap >= 0 && gap <= 12, `${label}: the promotion choices appear just below the destination square`);
+    assert.ok(Math.abs(panel.x + panel.width / 2 - (canvas.x + (1 + edge.x) * canvas.width / 2)) < 1,
+      `${label}: the promotion choices are centered on the destination square`);
     await page.keyboard.press('Escape');
     await promotion.waitFor({ state: 'hidden' });
     await boardCanvas.click({ position: promotionTarget });
-    await promotion.getByRole('button', { name: 'キャンセル', exact: true }).click();
+    await cancel.click();
     await promotion.waitFor({ state: 'hidden' });
     await page.mouse.move(canvas.x + 5, canvas.y + 5);
     assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations);

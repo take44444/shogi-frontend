@@ -180,7 +180,7 @@ export async function createGameScene(canvas, onIntroChange) {
     viewport = { width, height, pixelRatio };
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    rankedBoard?.positionHands();
+    rankedBoard?.positionControls();
     rendering.setSize(width, height, pixelRatio);
     render();
   };
@@ -242,7 +242,7 @@ export async function createGameScene(canvas, onIntroChange) {
     intro,
     setRankedPosition(snapshot, side, enabled, onMove) {
       if (!rankedBoard) {
-        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights, liftSource, hand => motion.point(hand).project(camera));
+        rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights, liftSource, placement => motion.point(placement).project(camera));
         rankedBoard.setReady(intro.isComplete());
       }
       const change = rankedBoard.setPosition(snapshot, side, enabled, onMove);
