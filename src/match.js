@@ -97,6 +97,7 @@ async function startRankedMatch(ticketId) {
     if (!loading.hidden && (intro.status === 'playing' || intro.status === 'complete')) {
       loading.hidden = true;
       surface.inert = false;
+      mountSoundToggle(surface);
     }
     if (intro.status === 'playing' && state === 'intro' && !pageHidden) {
       setMusic(introAudio, { withGain: true });
@@ -230,7 +231,6 @@ async function startRankedMatch(ticketId) {
   renderMatch();
 }
 
-mountSoundToggle();
 retry.addEventListener('click', () => location.reload());
 const ticketId = new URLSearchParams(location.search).get('ticket_id')?.toLowerCase();
 if (isTicketId(ticketId)) {

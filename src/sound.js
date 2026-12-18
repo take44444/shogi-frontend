@@ -66,7 +66,8 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
 
-export function mountSoundToggle() {
+export function mountSoundToggle(surface) {
+  if (toggle) return;
   toggle = document.createElement('button');
   toggle.className = 'sound-toggle';
   toggle.type = 'button';
@@ -81,7 +82,7 @@ export function mountSoundToggle() {
     setPreference(!enabled);
     try { localStorage.setItem(storageKey, String(enabled)); } catch {}
   });
-  document.body.append(toggle);
+  surface.append(toggle);
 }
 
 export function setMusic(audio, { withGain = false } = {}) {

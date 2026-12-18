@@ -1,8 +1,11 @@
 .sound-toggle {
-  position: fixed;
+  --corner-gap: min(12px, calc(24px * var(--stage-scale)));
+  position: absolute;
   z-index: 11;
-  inset-block-start: max(12px, env(safe-area-inset-top));
-  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-start: max(var(--corner-gap), env(safe-area-inset-top));
+  inset-inline-end: max(var(--corner-gap), env(safe-area-inset-right));
+  transform-origin: top right;
+  scale: min(1, calc(3 * var(--stage-scale)));
   display: grid;
   place-items: center;
   width: 44px;

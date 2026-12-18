@@ -206,6 +206,7 @@ function startMatchmaking() {
       render('profile-error', 'プレイヤー情報を読み込めませんでした。もう一度お試しください。');
       return;
     }
+    mountSoundToggle(surface);
     if (!profile) {
       showSignIn();
       return;
@@ -276,7 +277,6 @@ const shell = document.querySelector('.stage-shell');
 fitStage(surface, shell);
 window.addEventListener('resize', () => fitStage(surface, shell));
 
-mountSoundToggle();
 setMusic(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');
 const greetingBubble = document.querySelector('.menu-greeting-bubble');
