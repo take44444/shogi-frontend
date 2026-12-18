@@ -365,9 +365,28 @@ body {
   padding: 0;
 }
 
-.nickname-dialog {
+:is(.login-dialog, .nickname-dialog) {
   max-inline-size: calc(100% - 2rem);
   max-block-size: calc(100dvh - 2rem);
+}
+
+.google-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px 'Google Sans', Roboto, Arial, var(--font-ui);
+  text-decoration: none;
+}
+
+.google-login:hover {
+  background: #f2f2f2;
 }
 
 .nickname-field {
@@ -397,6 +416,7 @@ body {
   scrollbar-width: thin;
 }
 
+.google-login:focus-visible,
 .nickname-form :is(textarea, a):focus-visible {
   outline: 2px solid #ffe5a5;
   outline-offset: 2px;
@@ -443,16 +463,16 @@ body {
 }
 
 @media (max-height: 400px) {
-  .nickname-dialog .dialog-frame {
+  :is(.login-dialog, .nickname-dialog) .dialog-frame {
     padding-block: 1rem;
   }
 
   .nickname-field,
-  .nickname-dialog .dialog-actions {
+  :is(.login-dialog, .nickname-dialog) .dialog-actions {
     margin-block-start: 12px;
   }
 
-  .nickname-dialog .dialog-actions {
+  :is(.login-dialog, .nickname-dialog) .dialog-actions {
     padding-block-start: 12px;
   }
 }

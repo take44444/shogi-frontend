@@ -226,16 +226,44 @@ try {
 
   authenticated = false;
   ticket = null;
+  const loginViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1600, height: 900 });
   const anonymousResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/me');
   await page.goto(origin);
   assert.equal((await anonymousResponse).status(), 401);
   assert.equal(await page.locator('.menu-player-name').textContent(), 'プレイヤー名');
   assert.equal(await page.locator('.menu-player-rating [aria-hidden=true]').textContent(), '-');
 
+  const loginDialog = page.getByRole('dialog', { name: 'ログイン', exact: true });
+  const login = loginDialog.getByRole('link', { name: 'Google でログイン', exact: true });
   const dialog = page.getByRole('dialog', { name: 'ニックネームを設定' });
   const nickname = dialog.getByRole('textbox', { name: 'ニックネーム' });
   const save = dialog.getByRole('button', { name: '保存して続ける' });
   assert.equal(await dialog.isVisible(), false);
+
+  await loginDialog.waitFor();
+  assert.equal(await login.getAttribute('href'), '/auth/google/start');
+  assert.equal(await login.evaluate(link => document.activeElement === link), true);
+  const blockedLoginRequestCount = matchmakingRequests.length;
+  const backgroundRanked = page.locator('#ranked-match');
+  await backgroundRanked.evaluate(button => button.focus());
+  assert.equal(await login.evaluate(link => document.activeElement === link), true);
+  await page.keyboard.press('Escape');
+  await page.mouse.click(2, 2);
+  const backgroundBox = await backgroundRanked.boundingBox();
+  await page.mouse.click(backgroundBox.x + backgroundBox.width - 20, backgroundBox.y + backgroundBox.height / 2);
+  assert.equal(await loginDialog.isVisible(), true);
+  assert.equal(matchmakingRequests.length, blockedLoginRequestCount);
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 640, height: 360 }]) {
+    await page.setViewportSize(viewport);
+    const { x, y, width, height } = await loginDialog.boundingBox();
+    assert.ok(x >= 16 && y >= 16);
+    assert.ok(x + width <= viewport.width - 16 && y + height <= viewport.height - 16);
+    assert.equal(await loginDialog.evaluate(node => node.scrollHeight <= node.clientHeight), true);
+    assert.ok((await login.boundingBox()).height >= 44);
+  }
+  await page.setViewportSize(loginViewport);
 
   async function signIn(linkName) {
     const response = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/google/start');
@@ -248,6 +276,7 @@ try {
   await signIn('Google でログイン');
   await page.getByText('灯里', { exact: true }).waitFor();
   await page.getByText('1482', { exact: true }).waitFor();
+  assert.equal(await loginDialog.isVisible(), false);
   assert.equal(await dialog.isVisible(), false);
 
   secondAccount = true;
@@ -361,7 +390,12 @@ try {
   await ranked.waitFor();
 
   authenticated = false;
-  await page.reload();
+  const expiredSession = page.waitForResponse(response =>
+    response.request().method() === 'PUT' && response.status() === 401);
+  await ranked.click();
+  const expiredTicketId = new URL((await expiredSession).url()).pathname.split('/').at(-1);
+  await loginDialog.waitFor();
+  assert.equal(await login.evaluate(link => document.activeElement === link), true);
   failNextProfile = true;
   const beforeProfileRetry = matchmakingRequests.length;
   await signIn('Google でログイン');
@@ -369,7 +403,12 @@ try {
   assert.equal(matchmakingRequests.length, beforeProfileRetry);
   await page.getByRole('button', { name: '再試行' }).click();
   await page.getByText('千景👩‍💻', { exact: true }).waitFor();
+  await cancel.waitFor();
+  assert.equal(joins.at(-1), expiredTicketId);
+  assert.equal(await loginDialog.isVisible(), false);
   assert.equal(await dialog.isVisible(), false);
+  await cancel.click();
+  await ranked.waitFor();
   await aura.waitFor();
   assert.equal(await petals.count(), 2);
 
@@ -410,7 +449,7 @@ try {
 
   assert.equal(buttonArtworkRequested, false);
   assert.deepEqual(errors, []);
-  console.log('Main menu nickname setup, validation, failed saves, same-tab relogin, pool rating, layout, motion, ranked recovery and cancellation, and ticket handoff verified.');
+  console.log('Main menu login, nickname setup, validation, failed saves, same-tab relogin, pool rating, layout, motion, ranked recovery and cancellation, and ticket handoff verified.');
 } finally {
   await browser?.close();
   await server.close();
