@@ -6,7 +6,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { openRankedMatch, startingBoard } from './fixtures/ranked-match.mjs';
 import { assertGameFraming } from './verify-game-framing.mjs';
 import { assertStagePresentation } from './verify-stage-layout.mjs';
-import { initialPlacements } from '../src/placements.js';
+import { CELL_DEPTH, initialPlacements } from '../src/placements.js';
 
 const layouts = {
   desktop: { width: 1600, height: 900 },
@@ -19,20 +19,20 @@ const layouts = {
 };
 const board = startingBoard.map(piece => {
   if (piece.owner === 'black' && piece.file === 5 && piece.rank === 7) return { ...piece, kind: 'lance' };
-  if (piece.owner === 'black' && piece.file === 1 && piece.rank === 9) return { ...piece, file: 5, rank: 8, kind: 'pawn' };
+  if (piece.owner === 'white' && piece.file === 1 && piece.rank === 1) return { owner: 'black', file: 5, rank: 8, kind: 'pawn' };
   return piece;
 });
-const legalMoves = ['7g7f', '5g5f', '5g5e', '5g5d', '5g5c', '5g5c+'];
+const legalMoves = ['9i9h', '1i1h', '9g9f', '1g1f', '7g7f', '5g5f', '5g5e', '5g5d', '5g5c', '5g5c+'];
 const expectedPlacements = initialPlacements();
 expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 6 && piece.col === 4).id = 'Lance';
-const relocatedPawn = expectedPlacements.find(piece => piece.side === 'sente' && piece.row === 8 && piece.col === 8);
-Object.assign(relocatedPawn, { id: 'Pawn', row: 7, col: 4 });
+const relocatedPawn = expectedPlacements.find(piece => piece.side === 'gote' && piece.row === 0 && piece.col === 8);
+Object.assign(relocatedPawn, { id: 'Pawn', side: 'sente', row: 7, col: 4 });
 
 const requested = process.argv[2]?.replace('--layout=', '');
 assert.ok(!requested || Object.hasOwn(layouts, requested));
 
-async function assertMoveLightAppearance(page, before, after) {
-  const { destinations, boardCorner } = await page.evaluate(async ([beforePng, afterPng]) => {
+async function brightnessGains(page, before, after, regions) {
+  return page.evaluate(async ([beforePng, afterPng, regions]) => {
     async function decode(png) {
       const response = await fetch(`data:image/png;base64,${png}`);
       return createImageBitmap(await response.blob());
@@ -52,13 +52,15 @@ async function assertMoveLightAppearance(page, before, after) {
       return sum / (data.length / 4 * 3);
     }
 
-    const gain = (...region) => brightness(selected, ...region) - brightness(unselected, ...region);
-    return {
-      destinations: [.255, .350, .445, .540].map(y => gain(.50, y, .022, .030)),
-      boardCorner: gain(.28, .825, .060, .110),
-    };
-  }, [before.toString('base64'), after.toString('base64')]);
+    return regions.map(region => brightness(selected, ...region) - brightness(unselected, ...region));
+  }, [before.toString('base64'), after.toString('base64'), regions]);
+}
 
+async function assertMoveLightAppearance(page, before, after) {
+  const [boardCorner, ...destinations] = await brightnessGains(page, before, after, [
+    [.28, .825, .060, .110],
+    ...[.255, .350, .445, .540].map(y => [.50, y, .022, .030]),
+  ]);
   assert.ok(boardCorner < 6, `Selecting 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
   assert.ok(destinations.every(gain => gain > 20), `All four destinations must glow. Brightness increases were ${destinations.map(gain => gain.toFixed(1))}`);
 }
@@ -245,6 +247,26 @@ try {
       }
       await page.mouse.move(canvas.x + 5, canvas.y + 5);
       assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
+    }
+    if (before) {
+      for (const [piece, row] of [['lance', 8], ['pawn', 6]]) {
+        const gains = [];
+        for (const col of [0, 8]) {
+          await boardCanvas.hover({ position: piecePosition(row, col) });
+          const destinationRow = row - 1;
+          const point = new Vector3(col - 4, 0, (destinationRow - 4) * CELL_DEPTH).project(camera);
+          const x = (point.x + 1) / 2;
+          const y = (1 - point.y) / 2;
+          const [center, surroundings] = await brightnessGains(page, before, await boardCanvas.screenshot(), [
+            [x, y, .020, .035],
+            [x, y, .058, .104],
+          ]);
+          assert.ok(center > 20, `${piece} on file ${9 - col} must light its destination, got ${center.toFixed(1)}`);
+          gains.push(surroundings);
+        }
+        assert.ok(Math.abs(gains[0] - gains[1]) < 6,
+          `Mirrored ${piece} moves should brighten their surroundings equally, got ${gains.map(g => g.toFixed(1)).join(' vs ')}`);
+      }
     }
     await boardCanvas.click({ position: lancePosition });
     assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations,
