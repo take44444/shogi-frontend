@@ -113,7 +113,7 @@ try {
   assert.match(await casual.textContent(), /準備中/);
   await page.waitForFunction(() => {
     const images = performance.getEntriesByType('resource').map(({ name }) => name);
-    return ['rainbow-lantern-town', 'ranked-match', 'casual-match'].every(asset => images.some(name => name.includes(asset)));
+    return ['sakura-sky-lanterns', 'ranked-match', 'casual-match'].every(asset => images.some(name => name.includes(asset)));
   });
   const portrait = page.getByRole('img', { name: 'こはる', exact: true });
   await portrait.waitFor();
