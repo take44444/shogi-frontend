@@ -13,6 +13,7 @@
     "verify:production-match": "node scripts/verify-production-match.mjs",
     "verify:readiness": "node scripts/verify-readiness.mjs",
     "verify:ranked": "node scripts/verify-ranked-match.mjs",
+    "render:intro": "node scripts/render-intro.mjs",
     "verify:intro": "node scripts/verify-intro.mjs",
     "verify:lighting": "node scripts/verify-game-lighting.mjs",
     "verify:materials": "node assets-src/blender/verify_environment_materials.mjs"

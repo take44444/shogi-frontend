@@ -6,7 +6,10 @@
 <audio id="match-bgm" src="/assets-src/audio/OwaranuYorunoHakuchuumu.mp3" preload="none" loop></audio>
 <main aria-label="対局画面">
   <div class="stage-shell"><div class="match-surface" inert>
-    <div id="viewport" inert><canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas></div>
+    <div id="viewport" inert>
+      <canvas aria-label="将棋盤の3D表示。駒をクリックして選択"></canvas>
+      <video id="intro-video" muted playsinline preload="auto" hidden aria-hidden="true"></video>
+    </div>
     <div class="match-stage">
       <section class="player-card local" hidden data-side="sente" aria-label="先手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>

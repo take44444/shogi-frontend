@@ -36,3 +36,11 @@ npm run dev
 実際のサービスでランクマッチを検証する場合は、`/__verify/*` も検証用の user-server に転送します。
 公開オリジンを指定して `npm run verify:ranked -- http://127.0.0.1:ポート番号` を実行します。
 同じアカウントで繰り返す場合は、`rating-worker-server` を起動して前局のレート計算を完了させてください。
+
+## 対局前のカメラ演出を更新する
+
+カメラの動き、照明、背景、初期盤面を変更したら、動画も更新します。動画を再生できない端末では同じ演出を3Dで描画します。
+
+1. Chromium と、libx264 を使える FFmpeg をインストールします。
+2. `npm run render:intro` を実行して `public/match-intro.mp4` を書き出します。画面のない Linux 環境では `xvfb-run -a npm run render:intro` を使います。
+3. `npm run verify:intro` で再生と盤面への切り替えを確認します。

@@ -17,7 +17,9 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const gameRequests = [];
+  const introRequests = [];
   const recordGameRequest = url => {
+    if (new URL(url).pathname === '/match-intro.mp4') introRequests.push(url);
     if (/^\/(matchmaking|ws\/games|models|artwork\/player-hud|users)\/|^\/me$/.test(new URL(url).pathname)) gameRequests.push(url);
   };
   page.on('request', request => recordGameRequest(request.url()));
@@ -145,6 +147,8 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-side=sente] [data-time]').textContent !== '10:00');
 
   const confirmsAtStart = confirms;
+  assert.ok(introRequests.length > 0);
+  introRequests.length = 0;
   ticketState = 'voided';
   await page.reload();
   await page.getByText('対局を開始できませんでした', { exact: false }).waitFor();
@@ -158,6 +162,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => !document.querySelector('#resign').disabled);
   assert.equal(await introMusic.evaluate(audio => audio.played.length), 0);
+  assert.deepEqual(introRequests, [], 'Rejoining a game does not fetch the intro movie');
   assert.equal(await resign.isEnabled(), true);
   assert.equal(confirms, confirmsAtStart);
   await start.waitFor({ state: 'hidden' });
