@@ -16,7 +16,6 @@ const DISKS = [
 ];
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 const INTRO_BOKEH = { aperture: 0.00072, maxBlur: 0.017 };
-const MOVE_LIGHT_BLOOM_THRESHOLD = 1.2;
 
 class GameGTAOPass extends GTAOPass {
   render(...args) {
@@ -104,27 +103,8 @@ export function createGameRendering(renderer, scene, camera, roots) {
   composer.addPass(gtao);
   const output = new OutputPass();
   composer.addPass(output);
-  const bloomUvBounds = new THREE.Vector4();
-  const projectedCorner = new THREE.Vector3();
   let bokeh;
   let bloom;
-
-  function updateBloomBounds({ min, max }) {
-    camera.updateWorldMatrix(true, false);
-    bloomUvBounds.set(Infinity, Infinity, -Infinity, -Infinity);
-    for (let corner = 0; corner < 8; corner++) {
-      projectedCorner.set(
-        (corner & 1) ? max.x : min.x,
-        (corner & 2) ? max.y : min.y,
-        (corner & 4) ? max.z : min.z,
-      ).project(camera);
-      bloomUvBounds.x = Math.min(bloomUvBounds.x, projectedCorner.x);
-      bloomUvBounds.y = Math.min(bloomUvBounds.y, projectedCorner.y);
-      bloomUvBounds.z = Math.max(bloomUvBounds.z, projectedCorner.x);
-      bloomUvBounds.w = Math.max(bloomUvBounds.w, projectedCorner.y);
-    }
-    bloomUvBounds.multiplyScalar(0.5).addScalar(0.5);
-  }
 
   return {
     render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1, depthOfField } = {}) {
@@ -150,24 +130,35 @@ export function createGameRendering(renderer, scene, camera, roots) {
       }
       const bloomStrength = moveLightBloom?.strength ?? 0;
       if (bloomStrength && !bloom) {
-        bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, MOVE_LIGHT_BLOOM_THRESHOLD);
+        bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomStrength, 0.48, 0);
         const highPass = bloom.materialHighPassFilter;
-        highPass.uniforms.moveLightUvBounds = { value: bloomUvBounds };
-        highPass.fragmentShader = highPass.fragmentShader.replace('void main() {', `
-          uniform vec4 moveLightUvBounds;
-
+        highPass.uniforms.boardProjection = { value: camera.projectionMatrix };
+        highPass.uniforms.boardView = { value: camera.matrixWorldInverse };
+        highPass.uniforms.footprint = { value: moveLightBloom.footprint };
+        highPass.uniforms.gobo = { value: moveLightBloom.texture };
+        highPass.vertexShader = `
+          uniform mat4 boardProjection;
+          uniform mat4 boardView;
+          uniform vec3 footprint;
+          varying vec2 vUv;
           void main() {
-            if (any(lessThan(vUv, moveLightUvBounds.xy)) || any(greaterThan(vUv, moveLightUvBounds.zw))) {
-              gl_FragColor = vec4(0.0);
-              return;
-            }
-        `);
+            vUv = uv;
+            vec2 p = footprint.xy + (uv * 2.0 - 1.0) * footprint.z;
+            gl_Position = boardProjection * boardView * vec4(p.x, 0.0, -p.y, 1.0);
+          }
+        `;
+        highPass.fragmentShader = `
+          uniform sampler2D gobo;
+          varying vec2 vUv;
+          void main() {
+            gl_FragColor = texture2D(gobo, vUv);
+          }
+        `;
         composer.insertPass(bloom, composer.passes.indexOf(output));
       }
       if (bloom) {
         bloom.enabled = bloomStrength > 0;
         bloom.strength = bloomStrength;
-        if (bloom.enabled) updateBloomBounds(moveLightBloom.bounds);
       }
       gtao.gtaoMaterial.uniforms.radius.value = AO.radius * ambientOcclusionScale;
       gtao.gtaoMaterial.uniforms.thickness.value = AO.thickness * ambientOcclusionScale;
