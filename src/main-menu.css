@@ -232,7 +232,6 @@ body {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  mask-image: radial-gradient(ellipse 30% 29%, rgb(0 0 0 / .86) 55%, #000 100%);
 }
 
 .matchmaking-button:enabled:not([aria-disabled='true']):hover img {
