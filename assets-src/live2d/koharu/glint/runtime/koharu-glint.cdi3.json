@@ -1,0 +1,150 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamInhale",
+      "GroupId": "",
+      "Name": "Inhale"
+    },
+    {
+      "Id": "ParamPoise",
+      "GroupId": "",
+      "Name": "Poise"
+    },
+    {
+      "Id": "ParamHairFlow",
+      "GroupId": "",
+      "Name": "HairFlow"
+    },
+    {
+      "Id": "ParamHairLag",
+      "GroupId": "",
+      "Name": "HairLag"
+    },
+    {
+      "Id": "ParamRibbonLift",
+      "GroupId": "",
+      "Name": "RibbonLift"
+    },
+    {
+      "Id": "ParamRibbonTip",
+      "GroupId": "",
+      "Name": "RibbonTip"
+    },
+    {
+      "Id": "ParamTemple",
+      "GroupId": "",
+      "Name": "Temple"
+    },
+    {
+      "Id": "ParamWisps",
+      "GroupId": "",
+      "Name": "Wisps"
+    },
+    {
+      "Id": "ParamCrown",
+      "GroupId": "",
+      "Name": "Crown"
+    },
+    {
+      "Id": "ParamFringe",
+      "GroupId": "",
+      "Name": "Fringe"
+    },
+    {
+      "Id": "ParamCheek",
+      "GroupId": "",
+      "Name": "Cheek"
+    },
+    {
+      "Id": "ParamHand",
+      "GroupId": "",
+      "Name": "Hand"
+    },
+    {
+      "Id": "ParamTassel",
+      "GroupId": "",
+      "Name": "Tassel"
+    },
+    {
+      "Id": "ParamSleeve",
+      "GroupId": "",
+      "Name": "Sleeve"
+    },
+    {
+      "Id": "ParamGaze",
+      "GroupId": "",
+      "Name": "Gaze"
+    },
+    {
+      "Id": "ParamSmile",
+      "GroupId": "",
+      "Name": "Smile"
+    },
+    {
+      "Id": "ParamEyeLOpen",
+      "GroupId": "",
+      "Name": "EyeLOpen"
+    },
+    {
+      "Id": "ParamEyeROpen",
+      "GroupId": "",
+      "Name": "EyeROpen"
+    }
+  ],
+  "ParameterGroups": [],
+  "Parts": [
+    {
+      "Id": "PartPonytail",
+      "Name": "Ponytail"
+    },
+    {
+      "Id": "PartRibbon",
+      "Name": "Ribbon"
+    },
+    {
+      "Id": "PartCrown",
+      "Name": "Crown"
+    },
+    {
+      "Id": "PartWisp",
+      "Name": "Wisp"
+    },
+    {
+      "Id": "PartFace",
+      "Name": "Face"
+    },
+    {
+      "Id": "PartKimono",
+      "Name": "Kimono"
+    },
+    {
+      "Id": "PartKing",
+      "Name": "King"
+    },
+    {
+      "Id": "PartSilk",
+      "Name": "Silk"
+    },
+    {
+      "Id": "PartLidL",
+      "Name": "LidL"
+    },
+    {
+      "Id": "PartLidR",
+      "Name": "LidR"
+    },
+    {
+      "Id": "PartFrontHair",
+      "Name": "FrontHair"
+    },
+    {
+      "Id": "PartBackHair",
+      "Name": "BackHair"
+    },
+    {
+      "Id": "PartMiddleHair",
+      "Name": "MiddleHair"
+    }
+  ]
+}

@@ -25,7 +25,6 @@ body {
 .main-menu {
   --menu-player-top: 1rem;
   --menu-player-avatar-size: 8rem;
-  --menu-player-clearance: calc(var(--menu-player-top) + var(--menu-player-avatar-size) + 1rem);
   position: absolute;
   top: 0;
   left: 0;
@@ -38,7 +37,7 @@ body {
   align-content: center;
   justify-items: end;
   padding: 216px 112px 0 1rem;
-  background: url('../assets-src/main-backgrounds/rainbow-lantern-town.webp') center / cover no-repeat;
+  background: url('../assets-src/main-backgrounds/sakura-sky-lanterns.webp') center / cover no-repeat;
 }
 
 .menu-player-card {
@@ -118,10 +117,10 @@ body {
 
 .menu-character {
   position: absolute;
-  inset-block-start: calc(var(--menu-player-clearance) - 28px);
-  inset-inline-start: 32px;
-  block-size: 1280px;
-  aspect-ratio: 1055 / 1491;
+  inset-block-end: 0;
+  inset-inline-start: -86px;
+  inline-size: 1300px;
+  aspect-ratio: 1402 / 1122;
   pointer-events: none;
 }
 
@@ -148,8 +147,8 @@ body {
   --bubble-pointer-center: 60px;
   position: absolute;
   z-index: 1;
-  inset-block-start: 102px;
-  inset-inline-start: 494px;
+  inset-block-start: calc(100% - 791px);
+  inset-inline-start: 796px;
   inline-size: 192px;
   margin: 0;
   padding: 16px 22px;
