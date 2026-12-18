@@ -1,6 +1,7 @@
 import './main-menu.css';
 import { playWhenAllowed, startBgm } from './bgm.js';
 import { fitStage } from './stage-layout.js';
+import { mountMatchmakingAura } from './matchmaking-aura.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadLocalPlayer, loadPlayerRating } from './player-info.js';
 import { mountMenuPetals } from './sakura-petals.js';
@@ -210,29 +211,23 @@ function startMatchmaking() {
 
 function startMenuMotion() {
   const stage = document.querySelector('.menu-character');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let animation;
+  const controller = new AbortController();
+  const { signal } = controller;
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) controller.abort();
+  });
 
-  function syncMotion() {
-    animation?.abort();
-    if (reducedMotion.matches) return;
-
-    animation = new AbortController();
-    const { signal } = animation;
-    mountMenuPetals(stage, signal);
-    const load = async () => {
-      if (signal.aborted) return;
-      try {
-        const { mountMenuCharacter } = await import('./menu-character.js');
-        if (!signal.aborted) await mountMenuCharacter(stage, signal);
-      } catch {}
-    };
-    if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1000 });
-    else setTimeout(load, 0);
-  }
-
-  reducedMotion.addEventListener('change', syncMotion);
-  syncMotion();
+  mountMenuPetals(stage, signal);
+  mountMatchmakingAura(document.querySelector('.matchmaking-actions'), signal);
+  const load = async () => {
+    if (signal.aborted) return;
+    try {
+      const { mountMenuCharacter } = await import('./menu-character.js');
+      if (!signal.aborted) await mountMenuCharacter(stage, signal);
+    } catch {}
+  };
+  if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1000 });
+  else setTimeout(load, 0);
 }
 
 const surface = document.querySelector('.menu-surface');
