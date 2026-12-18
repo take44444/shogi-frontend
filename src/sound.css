@@ -7,6 +7,7 @@
   height: 96px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: url('../assets-src/sound/speaker.webp') left center / 200% 100% no-repeat;
   filter: drop-shadow(0 3px 4px #0c0b0980);
   cursor: pointer;
