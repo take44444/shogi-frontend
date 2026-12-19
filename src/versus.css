@@ -1,0 +1,175 @@
+@import './koharu.css';
+
+.versus {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: clip;
+  background: linear-gradient(180deg, #090c2580, #0e183337 42%, #090e2170);
+  animation-name: versus-fade;
+}
+
+.versus-player {
+  position: relative;
+  width: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  padding-bottom: 74px;
+}
+
+.versus-portrait {
+  position: absolute;
+  inset: 0 -80px 0 0;
+  mask-image: linear-gradient(var(--portrait-mask-angle, 100.08deg), black calc(50% + 326px), transparent calc(50% + 382px));
+  background: radial-gradient(ellipse at 45% 45%, #fda95d70, transparent 65%);
+}
+
+.versus-player + .versus-player .versus-portrait {
+  --portrait-mask-angle: 280.08deg;
+  inset: 0 0 0 -80px;
+}
+
+.versus .koharu {
+  left: -168px;
+  animation-name: versus-portrait;
+}
+
+.versus-player + .versus-player .koharu { left: -12px; }
+
+.versus::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, #090d2077 37%, #090e20dc 73%, #03081aed);
+}
+
+.versus-profile {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: 680px;
+  color: #fffbf0;
+  line-height: 1.15;
+  text-shadow: 0 3px 5px #050917, 0 0 18px #050917;
+  animation-name: versus-profile;
+}
+
+.versus-icon {
+  width: 174px;
+  height: 174px;
+  object-fit: contain;
+  mask-image: linear-gradient(black 82%, transparent);
+  filter: drop-shadow(0 0 10px #070b1ccc);
+}
+
+.versus-rank { flex: 0 0 60px; height: 60px; }
+.versus-identity { min-width: 0; }
+
+.versus-side {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  color: #ffdf98;
+  font-size: 32px;
+  font-weight: 780;
+  letter-spacing: .18em;
+}
+
+.versus-side::after {
+  content: '';
+  width: 116px;
+  height: 2px;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+
+.versus-name {
+  margin: 10px 0 5px;
+  font-size: 58px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.versus-rating {
+  color: #ebe3d3;
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: .09em;
+}
+
+.versus-rating strong {
+  margin-left: 10px;
+  color: #fff0be;
+  font: 640 47px/1 var(--font-display);
+  letter-spacing: .02em;
+}
+
+.versus-light {
+  position: absolute;
+  z-index: 1;
+  inset: 0 50%;
+  width: 480px;
+  height: 100%;
+  transform: translateX(-50%) skewX(-10.08deg);
+  mix-blend-mode: screen;
+  mask: linear-gradient(transparent, #0003 12%, black 35% 65%, #0003 88%, transparent) center / 100% 340% no-repeat;
+  animation-name: versus-light;
+}
+
+.versus-mark {
+  position: absolute;
+  z-index: 2;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 234px;
+  height: 190px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px white) drop-shadow(0 0 14px #d9ffff);
+  animation-name: versus-strike;
+}
+
+.versus, .versus * {
+  animation-duration: 1s;
+  animation-play-state: paused;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(.16,.84,.27,1);
+}
+
+@keyframes versus-fade {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; animation-timing-function: ease-in-out; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes versus-portrait {
+    0% { opacity: 0; filter: contrast(.6) brightness(2.5) drop-shadow(0 0 28px #b7e7ff); }
+    6% { opacity: .8; filter: contrast(.7) brightness(1.85) drop-shadow(0 0 24px #b7e7ffcb); }
+    24% { opacity: 1; filter: none; }
+    83% { opacity: 1; animation-timing-function: ease-in; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes versus-profile {
+    0%, 10% { opacity: 0; translate: 0 48px; }
+    24% { opacity: 1; translate: 0; }
+    81% { opacity: 1; translate: 0; animation-timing-function: ease-in; }
+    94%, 100% { opacity: 0; translate: 0 24px; }
+  }
+
+  @keyframes versus-light {
+    0%, 3% { mask-size: 100% 22%; animation-timing-function: cubic-bezier(.46,.1,.44,1); }
+    25%, 100% { mask-size: 100% 340%; }
+  }
+
+  @keyframes versus-strike {
+    0%, 9% { opacity: 0; scale: 1.6; }
+    16% { opacity: 1; scale: .94; }
+    23%, 100% { opacity: 1; scale: 1; }
+  }
+}

@@ -28,7 +28,8 @@ const browser = await chromium.launch({
 });
 try {
   const errors = [];
-  const clients = await Promise.all(['Alice', 'Bob'].map(async name => {
+  const names = ['Alice', 'Bob'];
+  const clients = await Promise.all(names.map(async (name, index) => {
     const page = await browser.newPage({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(60000);
     page.on('pageerror', error => errors.push(error.message));
@@ -44,16 +45,23 @@ try {
       await dialog.getByRole('button', { name: '保存して続ける' }).click();
       await dialog.waitFor({ state: 'hidden' });
     }
-    await page.locator('[data-player-name]').filter({ hasText: profile.display_name ?? name }).waitFor();
+    names[index] = profile.display_name ?? name;
+    await page.locator('[data-player-name]').filter({ hasText: names[index] }).waitFor();
     return page;
   }));
   await Promise.all(clients.map(page => page.getByRole('button', { name: 'ランクマッチ', exact: true }).click()));
-  const sides = await Promise.all(clients.map(async page => {
+  const sides = await Promise.all(clients.map(async (page, index) => {
     await page.waitForURL('**/match.html?ticket_id=*');
+    await page.locator('.versus').waitFor({ state: 'attached' });
+    assert.deepEqual(await page.locator('.versus-name').allTextContents(), [names[index], names[1 - index]]);
+    const labels = await page.locator('.versus-side').allTextContents();
     await page.locator('#resign:enabled').waitFor().catch(async error => {
       throw new Error(await page.locator('main').innerText(), { cause: error });
     });
-    return page.evaluate(async () => (await (await fetch('/matchmaking/me')).json()).ticket.side);
+    const side = await page.evaluate(async () => (await (await fetch('/matchmaking/me')).json()).ticket.side);
+    assert.deepEqual(labels, side === 'black' ? ['先手', '後手'] : ['後手', '先手']);
+    assert.equal(await page.locator('.versus').count(), 0);
+    return side;
   }));
   assert.deepEqual([...sides].sort(), ['black', 'white']);
   const black = clients[sides.indexOf('black')];

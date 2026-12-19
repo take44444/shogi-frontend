@@ -236,8 +236,21 @@ export async function createGameScene(canvas, onIntroChange) {
   motion.setPosition(initialPlacements(), 'sente');
   prepareMoveLight();
 
+  async function waitForFirstFrame() {
+    await new Promise(requestAnimationFrame);
+    const gl = renderer.getContext();
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    gl.flush();
+    while (!intro.isComplete() && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+      await new Promise(requestAnimationFrame);
+    }
+    gl.deleteSync(fence);
+  }
+
   return {
     intro,
+    waitForFirstFrame,
     setRankedPosition(snapshot, side, enabled, onMove) {
       if (!rankedBoard) {
         rankedBoard = createRankedBoard(canvas.parentElement, showMoveLights, liftSource, placement => motion.point(placement).project(camera));

@@ -11,6 +11,28 @@
       <video id="intro-video" muted playsinline preload="auto" hidden aria-hidden="true"></video>
     </div>
     <div class="match-stage">
+      <template id="versus">
+        <section class="versus" aria-label="対局者紹介">
+          <canvas class="versus-light" width="480" height="225" aria-hidden="true"></canvas>
+          <div class="versus-player">
+            <div class="versus-portrait" aria-hidden="true">
+              <div class="koharu">
+                <img src="/assets-src/live2d/koharu/glint/koharu-glint-rest.png" alt="" decoding="async">
+              </div>
+            </div>
+            <div class="versus-profile">
+              <img class="versus-icon" src="/artwork/player-hud/characters/koharu.webp" alt="">
+              <div class="versus-identity">
+                <p class="versus-side"></p>
+                <p class="versus-name" data-player-name dir="auto"></p>
+                <p class="versus-rating">レート <strong><span aria-hidden="true">-</span><span class="visually-hidden">レートなし</span></strong></p>
+              </div>
+              <span class="versus-rank" aria-hidden="true"></span>
+            </div>
+          </div>
+          <img class="versus-mark" src="/artwork/match-vs.webp" alt="対">
+        </section>
+      </template>
       <section class="player-card local" hidden data-side="sente" aria-label="先手の対局者">
         <div class="player-plaque" aria-hidden="true"></div>
         <div class="character" data-character-slot="sente" aria-hidden="true">

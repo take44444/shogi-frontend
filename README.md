@@ -67,7 +67,7 @@ npm run dev:login
 - `npm run verify:main-menu` でログインモーダルと認証後の復帰、ニックネーム設定前後の音声、検索の再試行と取消、対局画面への移動を確認します。認証サーバーの応答はテスト内で再現します。
 - `npm run verify:sound` で吹き出しの表示時刻と、再生できなかったボイスが後から流れないことを確認します。
 - `npm run verify:readiness` で準備確認を検証します。
-- `npm run verify:production-match` で本番ビルドの対局を検証します。
+- `npm run verify:production-match` で本番ビルドの対局を検証します。Live2D も検証するには、環境変数 `CUBISM_CORE_PATH` に `live2dcubismcore.min.js` の絶対パスを指定します。
 
 実際のサービスでランクマッチを検証する場合は、`/__verify/*` も検証用の user-server に転送します。
 公開オリジンを指定して `npm run verify:ranked -- http://127.0.0.1:ポート番号` を実行します。

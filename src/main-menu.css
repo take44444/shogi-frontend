@@ -1,4 +1,5 @@
 @import './typography.css';
+@import './koharu.css';
 @import './player-plaque.css';
 @import './dialog.css';
 
@@ -125,31 +126,7 @@ body {
   pointer-events: none;
 }
 
-.menu-character {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: -86px;
-  inline-size: 1300px;
-  aspect-ratio: 1402 / 1122;
-  pointer-events: none;
-}
-
-.menu-character img,
-.menu-character canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-.menu-character img {
-  object-fit: contain;
-}
-
-.menu-character[data-animated] img {
-  opacity: 0;
-}
+.menu-character { inset-inline-start: -86px; }
 
 .menu-greeting-bubble {
   --bubble-background: #333;
