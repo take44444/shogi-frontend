@@ -14,7 +14,7 @@ const PROJECTOR_SCALE = PROJECTOR_HEIGHT / HEIGHT;
 const REFERENCE_INTENSITY = 125;
 const PARTICLES = 16;
 const ROTATION_SPEED = -0.42;
-const VISIBLE_OPENING_AGE = 0.075;
+const BURST_DURATION = 0.805;
 
 export function createMoveLights(renderer, scene) {
   const gobo = new THREE.WebGLRenderTarget(PROJECTOR_RESOLUTION, PROJECTOR_RESOLUTION, {
@@ -43,7 +43,6 @@ export function createMoveLights(renderer, scene) {
     uniforms: {
       color: { value: BLUE },
       rotation: { value: 0 },
-      reveal: { value: 0 },
       strength: { value: 0 },
     },
     depthTest: false,
@@ -58,7 +57,6 @@ export function createMoveLights(renderer, scene) {
     fragmentShader: `
       uniform vec3 color;
       uniform float rotation;
-      uniform float reveal;
       uniform float strength;
       varying vec2 vUv;
 
@@ -82,10 +80,9 @@ export function createMoveLights(renderer, scene) {
           + line(triangleEdge(-crystal), .38, .040)
           + line(radius, .49, .021) * smoothstep(.35, .60, cos(phase * 6.0))
           + line(radius, .80, .031) * smoothstep(.86, .98, sin(phase * 6.0));
-        float opening = 1.0 - smoothstep(reveal - .18, reveal + .04, radius);
         float softSpot = 1.0 - smoothstep(.1, .92, radius);
         float mask = (prism + center + corona * .28 + softSpot * .21)
-          * (1.0 - smoothstep(.95, 1.02, radius)) * opening;
+          * (1.0 - smoothstep(.95, 1.02, radius));
         gl_FragColor = vec4(color * (strength * mask), 1.0);
       }
     `,
@@ -227,21 +224,17 @@ export function createMoveLights(renderer, scene) {
       const breath = reducedMotion ? 1 : 0.95 + 0.07 * Math.sin(moment * 1.8);
       const rotation = (moment * ROTATION_SPEED) % (2 * Math.PI);
 
-      const age = reducedMotion ? 1.25 : elapsed + VISIBLE_OPENING_AGE;
-      const appearing = THREE.MathUtils.smoothstep(age, 0.015, 0.34);
-      const reveal = 0.07 + 1.15 * THREE.MathUtils.smoothstep(age, 0, 0.29);
-      const burst = 1 - THREE.MathUtils.smoothstep(age, VISIBLE_OPENING_AGE, 0.88);
-      bloom.strength = 1.5 * appearing;
+      const burst = reducedMotion ? 0 : 1 - THREE.MathUtils.smoothstep(elapsed, 0, BURST_DURATION);
+      bloom.strength = 1.5;
 
       for (let index = 0; index < activeSlots; index++) {
         const slot = slots[index];
         const patternUniforms = slot.pattern.material.uniforms;
         patternUniforms.rotation.value = rotation;
-        patternUniforms.reveal.value = reveal;
-        patternUniforms.strength.value = appearing * breath + 0.13 * burst;
+        patternUniforms.strength.value = breath + 0.13 * burst;
         slot.beamUniforms.moment.value = moment;
-        slot.beamUniforms.strength.value = 0.73 * appearing * (0.47 + burst * 0.15);
-        slot.dustMaterial.opacity = appearing * (0.32 + burst * 0.15);
+        slot.beamUniforms.strength.value = 0.73 * (0.47 + burst * 0.15);
+        slot.dustMaterial.opacity = 0.32 + burst * 0.15;
       }
       const previousTarget = renderer.getRenderTarget();
       renderer.setRenderTarget(gobo);

@@ -1,5 +1,8 @@
 import './ranked-board.css';
 import { boardSquare, displaySquare, handPlacements, moveBetween, rankedPlacements, usiSquare } from './placements.js';
+import { createHoverPlayer, playOneShot } from './sound.js';
+import hoverSound from '../assets-src/audio/koma_hover.mp3';
+import promotionSound from '../assets-src/audio/nari_choice.mp3';
 
 function indexMoves(legalMoves, board, side) {
   const occupied = new Set(board.map(({ file, rank }) => boardSquare(file, rank)));
@@ -18,6 +21,9 @@ function indexMoves(legalMoves, board, side) {
 }
 
 export function createRankedBoard(viewport, showLights, liftSource, projectPlacement) {
+  const playHover = createHoverPlayer(hoverSound);
+  const promotionAudio = new Audio(promotionSound);
+  promotionAudio.preload = 'auto';
   const controls = document.createElement('div');
   controls.className = 'ranked-board-controls';
   controls.hidden = true;
@@ -69,6 +75,13 @@ export function createRankedBoard(viewport, showLights, liftSource, projectPlace
     if (targets === litTargets) return;
     litTargets = targets;
     showLights(targets ? [...targets.values()].map(({ row, col, capture }) => ({ row, col, capture })) : []);
+  }
+
+  function hover(source) {
+    if (hovered === source) return;
+    hovered = source;
+    refreshLights();
+    if (ready && selected === null && sources.has(source)) playHover();
   }
 
   function select(source) {
@@ -147,14 +160,9 @@ export function createRankedBoard(viewport, showLights, liftSource, projectPlace
         tile.disabled = !sources.has(source);
         tile.setAttribute('aria-pressed', 'false');
         tile.addEventListener('pointerenter', event => {
-          if (event.pointerType === 'touch') return;
-          hovered = source;
-          refreshLights();
+          if (event.pointerType !== 'touch') hover(source);
         });
-        tile.addEventListener('pointerleave', () => {
-          hovered = null;
-          refreshLights();
-        });
+        tile.addEventListener('pointerleave', () => hover(null));
         tile.addEventListener('click', () => {
           closePromotion();
           hovered = null;
@@ -211,8 +219,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectPlace
       refreshLights();
     },
     hoverSquare(square) {
-      hovered = square ? usiSquare(square.row, square.col, side) : null;
-      refreshLights();
+      hover(square ? usiSquare(square.row, square.col, side) : null);
     },
     selectSquare(square) {
       if (!ready || !playable || promotionTarget) return;
@@ -226,6 +233,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectPlace
         promotion.inert = false;
         positionControls();
         promote.focus();
+        playOneShot(promotionAudio);
       } else {
         select(squareId !== selected && sources.has(squareId) ? squareId : null);
       }

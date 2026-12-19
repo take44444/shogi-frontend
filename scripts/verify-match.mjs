@@ -61,7 +61,7 @@ async function assertMoveLightAppearance(page, before, after) {
     [.28, .825, .060, .110],
     ...[.255, .350, .445, .540].map(y => [.50, y, .022, .030]),
   ]);
-  assert.ok(boardCorner < 6, `Selecting 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
+  assert.ok(boardCorner < 6, `Previewing 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
   assert.ok(destinations.every(gain => gain > 20), `All four destinations must glow. Brightness increases were ${destinations.map(gain => gain.toFixed(1))}`);
 }
 
@@ -69,7 +69,11 @@ const server = await createServer({ mode: 'verification', server: { host: '127.0
 await server.listen();
 let browser;
 try {
-  browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+  });
   const errors = [];
   const page = await browser.newPage({ viewport: layouts[requested || 'desktop'], deviceScaleFactor: layouts[requested || 'desktop'].dpr || 1, reducedMotion: 'reduce' });
   page.setDefaultTimeout(180000);
@@ -78,6 +82,28 @@ try {
     if (message.type() === 'error' && message.text().includes('THREE.WebGLProgram')) errors.push(message.text());
   });
   await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    window.cuePlays = { 'koma_hover.mp3': [], 'nari_choice.mp3': [], 'toryo_modal.mp3': [] };
+    HTMLMediaElement.prototype.play = function () {
+      const playback = play.call(this);
+      const cue = this.src.split('/').pop();
+      window.cuePlays[cue]?.push(playback.then(() => cue !== 'koma_hover.mp3', error => error.name));
+      return playback;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    let hoverSamples;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      const running = this.context.state === 'running';
+      const samples = this.buffer?.getChannelData(0);
+      hoverSamples ??= fetch('/assets-src/audio/koma_hover.mp3')
+        .then(response => response.arrayBuffer())
+        .then(bytes => this.context.decodeAudioData(bytes))
+        .then(buffer => buffer.getChannelData(0));
+      window.cuePlays['koma_hover.mp3'].push(hoverSamples.then(expected =>
+        running && samples?.length === expected.length && samples.every((value, i) => value === expected[i])
+      ));
+    };
     const linkProgram = WebGL2RenderingContext.prototype.linkProgram;
     window.matchProgramLinks = 0;
     WebGL2RenderingContext.prototype.linkProgram = function (program) {
@@ -103,6 +129,8 @@ try {
       return useProgram.call(this, program);
     };
   });
+  const cuePlays = cue => page.evaluate(name => Promise.all(window.cuePlays[name]), cue);
+  const assertCuePlays = async (cue, count) => assert.deepEqual(await cuePlays(cue), Array(count).fill(true), cue);
   await openRankedMatch(page, server.resolvedUrls.local[0], { board, legalMoves });
   await page.locator('#resign:enabled').waitFor();
   await page.getByText('灯里', { exact: true }).waitFor();
@@ -110,6 +138,7 @@ try {
   await page.getByRole('status').filter({ hasText: /^対局開始$/ }).waitFor({ state: 'hidden' });
   await page.evaluate(() => document.fonts.ready);
   const manifest = JSON.parse(await fs.readFile('public/models/pieces/ichiji/manifest.json'));
+  let promotionOpens = 0;
   for (const label of requested ? [requested] : Object.keys(layouts).filter(label => label !== 'retina')) {
     await page.setViewportSize(layouts[label]);
     await page.waitForFunction(() => {
@@ -233,17 +262,39 @@ try {
     if (label === (requested || 'desktop')) {
       const linksBeforeHover = await page.evaluate(() => window.matchProgramLinks);
       assert.ok(linksBeforeHover > 0, 'WebGL program links must be observable during setup');
+      const audibleHovers = [];
+      const hoverSoundPlays = () => cuePlays('koma_hover.mp3');
       for (const [piece, position, expected] of [
         ['pawn', piecePosition(6, 2), [{ row: 5, col: 2, capture: false }]],
         ['lance', lancePosition, destinations],
       ]) {
+        const captureFirstFrame = before && piece === 'lance';
+        if (captureFirstFrame) {
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await boardCanvas.evaluate(canvas => {
+            window.firstHoverFrame = new Promise(resolve => {
+              canvas.addEventListener('pointermove', () => {
+                requestAnimationFrame(() => resolve(canvas.toDataURL().split(',')[1]));
+              }, { once: true });
+            });
+          });
+        }
         await page.mouse.move(canvas.x + position.x, canvas.y + position.y);
+        if (captureFirstFrame) {
+          const png = await page.evaluate(() => window.firstHoverFrame);
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await assertMoveLightAppearance(page, before, Buffer.from(png, 'base64'));
+        }
         const hovered = await page.evaluate(async () => {
           await new Promise(requestAnimationFrame);
           return { lights: window.matchPreview.snapshot().moveLights, links: window.matchProgramLinks };
         });
         assert.deepEqual(hovered.lights, expected, `${label}: hovering the ${piece} previews its destinations`);
         assert.equal(hovered.links, linksBeforeHover, `${label}: first ${piece} hover must reuse WebGL programs`);
+        audibleHovers.push(true);
+        assert.deepEqual(await hoverSoundPlays(), audibleHovers, `${label}: entering the ${piece} plays the hover sound once`);
+        await page.mouse.move(canvas.x + position.x + 1, canvas.y + position.y);
+        assert.deepEqual(await hoverSoundPlays(), audibleHovers, `${label}: movement within the ${piece} square keeps the same sound`);
       }
       await page.mouse.move(canvas.x + 5, canvas.y + 5);
       assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
@@ -280,6 +331,7 @@ try {
     const promotionTarget = piecePosition(targetSquare.row, targetSquare.col);
     await boardCanvas.click({ position: promotionTarget });
     await promotion.waitFor();
+    await assertCuePlays('nari_choice.mp3', ++promotionOpens);
     const buttons = promotion.getByRole('button');
     assert.deepEqual(await buttons.allTextContents(), ['成る', '成らない', 'キャンセル']);
     const buttonColors = button => button.evaluate(element => {
@@ -300,9 +352,12 @@ try {
       `${label}: the promotion choices are centered on the destination square`);
     await page.keyboard.press('Escape');
     await promotion.waitFor({ state: 'hidden' });
+    await assertCuePlays('nari_choice.mp3', promotionOpens);
     await boardCanvas.click({ position: promotionTarget });
+    await assertCuePlays('nari_choice.mp3', ++promotionOpens);
     await cancel.click();
     await promotion.waitFor({ state: 'hidden' });
+    await assertCuePlays('nari_choice.mp3', promotionOpens);
     await page.mouse.move(canvas.x + 5, canvas.y + 5);
     assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), destinations);
     await boardCanvas.click({ position: { x: 5, y: 5 } });
@@ -324,17 +379,23 @@ try {
   assert.ok(runningRatio > 0 && runningRatio < 1, 'The active timer bar must shorten as time elapses');
   assert.equal(await gaugeRatio('gote'), 1, 'The inactive timer bar must remain full');
   await page.locator('#resign').click();
+  await assertCuePlays('toryo_modal.mp3', 1);
   const timeInDialog = await localClock.textContent();
   await page.waitForFunction(previous => document.querySelector('.local [data-time]').textContent !== previous, timeInDialog);
   assert.equal(await page.locator('dialog').isVisible(), true);
   assert.ok(await gaugeRatio('sente') < runningRatio, 'The server clock keeps running while the resignation dialog is open');
   await page.getByRole('button', { name: '戻る', exact: true }).click();
+  await assertCuePlays('toryo_modal.mp3', 1);
   await page.locator('#resign').click();
+  await assertCuePlays('toryo_modal.mp3', 2);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('dialog').isVisible(), false);
+  await assertCuePlays('toryo_modal.mp3', 2);
   await page.locator('#resign').click();
+  await assertCuePlays('toryo_modal.mp3', 3);
   await page.getByRole('button', { name: '投了する', exact: true }).click();
   await page.getByText('あなたの負け（投了）', { exact: true }).waitFor();
+  await assertCuePlays('toryo_modal.mp3', 3);
   assert.equal(await page.locator('#resign').isDisabled(), true);
   const returnToMenu = page.getByRole('link', { name: 'メニューに戻る' });
   assert.equal(await returnToMenu.evaluate(node => node === document.activeElement), true);
