@@ -61,7 +61,7 @@ async function assertMoveLightAppearance(page, before, after) {
     [.28, .825, .060, .110],
     ...[.255, .350, .445, .540].map(y => [.50, y, .022, .030]),
   ]);
-  assert.ok(boardCorner < 6, `Selecting 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
+  assert.ok(boardCorner < 6, `Previewing 5七 must not bloom at the lower-left board corner. Brightness increased by ${boardCorner.toFixed(1)}`);
   assert.ok(destinations.every(gain => gain > 20), `All four destinations must glow. Brightness increases were ${destinations.map(gain => gain.toFixed(1))}`);
 }
 
@@ -69,7 +69,11 @@ const server = await createServer({ mode: 'verification', server: { host: '127.0
 await server.listen();
 let browser;
 try {
-  browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+  });
   const errors = [];
   const page = await browser.newPage({ viewport: layouts[requested || 'desktop'], deviceScaleFactor: layouts[requested || 'desktop'].dpr || 1, reducedMotion: 'reduce' });
   page.setDefaultTimeout(180000);
@@ -78,6 +82,15 @@ try {
     if (message.type() === 'error' && message.text().includes('THREE.WebGLProgram')) errors.push(message.text());
   });
   await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    window.hoverSoundPlays = [];
+    HTMLMediaElement.prototype.play = function () {
+      const playback = play.call(this);
+      if (this.src.endsWith('/koma_hover.mp3')) {
+        window.hoverSoundPlays.push(playback.then(() => true, error => error.name));
+      }
+      return playback;
+    };
     const linkProgram = WebGL2RenderingContext.prototype.linkProgram;
     window.matchProgramLinks = 0;
     WebGL2RenderingContext.prototype.linkProgram = function (program) {
@@ -233,17 +246,39 @@ try {
     if (label === (requested || 'desktop')) {
       const linksBeforeHover = await page.evaluate(() => window.matchProgramLinks);
       assert.ok(linksBeforeHover > 0, 'WebGL program links must be observable during setup');
+      const audibleHovers = [];
+      const hoverSoundPlays = () => page.evaluate(() => Promise.all(window.hoverSoundPlays));
       for (const [piece, position, expected] of [
         ['pawn', piecePosition(6, 2), [{ row: 5, col: 2, capture: false }]],
         ['lance', lancePosition, destinations],
       ]) {
+        const captureFirstFrame = before && piece === 'lance';
+        if (captureFirstFrame) {
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await boardCanvas.evaluate(canvas => {
+            window.firstHoverFrame = new Promise(resolve => {
+              canvas.addEventListener('pointermove', () => {
+                requestAnimationFrame(() => resolve(canvas.toDataURL().split(',')[1]));
+              }, { once: true });
+            });
+          });
+        }
         await page.mouse.move(canvas.x + position.x, canvas.y + position.y);
+        if (captureFirstFrame) {
+          const png = await page.evaluate(() => window.firstHoverFrame);
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await assertMoveLightAppearance(page, before, Buffer.from(png, 'base64'));
+        }
         const hovered = await page.evaluate(async () => {
           await new Promise(requestAnimationFrame);
           return { lights: window.matchPreview.snapshot().moveLights, links: window.matchProgramLinks };
         });
         assert.deepEqual(hovered.lights, expected, `${label}: hovering the ${piece} previews its destinations`);
         assert.equal(hovered.links, linksBeforeHover, `${label}: first ${piece} hover must reuse WebGL programs`);
+        audibleHovers.push(true);
+        assert.deepEqual(await hoverSoundPlays(), audibleHovers, `${label}: entering the ${piece} plays the hover sound once`);
+        await page.mouse.move(canvas.x + position.x + 1, canvas.y + position.y);
+        assert.deepEqual(await hoverSoundPlays(), audibleHovers, `${label}: movement within the ${piece} square keeps the same sound`);
       }
       await page.mouse.move(canvas.x + 5, canvas.y + 5);
       assert.deepEqual(await page.evaluate(() => window.matchPreview.snapshot().moveLights), []);
