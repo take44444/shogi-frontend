@@ -23,13 +23,8 @@ export function playBgmWhenAllowed(audio) {
   return interaction;
 }
 
-export function prepareBgmGain(audio) {
-  const volume = audio.volume;
-  const probeVolume = volume === 0.5 ? 1 : 0.5;
-  if (Reflect.set(audio, 'volume', probeVolume) && audio.volume === probeVolume) {
-    audio.volume = volume;
-    return;
-  }
+export function prepareMediaVolume(audio, volume) {
+  if (Reflect.set(audio, 'volume', volume) && audio.volume === volume) return;
 
   const AudioContext = window.AudioContext ?? window.webkitAudioContext;
   if (!AudioContext) return;
@@ -47,6 +42,7 @@ export function prepareBgmGain(audio) {
       if (context.state !== 'running') await context.resume();
       if (signal.aborted || context.state !== 'running') return;
       const gain = context.createGain();
+      gain.gain.value = volume;
       gain.connect(context.destination);
       source = context.createMediaElementSource(audio);
       source.connect(gain);

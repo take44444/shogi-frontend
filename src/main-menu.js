@@ -1,5 +1,5 @@
 import './main-menu.css';
-import { mountSoundToggle, playOneShot, setMusic, setSoundProfile } from './sound.js';
+import { mountSoundToggle, playOneShot, prepareVoiceVolume, setMusic, setSoundProfile } from './sound.js';
 import { fitStage } from './stage-layout.js';
 import { mountMatchmakingAura } from './matchmaking-aura.js';
 import { isTicketId } from './matchmaking-ticket.js';
@@ -279,6 +279,7 @@ window.addEventListener('resize', () => fitStage(surface, shell));
 
 setMusic(document.querySelector('#menu-bgm'));
 const greeting = document.querySelector('#menu-greeting');
+prepareVoiceVolume(greeting);
 const greetingBubble = document.querySelector('.menu-greeting-bubble');
 
 const greetingAt = 3000;

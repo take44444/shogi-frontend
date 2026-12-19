@@ -29,7 +29,7 @@ try {
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
         if (this.loop) return play.call(this);
-        window.voiceAttempts.push(new URL(this.src).pathname.split('/').pop());
+        window.voiceAttempts.push([new URL(this.src).pathname.split('/').pop(), this.volume]);
         return Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'));
       };
     });
@@ -42,7 +42,7 @@ try {
     if (mode === 'enabled-before-cue') await sound.click();
     await page.clock.fastForward(1);
     assert.equal(await bubble.evaluate(node => node.hidden), false);
-    const expected = mode === 'muted' ? [] : ['menu-greeting.mp3'];
+    const expected = mode === 'muted' ? [] : [['menu-greeting.mp3', .5]];
     assert.deepEqual(await attempts(), expected);
     await bubble.waitFor();
     if (mode === 'muted') await sound.click();
@@ -79,9 +79,10 @@ try {
   await page.evaluate(() => voice.conclude(true));
   await page.keyboard.press('Shift');
   const [greeting, thinking, result, ...extra] = await attempts();
-  assert.equal(greeting, 'match-greeting.mp3');
-  assert.match(thinking, /^match-thinking-[12]\.mp3$/);
-  assert.equal(result, 'match-win.mp3');
+  assert.deepEqual(greeting, ['match-greeting.mp3', .5]);
+  assert.match(thinking[0], /^match-thinking-[12]\.mp3$/);
+  assert.equal(thinking[1], .5);
+  assert.deepEqual(result, ['match-win.mp3', .5]);
   assert.deepEqual(extra, []);
 
   await page.evaluate(async () => {
@@ -110,7 +111,7 @@ try {
     await page.clock.runFor(32);
     assert.equal(await page.evaluate(currentSide =>
       window.clockStage.querySelector(`[data-side=${currentSide}] [data-time]`).textContent, side), display);
-    assert.deepEqual(await attempts(), Array(cues).fill('count.mp3'), `${side} at ${display}`);
+    assert.deepEqual(await attempts(), Array(cues).fill(['count.mp3', 1]), `${side} at ${display}`);
   };
   await checkClock(2000, 'sente', '00:10', 0);
   await checkClock(13000, 'sente', '00:11', 0);

@@ -105,7 +105,7 @@ try {
   await playingIntroMusic;
   await band.waitFor();
   await firstPoll;
-  assert.equal(await introMusic.evaluate(audio => !audio.paused && audio.volume === 1), true);
+  assert.equal(await introMusic.evaluate(audio => !audio.paused && audio.volume === .5), true);
   assert.equal(await page.locator('#match-bgm').evaluate(audio => audio.paused), true);
   await page.getByText('灯里', { exact: true }).waitFor();
   assert.equal(await page.getByText('対戦相手', { exact: true }).isVisible(), true);
@@ -144,7 +144,7 @@ try {
 
   const fading = page.waitForFunction(() => {
     const audio = document.querySelector('#intro-bgm');
-    return !audio.paused && audio.volume > 0 && audio.volume < 1;
+    return !audio.paused && audio.volume > 0 && audio.volume < .5;
   }, null, { polling: 50 });
   ticketState = 'playing';
   await start.waitFor();
@@ -159,6 +159,7 @@ try {
   await start.waitFor({ state: 'hidden' });
   await fading;
   await page.waitForFunction(() => document.querySelector('#intro-bgm').paused && !document.querySelector('#match-bgm').paused);
+  assert.equal(await introMusic.evaluate(audio => audio.volume), 0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForFunction(() => document.querySelector('canvas').getBoundingClientRect().width === innerWidth);
   assert.deepEqual(await geometry(), desktopLayout);
