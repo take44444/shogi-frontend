@@ -111,7 +111,7 @@ async function startRankedMatch(ticketId) {
       loading.hidden = true;
       surface.inert = false;
       mountSoundToggle(stage);
-      if (intro.status === 'playing' && state === 'intro' && !pageHidden) setMusic(introAudio, { withGain: true });
+      if (intro.status === 'playing' && state === 'intro' && !pageHidden) setMusic(introAudio);
     }
     const complete = intro.status === 'complete';
     if (introComplete === complete) return;

@@ -28,7 +28,7 @@ try {
       const music = document.querySelector(selector);
       return music.loop && !music.paused && music.currentTime > 0;
     }, selector);
-    assert.equal(await page.locator(selector).evaluate(music => music.volume), 1);
+    assert.equal(await page.locator(selector).evaluate(music => music.volume), .5);
     assert.equal(await page.locator(selector).evaluate(music => music.muted), false);
   }
   const menu = await context.newPage();
@@ -40,6 +40,7 @@ try {
   await menu.goto(server.resolvedUrls.local[0]);
   await verifyAutoplay(menu, '#menu-bgm');
   await menu.waitForFunction(() => document.querySelector('#menu-greeting').currentTime > 0);
+  assert.equal(await menu.locator('#menu-greeting').evaluate(voice => voice.volume), .5);
   await menu.getByRole('button', { name: 'サウンド', pressed: true }).click();
   assert.equal(await menu.locator('audio').evaluateAll(tracks => tracks.every(track => track.paused)), true);
   await menu.close();
@@ -96,10 +97,11 @@ try {
   await page.getByRole('button', { name: '投了する', exact: true }).click();
   await page.waitForFunction(() => {
     const music = document.querySelector('#match-bgm');
-    return !music.paused && music.volume > 0 && music.volume < 1;
+    return !music.paused && music.volume > 0 && music.volume < .5;
   }, null, { polling: 50, timeout: 10000 });
   await page.getByText('あなたの負け（投了）', { exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector('#match-bgm').paused, null, { timeout: 10000 });
+  assert.equal(await page.locator('#match-bgm').evaluate(music => music.volume), 0);
   assert.deepEqual(ratingRequests.toSorted(), expectedRequests);
   assert.equal(await page.evaluate(() => 'matchPreview' in window), false);
   console.log('本番ビルドでサウンド設定の引き継ぎ、対局開始と投了、検証 API の非公開を確認しました。');

@@ -1,7 +1,8 @@
 import './sound.css';
-import { playBgmWhenAllowed, prepareBgmGain } from './bgm.js';
+import { playBgmWhenAllowed, prepareMediaVolume } from './bgm.js';
 
 const storageKey = 'shogi.sound.enabled';
+const musicAndVoiceVolume = .5;
 const oneShots = new Map();
 const fading = new Set();
 let enabled = true;
@@ -24,10 +25,6 @@ function updatePlayback() {
 
 function startMusic() {
   if (!music || playableSince === undefined || music.playback) return;
-  if (music.withGain) {
-    music.gain = prepareBgmGain(music.audio);
-    music.withGain = false;
-  }
   music.playback = playBgmWhenAllowed(music.audio);
 }
 
@@ -80,12 +77,16 @@ export function mountSoundToggle(stage) {
   stage.append(toggle);
 }
 
-export function setMusic(audio, { withGain = false } = {}) {
+export function setMusic(audio) {
   if (music?.audio === audio) return;
   stopMusic();
-  if (audio.volume !== 1) audio.volume = 1;
-  music = { audio, withGain };
+  music = { audio, gain: prepareMediaVolume(audio, musicAndVoiceVolume) };
   startMusic();
+}
+
+export function prepareVoiceVolume(audio) {
+  const gain = prepareMediaVolume(audio, musicAndVoiceVolume);
+  if (gain) window.addEventListener('pagehide', gain.close, { once: true });
 }
 
 export function stopMusic(duration = 0) {
