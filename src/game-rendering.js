@@ -17,6 +17,40 @@ const DISKS = [
 const AO = { radius: 0.32, thickness: 0.55, distanceExponent: 2, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false, blendIntensity: 0.65, denoiseRadius: 8, denoiseSamples: 32 };
 const INTRO_BOKEH = { aperture: 0.00072, maxBlur: 0.017 };
 
+function includeShadows(bounds, lights, { boardBounds, supportY }) {
+  const { min, max } = bounds;
+  const area = bounds.clone();
+  const ray = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  function project(light, y) {
+    const shadow = new THREE.Box3();
+    for (const x of [min.x, max.x]) for (const z of [min.z, max.z]) {
+      corner.set(x, max.y, z);
+      ray.subVectors(light.isDirectionalLight ? light.target.position : corner, light.position);
+      shadow.expandByPoint(corner.addScaledVector(ray, (y - max.y) / ray.y).setY(y));
+    }
+    const margin = light.isDirectionalLight ? 1 : 0.2;
+    return shadow.expandByVector(new THREE.Vector3(margin, 0, margin));
+  }
+  for (const light of lights) {
+    const shadow = project(light, boardBounds.max.y);
+    area.union(shadow);
+    if (!boardBounds.containsBox(shadow)) area.union(project(light, supportY));
+  }
+  return area;
+}
+
+function setScissor(target, camera, bounds) {
+  const projection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const { min, max } = bounds.clone().applyMatrix4(projection);
+  const x = Math.floor((min.x + 1) * target.width / 2);
+  const y = Math.floor((min.y + 1) * target.height / 2);
+  const right = Math.ceil((max.x + 1) * target.width / 2);
+  const top = Math.ceil((max.y + 1) * target.height / 2);
+  target.scissor.set(x, y, right - x, top - y);
+  target.scissorTest = true;
+}
+
 class GameGTAOPass extends GTAOPass {
   render(...args) {
     const { layers } = this.camera;
@@ -31,7 +65,7 @@ class GameGTAOPass extends GTAOPass {
   }
 }
 
-export function createGameRendering(renderer, scene, camera, roots) {
+export function createGameRendering(renderer, scene, camera, roots, surfaces) {
   const worldColor = WORLD_COLOR;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -105,9 +139,13 @@ export function createGameRendering(renderer, scene, camera, roots) {
   composer.addPass(output);
   let bokeh;
   let bloom;
+  let previousColor;
 
   return {
-    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1, depthOfField } = {}) {
+    invalidateColor() {
+      previousColor = undefined;
+    },
+    render({ updateShadows = true, updateMoveLightShadow = false, moveLightBloom, ambientOcclusionScale = 1, depthOfField, stableView, flightBounds } = {}) {
       if (depthOfField && !bokeh) {
         bokeh = new ShaderPass({
           ...BokehShader,
@@ -167,7 +205,22 @@ export function createGameRendering(renderer, scene, camera, roots) {
         for (const light of shadowLights) light.shadow.needsUpdate = true;
       }
       renderer.shadowMap.needsUpdate = updateShadows || updateMoveLightShadow;
-      composer.render();
+      const color = composer.readBuffer;
+      const partial = stableView && flightBounds && previousColor === color;
+      previousColor = undefined;
+      try {
+        if (partial) {
+          setScissor(color, camera, includeShadows(flightBounds, shadowLights, surfaces));
+          for (const { shadow } of shadowLights) setScissor(shadow.map, shadow.camera, flightBounds);
+        }
+        composer.render();
+        if (stableView) previousColor = color;
+      } finally {
+        if (partial) {
+          color.scissorTest = false;
+          for (const { shadow } of shadowLights) shadow.map.scissorTest = false;
+        }
+      }
     },
     prepareMoveLight(effect) {
       const size = renderer.getSize(new THREE.Vector2());
@@ -185,6 +238,7 @@ export function createGameRendering(renderer, scene, camera, roots) {
       }
     },
     setSize(width, height, pixelRatio = 1) {
+      previousColor = undefined;
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
       composer.setPixelRatio(pixelRatio);

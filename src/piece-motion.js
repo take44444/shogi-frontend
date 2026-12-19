@@ -1,4 +1,4 @@
-import { Group, MathUtils, Vector3 } from 'three';
+import { Box3, Group, MathUtils, Vector3 } from 'three';
 import { CELL_DEPTH } from './placements.js';
 
 const { lerp, smoothstep } = MathUtils;
@@ -6,6 +6,7 @@ const LIFT_MS = 95;
 const MOVE_MS = 190;
 const TRAVEL_Y = 0.55;
 const HALF_THICKNESS = 0.1;
+const PIECE_RADIUS = 0.7;
 
 export function createPieceMotion(templates, stands, onLand) {
   const pieces = new Group();
@@ -86,7 +87,10 @@ export function createPieceMotion(templates, stands, onLand) {
         pieces.add(stack);
       }
     }
-    flight = { start: now, paths, stack };
+    const bounds = new Box3().setFromPoints(paths.flatMap(({ start, end }) => [start, end]));
+    bounds.max.y = TRAVEL_Y + HALF_THICKNESS;
+    bounds.expandByScalar(PIECE_RADIUS);
+    flight = { start: now, paths, stack, bounds };
     for (const path of paths) pose(path, 0);
   }
 
@@ -123,5 +127,9 @@ export function createPieceMotion(templates, stands, onLand) {
     }
   }
 
-  return { pieces, point, setPosition, select, animate, get moving() { return Boolean(flight || lifts.size); } };
+  return {
+    pieces, point, setPosition, select, animate,
+    get moving() { return Boolean(flight || lifts.size); },
+    get flightBounds() { return lifts.size || selected ? undefined : flight?.bounds; },
+  };
 }

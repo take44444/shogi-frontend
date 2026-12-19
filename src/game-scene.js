@@ -81,7 +81,7 @@ export async function createGameScene(canvas, onIntroChange) {
     };
     object.material = Array.isArray(object.material) ? object.material.map(applyFinish) : applyFinish(object.material);
   });
-  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)]);
+  const rendering = createGameRendering(renderer, scene, camera, [blockout.scene, ...templates.map(([, root]) => root)], { boardBounds, supportY });
   const sharedMaterials = shareCommonPieceMaterials(templates.map(([, root]) => root));
   scene.add(blockout.scene);
   const cache = new Map(templates);
@@ -106,7 +106,10 @@ export async function createGameScene(canvas, onIntroChange) {
       shadowsDirty = true;
     }
     if (moveLights.length && now !== undefined) moveLightEffect.animate(now, reducedMotion.matches);
+    const { flightBounds } = motion;
     rendering.render({
+      stableView: intro.isComplete() && !moveLights.length && (!motion.moving || Boolean(flightBounds)),
+      flightBounds,
       updateShadows: shadowsDirty,
       updateMoveLightShadow: moveLightEffect?.needsShadowUpdate,
       moveLightBloom: moveLightEffect?.bloom,
@@ -124,6 +127,11 @@ export async function createGameScene(canvas, onIntroChange) {
     });
   }
   reducedMotion.addEventListener('change', () => { if (moveLights.length || motion.moving) render(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    rendering.invalidateColor();
+    shadowsDirty = true;
+    render();
+  });
 
   if (__MATCH_VERIFICATION__) {
     scene.updateMatrixWorld(true);
@@ -258,6 +266,7 @@ export async function createGameScene(canvas, onIntroChange) {
       }
       const change = rankedBoard.setPosition(snapshot, side, enabled, onMove);
       if (!change) return;
+      if (shadowsDirty || motion.moving) rendering.invalidateColor();
       motion.setPosition(change.placements, side === 'white' ? 'gote' : 'sente', change.move, performance.now());
       shadowsDirty = true;
       render();
