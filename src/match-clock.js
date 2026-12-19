@@ -1,4 +1,9 @@
+import { playOneShot } from './sound.js';
+import countSound from '../assets-src/audio/count.mp3';
+
 export function createMatchClock(root) {
+  const countAudio = new Audio(countSound);
+  countAudio.preload = 'auto';
   let mainLimit = 600000;
   let periodLimit = 30000;
   const clocks = [...root.querySelectorAll('[data-side]')].map(card => ({
@@ -10,6 +15,7 @@ export function createMatchClock(root) {
   let turn;
   let frame;
   let snapshot;
+  let nextCountdownSecond;
 
   function render() {
     for (const clock of clocks) {
@@ -26,6 +32,10 @@ export function createMatchClock(root) {
       if (clock.time.textContent !== display) clock.time.textContent = display;
       clock.timer.style.setProperty('--remaining', `${ratio * 100}%`);
       clock.timer.setAttribute('aria-label', `${clock.card.dataset.side === 'sente' ? '先手' : '後手'}、${main ? '持ち時間' : '秒読み'}${display}${active ? '、手番' : ''}`);
+      if (active && !main && seconds <= nextCountdownSecond) {
+        nextCountdownSecond = seconds - 1;
+        playOneShot(countAudio);
+      }
     }
   }
 
@@ -67,6 +77,7 @@ export function createMatchClock(root) {
     setSnapshot(current) {
       if (current === snapshot) return;
       cancelAnimationFrame(frame);
+      if (!snapshot || current.seq !== snapshot.seq) nextCountdownSecond = 10;
       snapshot = current;
       mainLimit = snapshot.time_control.initial_main_ms;
       periodLimit = snapshot.time_control.byoyomi_ms;

@@ -1,4 +1,4 @@
-import { playOneShot } from './sound.js';
+import { playOneShot, prepareVoiceVolume } from './sound.js';
 import greeting from '../assets-src/audio/match-greeting.mp3';
 import thinkingOne from '../assets-src/audio/match-thinking-1.mp3';
 import thinkingTwo from '../assets-src/audio/match-thinking-2.mp3';
@@ -10,6 +10,7 @@ const lastThinkingVoiceKey = 'shogi.match.last-thinking-voice';
 
 export function createMatchVoice(ticketId) {
   const audio = new Audio();
+  prepareVoiceVolume(audio);
   const ticketPrefix = `${ticketId}:`;
   let stopVoice;
   let timer;
