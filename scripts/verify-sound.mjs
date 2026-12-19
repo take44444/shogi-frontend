@@ -83,7 +83,62 @@ try {
   assert.match(thinking, /^match-thinking-[12]\.mp3$/);
   assert.equal(result, 'match-win.mp3');
   assert.deepEqual(extra, []);
-  console.log('Menu bubble at 3s, muted cues, and blocked menu and match voice timing verified.');
+
+  await page.evaluate(async () => {
+    const { createMatchClock } = await import('/src/match-clock.js');
+    const html = await fetch('/match.html').then(response => response.text());
+    const stage = new DOMParser().parseFromString(html, 'text/html').querySelector('.match-stage');
+    const clock = createMatchClock(stage);
+    window.clockStage = stage;
+    window.serverTime = 0;
+    window.voiceAttempts = [];
+    window.setClockSnapshot = ({ seq, turn, mainMs, state = 'running' }) => {
+      clock.setSnapshot({
+        seq, turn, serverNow: () => window.serverTime,
+        time_control: { initial_main_ms: 12000, byoyomi_ms: 12000 },
+        clock: {
+          state, turn_started_at_ms: 0, deadline_at_ms: mainMs + 12000,
+          main_remaining_ms: turn === 'black' ? [mainMs, 0] : [0, mainMs],
+          byoyomi_remaining_ms: [5000, 5000],
+        },
+      });
+    };
+    setClockSnapshot({ seq: '1', turn: 'black', mainMs: 12000 });
+  });
+  const checkClock = async (at, side, display, cues) => {
+    await page.evaluate(time => { window.serverTime = time; }, at);
+    await page.clock.runFor(32);
+    assert.equal(await page.evaluate(currentSide =>
+      window.clockStage.querySelector(`[data-side=${currentSide}] [data-time]`).textContent, side), display);
+    assert.deepEqual(await attempts(), Array(cues).fill('count.mp3'), `${side} at ${display}`);
+  };
+  await checkClock(2000, 'sente', '00:10', 0);
+  await checkClock(13000, 'sente', '00:11', 0);
+  for (let second = 10; second >= 1; second--) {
+    await checkClock(24000 - second * 1000, 'sente', `00:${String(second).padStart(2, '0')}`, 11 - second);
+  }
+  await checkClock(24000, 'sente', '00:00', 10);
+  const whiteTurn = { seq: '2', turn: 'white', mainMs: 0 };
+  await page.evaluate(current => {
+    window.serverTime = 2000;
+    window.setClockSnapshot(current);
+  }, whiteTurn);
+  await checkClock(2000, 'gote', '00:10', 11);
+  await checkClock(5000, 'gote', '00:07', 12);
+  await page.evaluate(current => {
+    window.serverTime = 4000;
+    window.setClockSnapshot(current);
+  }, whiteTurn);
+  await checkClock(4000, 'gote', '00:08', 12);
+  await checkClock(5000, 'gote', '00:07', 12);
+  await sound.click();
+  await checkClock(6000, 'gote', '00:06', 12);
+  await sound.click();
+  await checkClock(6000, 'gote', '00:06', 12);
+  await checkClock(7000, 'gote', '00:05', 13);
+  await page.evaluate(current => window.setClockSnapshot(current), { ...whiteTurn, seq: '3', state: 'stopped' });
+  await checkClock(8000, 'gote', '00:05', 13);
+  console.log('Menu bubble, voice timing, and server-clock byoyomi cues verified.');
 } finally {
   await browser?.close();
   await server.close();

@@ -2,6 +2,7 @@ import './ranked-board.css';
 import { boardSquare, displaySquare, handPlacements, moveBetween, rankedPlacements, usiSquare } from './placements.js';
 import { playOneShot } from './sound.js';
 import hoverSound from '../assets-src/audio/koma_hover.mp3';
+import promotionSound from '../assets-src/audio/nari_choice.mp3';
 
 function indexMoves(legalMoves, board, side) {
   const occupied = new Set(board.map(({ file, rank }) => boardSquare(file, rank)));
@@ -22,6 +23,8 @@ function indexMoves(legalMoves, board, side) {
 export function createRankedBoard(viewport, showLights, liftSource, projectPlacement) {
   const hoverAudio = new Audio(hoverSound);
   hoverAudio.preload = 'auto';
+  const promotionAudio = new Audio(promotionSound);
+  promotionAudio.preload = 'auto';
   const controls = document.createElement('div');
   controls.className = 'ranked-board-controls';
   controls.hidden = true;
@@ -231,6 +234,7 @@ export function createRankedBoard(viewport, showLights, liftSource, projectPlace
         promotion.inert = false;
         positionControls();
         promote.focus();
+        playOneShot(promotionAudio);
       } else {
         select(squareId !== selected && sources.has(squareId) ? squareId : null);
       }

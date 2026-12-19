@@ -1,6 +1,6 @@
 import './match.css';
 import { mountVersus } from './versus.js';
-import { mountSoundToggle, setMusic, setSoundProfile, stopMusic } from './sound.js';
+import { mountSoundToggle, playOneShot, setMusic, setSoundProfile, stopMusic } from './sound.js';
 import { fitStage } from './stage-layout.js';
 import { createMatchClock } from './match-clock.js';
 import { waitForMatchStart } from './match-readiness.js';
@@ -8,6 +8,7 @@ import { createMatchVoice } from './match-voice.js';
 import { connectRankedGame } from './ranked-game.js';
 import { isTicketId } from './matchmaking-ticket.js';
 import { loadPlayerRating, renderPlayerName, requestLocalPlayer } from './player-info.js';
+import resignSound from '../assets-src/audio/toryo_modal.mp3';
 
 const loading = document.querySelector('#loading');
 const pending = loading.querySelector('.loading-pending');
@@ -40,6 +41,8 @@ async function startRankedMatch(ticketId) {
   const matchAudio = document.querySelector('#match-bgm');
   const resign = document.querySelector('#resign');
   const dialog = document.querySelector('dialog');
+  const resignAudio = new Audio(resignSound);
+  resignAudio.preload = 'auto';
   const viewport = document.querySelector('#viewport');
   const readinessStatus = document.querySelector('.match-readiness [role=status]');
   const readinessSignal = document.querySelector('.readiness-signal');
@@ -228,8 +231,10 @@ async function startRankedMatch(ticketId) {
   });
 
   resign.addEventListener('click', () => {
+    if (dialog.open) return;
     dialog.returnValue = '';
     dialog.showModal();
+    playOneShot(resignAudio);
     renderMatch();
   });
   dialog.addEventListener('close', () => {
