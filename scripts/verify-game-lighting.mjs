@@ -47,7 +47,8 @@ try {
     camera.position.set(0, distance * Math.sin(elevation), distance * Math.cos(elevation));
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const rendering = createGameRendering(renderer, scene, camera, [board, piece]);
+    const boardBounds = new THREE.Box3().setFromObject(board);
+    const rendering = createGameRendering(renderer, scene, camera, [board, piece], { boardBounds, supportY: boardBounds.min.y });
     rendering.setSize(640, 426);
     let gtao;
     const renderAO = GTAOPass.prototype.render;
@@ -95,7 +96,25 @@ try {
       gtao.enabled = true;
       poses.push({ name, ao, shadow });
     }
+    const start = pixels({ stableView: true });
+    const flightBounds = new THREE.Box3().setFromObject(piece);
+    piece.position.x -= 1;
+    piece.position.y += 0.55;
+    flightBounds.expandByObject(piece);
+    function clipped() {
+      const [, , width, height] = gl.getParameter(gl.SCISSOR_BOX);
+      const viewport = gl.getParameter(gl.VIEWPORT);
+      return gl.isEnabled(gl.SCISSOR_TEST) && (width < viewport[2] || height < viewport[3]);
+    }
+    const flight = { colorClipped: false, shadowClipped: false };
+    board.onBeforeRender = () => { flight.colorClipped ||= clipped(); };
+    board.onBeforeShadow = () => { flight.shadowClipped ||= clipped(); };
+    const moving = pixels({ stableView: true, flightBounds });
+    delete board.onBeforeRender;
+    delete board.onBeforeShadow;
     const sharp = pixels();
+    flight.changed = difference(start, moving).pixels;
+    flight.matchesFullFrame = moving.every((channel, index) => channel === sharp[index]);
     const pipeline = rendering.snapshot();
     const focused = pixels({ depthOfField: { focusDistance: distance, strength: 1 } });
     const defocused = pixels({ depthOfField: { focusDistance: distance + 30, strength: 1 } });
@@ -116,9 +135,12 @@ try {
     rendering.dispose();
     renderer.dispose();
     GTAOPass.prototype.render = renderAO;
-    return { poses, pipeline, depthOfField, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
+    return { poses, pipeline, flight, depthOfField, actualAO, lights, bakedMaps, resized, disposal, agx: renderer.toneMapping === THREE.AgXToneMapping, exposure: renderer.toneMappingExposure, environmentIntensity: scene.environmentIntensity };
   });
   const { poses, pipeline } = evidence;
+  assert.ok(evidence.flight.colorClipped && evidence.flight.shadowClipped, 'A short move must limit both color and shadow draws');
+  assert.ok(evidence.flight.changed > 100, 'The lifted pawn must visibly move');
+  assert.ok(evidence.flight.matchesFullFrame, 'The moving pawn and its shadows must match a full redraw');
   assert.deepEqual(evidence.actualAO, expectedAO, 'Actual shader settings must match the adopted pipeline');
   assert.deepEqual(pipeline.passes, ['RenderPass', 'GTAOPass', 'OutputPass']);
   assert.ok(pipeline.perspectiveAO && pipeline.halfFloat);
