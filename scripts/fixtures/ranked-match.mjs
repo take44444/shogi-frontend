@@ -16,7 +16,7 @@ export const startingBoard = ['white', 'black'].flatMap(owner => {
 });
 
 export async function openRankedMatch(page, baseURL, {
-  board = startingBoard, legalMoves = ['5g5f'], side = 'black', pool = 'ten_minute_30', ratingsReady,
+  players, board = startingBoard, legalMoves = ['5g5f'], side = 'black', pool = 'ten_minute_30', ratingsReady,
 } = {}) {
   const ticket = { ticket_id: ticketId, game_id: gameId, side, pool };
   const mainMs = pool === 'byoyomi_30' ? 0 : 600_000;
@@ -37,7 +37,7 @@ export async function openRankedMatch(page, baseURL, {
   });
   await page.route('**/matchmaking/me', route => {
     assert.equal(route.request().method(), 'GET');
-    return route.fulfill({ json: { state, ticket: { ...ticket, state } } });
+    return route.fulfill({ json: { state, ticket: { ...ticket, state, players } } });
   });
   await page.route(`**/matchmaking/tickets/${ticketId}/ready`, route => {
     assert.equal(route.request().method(), 'POST');

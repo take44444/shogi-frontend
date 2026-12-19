@@ -1,4 +1,5 @@
 import './match.css';
+import { mountVersus } from './versus.js';
 import { mountSoundToggle, setMusic, setSoundProfile, stopMusic } from './sound.js';
 import { fitStage } from './stage-layout.js';
 import { createMatchClock } from './match-clock.js';
@@ -60,6 +61,7 @@ async function startRankedMatch(ticketId) {
   const profileRequest = new AbortController();
   let pageHidden = false;
   let serverMessage = '';
+  let versus;
   let introComplete = false;
   let shortenIntro = false;
   let showMatchStart = false;
@@ -94,14 +96,19 @@ async function startRankedMatch(ticketId) {
     }
   }
 
+  function clearVersus() {
+    versus?.dispose();
+    versus = undefined;
+  }
+
   function updateIntro(intro) {
+    if (intro.ascent >= 1) clearVersus();
+    else versus?.update(intro.ascent);
     if (!loading.hidden && (intro.status === 'playing' || intro.status === 'complete')) {
       loading.hidden = true;
       surface.inert = false;
       mountSoundToggle(stage);
-    }
-    if (intro.status === 'playing' && state === 'intro' && !pageHidden) {
-      setMusic(introAudio, { withGain: true });
+      if (intro.status === 'playing' && state === 'intro' && !pageHidden) setMusic(introAudio, { withGain: true });
     }
     const complete = intro.status === 'complete';
     if (introComplete === complete) return;
@@ -111,11 +118,14 @@ async function startRankedMatch(ticketId) {
     renderMatch();
   }
 
-  function presentIntro() {
+  async function presentIntro() {
     if (!game || introComplete || ticket === undefined) return;
     if (shortenIntro || ticket?.state !== 'matched' || ticket.ready) {
       game.intro.skip();
-    } else game.intro.play(introVideo);
+      return;
+    }
+    await game.waitForFirstFrame();
+    if (!pageHidden && !introComplete) game.intro.play(introVideo);
   }
 
   async function waitForIntro(readyDeadline) {
@@ -131,7 +141,10 @@ async function startRankedMatch(ticketId) {
   function showTicket(current) {
     if (ticket === undefined) {
       showMatchStart = current?.state === 'matched' && !current.ready;
-      if (showMatchStart) introVideo.src = '/match-intro.mp4';
+      if (showMatchStart && !pageHidden) {
+        introVideo.src = '/match-intro.mp4';
+        versus = mountVersus(stage, current);
+      }
     }
     if (current?.state === 'matched') greetOnStart = true;
     ticket = current;
@@ -207,6 +220,7 @@ async function startRankedMatch(ticketId) {
   });
   window.addEventListener('pagehide', () => {
     pageHidden = true;
+    clearVersus();
     connection?.close();
     voice.close();
     profileRequest.abort();
@@ -223,8 +237,14 @@ async function startRankedMatch(ticketId) {
     renderMatch();
   });
 
-  const { createGameScene } = await import('./game-scene.js');
-  game = await createGameScene(document.querySelector('canvas'), updateIntro);
+  try {
+    const { createGameScene } = await import('./game-scene.js');
+    game = await createGameScene(viewport.querySelector('canvas'), updateIntro);
+  } catch (error) {
+    clearVersus();
+    pageHidden = true;
+    throw error;
+  }
   if (__MATCH_VERIFICATION__) {
     window.matchPreview = { intro: game.intro, snapshot: () => ({ ...game.snapshot(), state }) };
   }

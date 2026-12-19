@@ -11,7 +11,14 @@ async function openMatch(options, { blockVideo = false } = {}) {
   page.setDefaultTimeout(120000);
   page.on('pageerror', error => errors.push(error.message));
   if (blockVideo) await page.route('**/match-intro.mp4', route => route.abort());
-  await openRankedMatch(page, server.resolvedUrls.local[0]);
+  await page.route('**/live2dcubismcore.min.js', route => route.abort());
+  await openRankedMatch(page, server.resolvedUrls.local[0], blockVideo ? {} : {
+    side: 'white',
+    players: {
+      black: { display_name: '灯里', rating: null },
+      white: { display_name: '千景', rating: 1617 },
+    },
+  });
   await page.waitForFunction(() => window.matchPreview || document.querySelector('[role="alert"]'));
   assert.equal(await page.locator('[role="alert"]').count(), 0, await page.locator('#loading').textContent());
   return page;
@@ -20,7 +27,7 @@ async function openMatch(options, { blockVideo = false } = {}) {
 async function verifyIntro() {
   const page = await openMatch({ viewport: { width: 1120, height: 720 } });
   const snapshot = () => page.evaluate(() => window.matchPreview.snapshot());
-  const canvasOrigin = () => page.locator('canvas').evaluate(node => {
+  const canvasOrigin = () => page.locator('#viewport canvas').evaluate(node => {
     const { left, top } = node.getBoundingClientRect();
     return { left, top };
   });
@@ -30,11 +37,23 @@ async function verifyIntro() {
     return document.querySelector('#loading').hidden && !movie.hidden && !movie.paused && movie.currentTime > 0;
   });
   const playing = await snapshot();
+  assert.deepEqual(await page.locator('.versus-side').allTextContents(), ['後手', '先手']);
+  assert.deepEqual(await page.locator('.versus-name').allTextContents(), ['千景', '灯里']);
+  assert.deepEqual(await page.locator('.versus-rating strong').allTextContents(), ['1617', '-レートなし']);
+  await page.waitForFunction(() => {
+    const overlay = document.querySelector('.versus');
+    return overlay && getComputedStyle(overlay).opacity === '1' && overlay.querySelector('.versus-mark').naturalWidth &&
+      [...overlay.querySelectorAll('.koharu img')].every(image => image.naturalWidth && getComputedStyle(image).opacity === '1');
+  });
   assert.equal(playing.intro.status, 'playing');
   assert.equal(await page.locator('#resign').isEnabled(), false);
   assert.equal(await video.evaluate(node => node.muted && node.playsInline), true);
   assert.ok(Math.abs(await video.evaluate(node => node.duration * 1000) - playing.intro.duration) < 17);
-  assert.deepEqual(await video.boundingBox(), await page.locator('canvas').boundingBox());
+  assert.deepEqual(await video.boundingBox(), await page.locator('#viewport canvas').boundingBox());
+  const clearedAt = await page.waitForFunction(() => {
+    if (!document.querySelector('.versus')) return { time: document.querySelector('#intro-video').currentTime };
+  });
+  assert.ok((await clearedAt.jsonValue()).time >= 4.745, 'The versus overlay clears during the movie at the ceiling');
   await page.locator('#resign:enabled').waitFor();
   assert.equal(await video.isVisible(), false);
   const naturalEnd = await snapshot();
@@ -144,6 +163,13 @@ async function verifyIntro() {
   assert.ok(await reduced.evaluate(() => window.matchPreview.snapshot().depthOfField?.strength > 0),
     'With no movie, the original 3D intro plays');
   await assertStagePresentation(reduced, 'reduced motion retina');
+  await reduced.evaluate(() => window.matchPreview.intro.seek(.4));
+  assert.deepEqual(await reduced.locator('.versus-side').allTextContents(), ['先手', '後手']);
+  assert.deepEqual(await reduced.locator('.versus-name').allTextContents(), ['あなた', '対戦相手']);
+  assert.equal(await reduced.locator('.versus').evaluate(node => getComputedStyle(node).opacity), '1');
+  await reduced.evaluate(t => window.matchPreview.intro.seek(t), overheadProgress);
+  assert.equal(await reduced.locator('.versus').count(), 0, 'The 3D intro clears the overlay at the ceiling');
+  await reduced.evaluate(() => window.matchPreview.intro.play());
   await reduced.locator('#resign:enabled').waitFor();
   const reducedState = await reduced.evaluate(() => window.matchPreview.snapshot());
   assert.equal(reducedState.intro.status, 'complete');

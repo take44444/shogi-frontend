@@ -1,0 +1,19 @@
+.koharu {
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 1300px;
+  aspect-ratio: 1402 / 1122;
+  pointer-events: none;
+}
+
+.koharu img,
+.koharu canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.koharu img { object-fit: contain; }
+.koharu[data-animated] img { opacity: 0; }

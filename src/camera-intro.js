@@ -35,7 +35,7 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
 
   function snapshot() {
     const progress = video ? Math.min(1, video.currentTime * 1000 / timeline.duration) : timeline.progress;
-    return { ...timeline, progress };
+    return { ...timeline, progress, ascent: Math.min(1, progress * timeline.duration / apexTime) };
   }
   function setPose(progress) {
     const elapsed = progress * timeline.duration;
@@ -98,6 +98,11 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
     releaseVideo();
     play();
   }
+  function trackAscent() {
+    const state = snapshot();
+    frame = state.ascent < 1 ? requestAnimationFrame(trackAscent) : null;
+    onChange(state);
+  }
   function playVideo() {
     frame = null;
     video.hidden = false;
@@ -113,7 +118,7 @@ export function createCameraIntro(camera, { scale, groundY, stepFrontZ, stepTopY
     attempt.then(() => {
       if (playback !== attempt) return;
       timeline.status = 'playing';
-      onChange(snapshot());
+      trackAscent();
     }, () => {
       if (playback === attempt) fallback();
     });

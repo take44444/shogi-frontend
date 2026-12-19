@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 import { openRankedMatch } from './fixtures/ranked-match.mjs';
 
 export async function assertStagePresentation(page, label, { rendered = true } = {}) {
-  const presentation = await page.locator('canvas').evaluate(canvas => {
+  const presentation = await page.locator('#viewport canvas').evaluate(canvas => {
     const rect = canvas.getBoundingClientRect();
     const shell = document.querySelector('.stage-shell').getBoundingClientRect();
     const style = getComputedStyle(canvas);

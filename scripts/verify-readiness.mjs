@@ -76,7 +76,7 @@ try {
   const name = '相手の準備を待っています';
   const band = page.getByText(name, { exact: true });
   const start = page.getByRole('status').filter({ hasText: /^対局開始$/ });
-  const canvas = page.locator('canvas');
+  const canvas = page.locator('#viewport canvas');
   const resign = page.locator('#resign');
   const initialTime = page.locator('[data-side=sente] [data-time]');
   const geometry = () => Promise.all(
@@ -180,6 +180,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => !document.querySelector('#resign').disabled);
   assert.equal(await introMusic.evaluate(audio => audio.played.length), 0);
+  assert.equal(await page.locator('.versus').count(), 0);
   assert.deepEqual(introRequests, [], 'Rejoining a game does not fetch the intro movie');
   assert.equal(await sound.isVisible(), true);
   assert.equal(await resign.isEnabled(), true);
@@ -193,12 +194,14 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.matchPreview?.intro.snapshot().status === 'playing', null, { polling: 50 });
   await page.evaluate(() => window.matchPreview.intro.seek(.5));
+  assert.equal(await page.locator('.versus').isVisible(), true);
   await page.clock.fastForward(16_000);
   assert.equal(await page.evaluate(() => window.matchPreview.intro.snapshot().status), 'paused');
   assert.equal(confirms, confirmsAtStart);
   const confirmation = page.waitForResponse(response => new URL(response.url()).pathname === readyPath);
   await page.clock.fastForward(40_000);
   await confirmation;
+  assert.equal(await page.locator('.versus').count(), 0);
   await band.waitFor();
   assert.equal(confirms, confirmsAtStart + 1);
 

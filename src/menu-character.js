@@ -59,7 +59,7 @@ function fadeInIdle(model, idle) {
   internalModel.on('beforeMotionUpdate', restorePose);
 }
 
-export async function mountMenuCharacter(stage, signal) {
+export async function mountMenuCharacter(stage, signal, secondStage) {
   signal.throwIfAborted();
   if (!utils.isWebGLSupported()) return;
   await loadCore(signal);
@@ -74,11 +74,16 @@ export async function mountMenuCharacter(stage, signal) {
   const settings = new Cubism4ModelSettings({ ...await response.json(), url });
   settings.resolveURL = runtimeUrl;
   // The factory awaits the moc before handling texture failures.
-  await Promise.all(settings.textures.map(path => Texture.fromURL(runtimeUrl(path))));
-  signal.throwIfAborted();
-
+  const textures = await Promise.all(settings.textures.map(path => Texture.fromURL(runtimeUrl(path))));
+  function releaseTextures() {
+    for (const texture of textures) texture.destroy(true);
+  }
+  if (signal.aborted) return releaseTextures();
   const view = document.createElement('canvas');
   view.setAttribute('aria-hidden', 'true');
+  const copy = secondStage && view.cloneNode();
+  const context = copy?.getContext('2d');
+  if (copy && !context) return releaseTextures();
   const app = new Application({
     view,
     width: 1,
@@ -97,13 +102,38 @@ export async function mountMenuCharacter(stage, signal) {
     disposed = true;
     delete stage.dataset.animated;
     view.remove();
+    if (secondStage) {
+      delete secondStage.dataset.animated;
+      copy.remove();
+      copy.width = copy.height = 0;
+    }
     resizeObserver?.disconnect();
+    window.removeEventListener('resize', fit);
     signal.removeEventListener('abort', dispose);
     view.removeEventListener('webglcontextlost', dispose);
     app.destroy(false, { children: true });
+    releaseTextures();
   }
   signal.addEventListener('abort', dispose, { once: true });
   view.addEventListener('webglcontextlost', dispose, { once: true });
+
+  function fit() {
+    const width = stage.clientWidth;
+    const height = stage.clientHeight;
+    if (copy) {
+      const scale = stage.getBoundingClientRect().width / width;
+      app.renderer.resolution = Math.min(devicePixelRatio * scale, 2);
+    }
+    app.renderer.resize(width, height);
+    if (copy) {
+      copy.width = view.width;
+      copy.height = view.height;
+      context.globalCompositeOperation = 'copy';
+    }
+    const { width: modelWidth, height: modelHeight } = model.internalModel;
+    model.scale.set(Math.min(width / modelWidth, height / modelHeight));
+    model.position.set((width - model.width) / 2, (height - model.height) / 2);
+  }
 
   try {
     model = await Live2DModel.from(settings, {
@@ -130,15 +160,14 @@ export async function mountMenuCharacter(stage, signal) {
       return;
     }
 
-    const { width: modelWidth, height: modelHeight } = internalModel;
-    function fit() {
-      const width = stage.clientWidth;
-      const height = stage.clientHeight;
-      app.renderer.resize(width, height);
-      model.scale.set(Math.min(width / modelWidth, height / modelHeight));
-      model.position.set((width - model.width) / 2, (height - model.height) / 2);
-    }
     fit();
+    if (secondStage) {
+      // Cubism 4 shares its shader state across WebGL contexts.
+      app.renderer.on('postrender', () => context.drawImage(view, 0, 0));
+      window.addEventListener('resize', fit);
+      secondStage.append(copy);
+      secondStage.dataset.animated = '';
+    }
     app.render();
     stage.append(view);
     stage.dataset.animated = '';
