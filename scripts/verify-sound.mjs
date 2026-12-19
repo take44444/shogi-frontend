@@ -138,7 +138,59 @@ try {
   await checkClock(7000, 'gote', '00:05', 13);
   await page.evaluate(current => window.setClockSnapshot(current), { ...whiteTurn, seq: '3', state: 'stopped' });
   await checkClock(8000, 'gote', '00:05', 13);
-  console.log('Menu bubble, voice timing, and server-clock byoyomi cues verified.');
+
+  const levels = await page.evaluate(async () => {
+    const { createRankedBoard } = await import('/src/ranked-board.js');
+    const context = new OfflineAudioContext(1, 16000, 48000);
+    Object.defineProperty(context, 'state', { value: 'running' });
+    const clip = context.createBuffer(1, 16000, context.sampleRate);
+    clip.getChannelData(0).fill(.25, 0, 960).fill(.5, 960);
+    const decoded = Promise.withResolvers();
+    let loading = false;
+    window.AudioContext = class {
+      constructor() {
+        loading = true;
+        context.decodeAudioData = async () => {
+          decoded.resolve();
+          return clip;
+        };
+        return context;
+      }
+    };
+    window.Audio = class extends EventTarget {
+      async play() {
+        this.source = new AudioBufferSourceNode(context, { buffer: clip });
+        this.source.connect(context.destination);
+        this.source.start();
+      }
+      pause() { this.source.stop(); }
+    };
+    const board = createRankedBoard(document.createElement('main'), () => {}, () => {}, () => {});
+    board.setPosition({ board: [], hands: [], legal_moves: ['9g9f', '8g8f'], turn: 'black' }, 'black', true);
+    board.setReady(true);
+    if (loading) await decoded.promise;
+    const first = context.suspend(0);
+    const retrigger = context.suspend(.128);
+    const mute = context.suspend(.256);
+    const rendering = context.startRendering();
+    await first;
+    board.hoverSquare({ row: 6, col: 0 });
+    await context.resume();
+    await retrigger;
+    board.hoverSquare({ row: 6, col: 1 });
+    await context.resume();
+    await mute;
+    document.querySelector('.sound-toggle').click();
+    await context.resume();
+    const samples = (await rendering).getChannelData(0);
+    return [127, 128, 135, 147, 160, 260].map(ms => samples[ms * 48]);
+  });
+  const [before, start, fading, after, sustained, muted] = levels;
+  assert.equal(before, .5);
+  assert.equal(start, .75, 'the next hover must start immediately without cutting off the previous one');
+  assert.ok(fading > .25 && fading < .75, 'the previous hover must fade out');
+  assert.deepEqual([after, sustained, muted], [.25, .5, 0]);
+  console.log('Menu bubble, voice timing, server-clock byoyomi cues, and rapid hover playback verified.');
 } finally {
   await browser?.close();
   await server.close();
