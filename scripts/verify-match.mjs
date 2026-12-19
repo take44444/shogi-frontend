@@ -87,8 +87,22 @@ try {
     HTMLMediaElement.prototype.play = function () {
       const playback = play.call(this);
       const cue = this.src.split('/').pop();
-      window.cuePlays[cue]?.push(playback.then(() => true, error => error.name));
+      window.cuePlays[cue]?.push(playback.then(() => cue !== 'koma_hover.mp3', error => error.name));
       return playback;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    let hoverSamples;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      const running = this.context.state === 'running';
+      const samples = this.buffer?.getChannelData(0);
+      hoverSamples ??= fetch('/assets-src/audio/koma_hover.mp3')
+        .then(response => response.arrayBuffer())
+        .then(bytes => this.context.decodeAudioData(bytes))
+        .then(buffer => buffer.getChannelData(0));
+      window.cuePlays['koma_hover.mp3'].push(hoverSamples.then(expected =>
+        running && samples?.length === expected.length && samples.every((value, i) => value === expected[i])
+      ));
     };
     const linkProgram = WebGL2RenderingContext.prototype.linkProgram;
     window.matchProgramLinks = 0;

@@ -120,6 +120,64 @@ export function stopMusic(duration = 0) {
   }, 50);
 }
 
+export function createHoverPlayer(src) {
+  let context;
+  let buffer;
+  let active;
+  let fallback;
+
+  async function prepare() {
+    const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+    if (!AudioContext) return;
+    context = new AudioContext();
+    if (context.state !== 'running') {
+      const interaction = new AbortController();
+      function resume(event) {
+        if (event.isTrusted) void context.resume().then(() => interaction.abort(), () => {});
+      }
+      for (const event of ['pointerdown', 'click', 'keydown']) {
+        document.addEventListener(event, resume, { signal: interaction.signal });
+      }
+    }
+    const response = await fetch(src);
+    buffer = await context.decodeAudioData(await response.arrayBuffer());
+  }
+  void prepare().catch(() => {});
+
+  return function playHover() {
+    if (playableSince === undefined) return;
+    if (!buffer || context.state !== 'running') {
+      fallback ??= new Audio(src);
+      if (!oneShots.has(fallback)) playOneShot(fallback);
+      return;
+    }
+
+    const now = context.currentTime;
+    if (active) {
+      const end = now + .015;
+      active.gain.setValueAtTime(1, now);
+      active.gain.linearRampToValueAtTime(0, end);
+      active.source.stop(end);
+    }
+
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.connect(gain).connect(context.destination);
+    function clear() {
+      oneShots.delete(source);
+      if (active?.source === source) active = undefined;
+    }
+    source.onended = clear;
+    source.start(now);
+    active = { source, gain: gain.gain };
+    oneShots.set(source, () => {
+      source.stop();
+      clear();
+    });
+  };
+}
+
 export function playOneShot(audio, { src, scheduledAt = performance.now() } = {}) {
   if (playableSince === undefined || scheduledAt < playableSince) return;
   oneShots.get(audio)?.();
